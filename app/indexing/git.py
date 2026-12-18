@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
+from app.indexing.file_io import read_beneath
 
 
 class GitUnavailable(RuntimeError):
@@ -25,11 +26,44 @@ class GitRepository:
         self.root = root
         self.cancel = cancel
         self.git = shutil.which("git", path=os.defpath)
-        if not self.git or not (root / ".git").exists():
+        marker = root / ".git"
+        if not self.git or marker.is_symlink() or not marker.exists():
             raise GitUnavailable("No local Git repository")
+        if not marker.is_dir():
+            self._verify_pointer()
         top = self.run("rev-parse", "--show-toplevel").removesuffix(b"\n")
         if os.fsdecode(top) != str(root):
             raise GitUnavailable("Expected the root of a Git worktree")
+
+    def _verify_pointer(self):
+        """Require an external Git directory to identify this worktree in return."""
+        marker = self.root / ".git"
+        try:
+            _, pointer = read_beneath(self.root, Path(".git"), byte_limit=8193)
+            if len(pointer) > 8192 or not pointer.startswith(b"gitdir: "):
+                raise GitUnavailable("Invalid worktree pointer")
+            target = os.fsdecode(pointer[8:].rstrip(b"\r\n"))
+            directory = (self.root / target).resolve(strict=True)
+            if not directory.is_dir():
+                raise GitUnavailable("Missing Git directory")
+            if directory.is_relative_to(self.root):
+                return
+            if directory.parent.name == "worktrees":
+                _, link = read_beneath(directory, Path("gitdir"), byte_limit=8193)
+                backlink = directory / os.fsdecode(link.rstrip(b"\r\n"))
+                if len(link) <= 8192 and backlink.resolve(strict=True) == marker:
+                    return
+            elif "modules" in directory.parts:
+                # A normal submodule records core.worktree relative to its gitdir.
+                worktree = self.run(
+                    "config", "--local", "--no-includes", "--get", "core.worktree"
+                )
+                path = directory / os.fsdecode(worktree.removesuffix(b"\n"))
+                if path.resolve(strict=True) == self.root:
+                    return
+        except (OSError, ValueError) as exc:
+            raise GitUnavailable("Cannot verify the Git directory") from exc
+        raise GitUnavailable("The Git directory does not belong to this worktree")
 
     def run(
         self,

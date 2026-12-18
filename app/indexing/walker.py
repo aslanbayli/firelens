@@ -7,9 +7,10 @@ to test and lets the indexer report exactly which stage failed.
 """
 
 import errno
+import glob
 import os
+import re
 import stat
-from fnmatch import fnmatch
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
@@ -76,45 +77,26 @@ class GitIgnoreRule:
         base: Path = Path(),
     ) -> None:
         self.base = base
-        self.pattern = pattern
         self.negated = negated
         self.directory_only = directory_only
-        self.anchored = anchored
+        self.match_path = anchored or "/" in pattern
+        # A backslash escapes the next character in a Git pattern. A slash
+        # anywhere except the directory suffix anchors the rule to its folder.
+        unescaped = re.sub(r"\\(.)", lambda match: glob.escape(match[1]), pattern)
+        self.pattern = re.compile(
+            glob.translate(unescaped, recursive=True, include_hidden=True, seps="/")
+        )
 
     def matches(self, relative_path: Path, is_directory: bool) -> bool:
-        """Return True when this rule applies to the relative path."""
-
+        # The walker and blob policy both check every parent before its child.
+        if self.directory_only and not is_directory:
+            return False
         if self.base.parts:
             if not relative_path.is_relative_to(self.base):
                 return False
             relative_path = relative_path.relative_to(self.base)
-        path_text = relative_path.as_posix()
-
-        if self.directory_only and not is_directory:
-            parent_parts = relative_path.parts[:-1]
-            if self.anchored:
-                parent_paths = [
-                    "/".join(relative_path.parts[:index])
-                    for index in range(1, len(relative_path.parts))
-                ]
-                return any(fnmatch(parent, self.pattern) for parent in parent_paths)
-            elif "/" in self.pattern:
-                parent_path = "/".join(parent_parts)
-                return fnmatch(parent_path, self.pattern) or fnmatch(
-                    parent_path, f"*/{self.pattern}"
-                )
-            return any(fnmatch(part, self.pattern) for part in parent_parts)
-
-        if self.anchored:
-            return fnmatch(path_text, self.pattern)
-
-        if "/" in self.pattern:
-            return fnmatch(path_text, self.pattern) or fnmatch(
-                path_text,
-                f"*/{self.pattern}",
-            )
-
-        return any(fnmatch(part, self.pattern) for part in relative_path.parts)
+        value = relative_path.as_posix() if self.match_path else relative_path.name
+        return self.pattern.fullmatch(value) is not None
 
 
 def load_gitignore_rules(
@@ -154,9 +136,12 @@ def parse_gitignore(
 ) -> list[GitIgnoreRule]:
     rules: list[GitIgnoreRule] = []
 
-    for line in gitignore_bytes.decode("utf-8").splitlines():
+    for line in gitignore_bytes.decode("utf-8-sig").split("\n"):
         raise_if_cancelled(cancellation_callback)
-        stripped_line = line.strip()
+        line = line.removesuffix("\r")
+        stripped_line = line.rstrip(" ")
+        if len(stripped_line) < len(line) and stripped_line.endswith("\\"):
+            stripped_line += " "
         if not stripped_line or stripped_line.startswith("#"):
             continue
 

@@ -73,6 +73,79 @@ class GitSnapshotTests(unittest.TestCase):
             self.assertNotIn("ignored.py", result.after.sources)
             self.assertEqual("untracked.py" in result.after.sources, view == "U")
 
+    def test_globs_escaping_and_folder_anchors_agree_with_local_git(self):
+        names = {
+            "src/generated.py",
+            "src/deep/generated.py",
+            "other/src/generated.py",
+            "src/private_1.py",
+            "src/more/private_1.py",
+            "src/shared.py",
+            "other/shared.py",
+            "!private.py",
+            "#private.py",
+            "a file.py",
+            "a*literal.py",
+            "aZliteral.py",
+            "pkg/skip.py",
+            "pkg/nested/skip.py",
+            "pkg/keep.py",
+            "pkg/nested/keep.py",
+        }
+        for name in names:
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("def marker(): pass\n")
+        (self.repo / ".gitignore").write_text(
+            "src/**/generated.py\nsrc/private_?.py\n/shared.py\n"
+            "\\!private.py\n\\#private.py\na\\ file.py\na\\*literal.py\n"
+        )
+        (self.repo / "pkg/.gitignore").write_text("**/skip.py\n/keep.py\n")
+        git(self.repo, "add", "-f", "--all")
+        ignored = set(
+            git(
+                self.repo, "check-ignore", "--no-index", "--", *sorted(names)
+            ).splitlines()
+        )
+        expected = names - ignored
+        self.assertIn("other/src/generated.py", expected)
+        self.assertNotIn("src/generated.py", expected)
+        self.assertEqual(set(scan(self.repo, self.limits).sources) & names, expected)
+        for view in ("S", "W", "U"):
+            self.assertEqual(set(self.view(view).after.sources) & names, expected)
+
+    def test_unregistered_metadata_cannot_supply_another_repository_history(self):
+        other = self.home / "plain"
+        other.mkdir()
+        marker = other / ".git"
+        marker.symlink_to(self.repo / ".git", target_is_directory=True)
+        with self.assertRaises(GitUnavailable):
+            capture(other, "S", self.limits)
+        marker.unlink()
+        marker.write_text(f"gitdir: {self.repo / '.git'}\n")
+        with self.assertRaises(GitUnavailable):
+            capture(other, "W", self.limits)
+        linked = self.home / "registered"
+        git(self.repo, "worktree", "add", "-q", "-b", "fixture", str(linked))
+        marker.write_bytes((linked / ".git").read_bytes())
+        with self.assertRaises(GitUnavailable):
+            capture(other, "S", self.limits)
+        self.assertTrue(capture(linked, "S", self.limits).before.sources)
+
+    def test_submodule_metadata_must_name_its_own_worktree(self):
+        root = self.repo / "component"
+        metadata = self.repo / ".git/modules/component"
+        root.mkdir()
+        metadata.parent.mkdir()
+        git(root, "init", "-q", "-b", "main", "--separate-git-dir", str(metadata))
+        git(root, "config", "core.worktree", os.path.relpath(root, metadata))
+        (root / "library.py").write_text("def included(): pass\n")
+        git(root, "add", "library.py")
+        self.assertIn("library.py", capture(root, "S", self.limits).after.sources)
+        git(root, "config", "core.worktree", str(self.repo))
+        with self.assertRaises(GitUnavailable):
+            capture(root, "S", self.limits)
+
     def test_worktree_deletion_and_staged_rename_with_spaces(self):
         git(self.repo, "mv", "pricing.py", "new price.py")
         (self.repo / "checkout.py").unlink()
