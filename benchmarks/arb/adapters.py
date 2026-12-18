@@ -177,10 +177,14 @@ def answer(method, text, files):
     return Answer(text, citations, abstained, "no_match" if abstained else "ok")
 
 
-def context(runtime, question, budget):
-    anchor = {"at": question.at} if question.at else {"query": question.terms}
+def context(runtime, question, budget, *, text_only=False, detail="auto"):
+    anchor = (
+        {"at": question.at}
+        if question.at and not text_only
+        else {"query": question.terms}
+    )
     result = runtime.context(
-        ContextRequest(**anchor, task=question.task, budget=budget)
+        ContextRequest(**anchor, task=question.task, budget=budget, detail=detail)
     )
     text = result.render()
     citations = []
@@ -194,6 +198,27 @@ def context(runtime, question, budget):
         if item.get("location"):
             citations.append((offset, item["location"].rsplit(":", 1)[0]))
     return Answer(text, citations, result.status == "no_match", result.status)
+
+
+def recovery(runtime, question, budget):
+    """Charge both responses when an initial frame fails to surface another file."""
+    if not question.at:
+        return context(runtime, question, budget)
+    first = min(400, budget // 4)
+    frame = context(runtime, question, first, detail="location")
+    anchor = question.at.rsplit(":", 1)[0]
+    if any(
+        path != anchor and path not in question.given for _, path in frame.citations
+    ):
+        return frame
+    text = context(runtime, question, budget - first, text_only=True)
+    prefix = frame.text + "\n"
+    citations = frame.citations + [
+        (len(prefix) + offset, path) for offset, path in text.citations
+    ]
+    return Answer(
+        prefix + text.text, citations, frame.abstained and text.abstained, "partial"
+    )
 
 
 def responses(runtime, root, files, questions, legacy=None):
@@ -217,10 +242,9 @@ def responses(runtime, root, files, questions, legacy=None):
                     answer(method, text, files),
                     baseline[index]["rejected"],
                 )
-            yield (
-                index,
-                budget,
-                "context",
-                context(runtime, question, budget),
-                baseline[index]["rejected"],
-            )
+            for name, result in (
+                ("context", context(runtime, question, budget)),
+                ("context_text", context(runtime, question, budget, text_only=True)),
+                ("context_recovery", recovery(runtime, question, budget)),
+            ):
+                yield index, budget, name, result, baseline[index]["rejected"]

@@ -111,6 +111,12 @@ def markdown(records, limit, revision):
         "The data has no verified edge labels, so wrong confident edges are unmeasured. "
         "No end-to-end task conclusions follow from citation coverage.",
         "",
+        "The original context strategy uses a supplied or derived line when available. "
+        "The text strategy sends the same short terms as lexical search. Recovery first "
+        "requests locations for the frame with at most a quarter of the budget. If "
+        "there is no other file, it spends the balance on text. Both responses count. "
+        "The release truncates many source files. See arb-manifest.json for counts.",
+        "",
         "The columns show positive and negative question counts, hit@3, recall@5, mean reciprocal rank, "
         "mean fraction of target files cited anywhere in budget, correct abstentions on negatives, "
         "mean rendered tokens and mean bytes. A dash indicates an unavailable rate.",

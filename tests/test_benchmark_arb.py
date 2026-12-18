@@ -157,3 +157,26 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(report["abstention_accuracy"], 0.5)
         self.assertEqual(report["failures"], 1)
         self.assertIsNone(report["hit_at_3"])
+
+    def test_explicit_retry_charges_the_first_response_and_keeps_citations_in_order(
+        self,
+    ):
+        from unittest.mock import patch
+
+        from benchmarks.arb.adapters import Question, recovery
+
+        frame = Answer("line reference", [(4, "known.py")], False)
+        text = Answer("query reference", [(7, "found.py")], False)
+        question = Question("change price", ("known.py",), "known.py:4", "refactor")
+        with patch(
+            "benchmarks.arb.adapters.context", side_effect=[frame, text]
+        ) as invoke:
+            result = recovery(None, question, 1000)
+        self.assertEqual([c.args[2] for c in invoke.call_args_list], [250, 750])
+        self.assertEqual(
+            result.citations, [(4, "known.py"), (len(frame.text) + 8, "found.py")]
+        )
+        self.assertEqual(result.text, frame.text + "\n" + text.text)
+        with patch("benchmarks.arb.adapters.context", return_value=text) as invoke:
+            self.assertEqual(recovery(None, question, 1000), text)
+        invoke.assert_called_once()
