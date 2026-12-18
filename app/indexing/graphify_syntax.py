@@ -33,7 +33,7 @@ GRAMMARS = {
     "ml mli": ("ocaml", "value_definition module_definition"),
     "vb": ("vb_dotnet", "method_declaration class_block module_block"),
     "sol": ("solidity", "library_declaration contract_declaration function_definition"),
-    "pas pp dpr dpk lpr": ("pascal", "defProc"),
+    "pas pp dpr dpk lpr": ("pascal", "defProc unit program"),
     "html htm": ("html", "element"),
     "css": ("css", "rule_set"),
 }
@@ -58,10 +58,12 @@ def _parser(grammar):
     return _get_parser("tree_sitter_" + grammar, function)[0]
 
 
-def _walk(root):
+def _walk(root, *, skip_scopes=()):
     pending = [root]
     while pending:
         node = pending.pop()
+        if node.type in skip_scopes:
+            continue
         yield node
         pending.extend(reversed(node.named_children))
 
@@ -223,6 +225,10 @@ def _ranges(root, grammar, kinds, records, path, source, nodes):
             kind = "class" if raw.get("_callable_class") else "function"
             if grammar in {"sql", "hcl", "verilog"}:
                 kind = "symbol"
+            if grammar == "pascal" and node.type in {"program", "unit"}:
+                kind = "symbol"
+            if grammar == "vb_dotnet" and node.type in {"class_block", "module_block"}:
+                kind = "class"
             scope = ()
             if grammar == "go" and node.type == "method_declaration":
                 # The owner can live in a different file, or share an upstream
@@ -307,8 +313,134 @@ def preserve_collisions(path, records, spans, nodes):
         )
 
 
+def _pascal_links(root):
+    """Limit unqualified calls to one explicit unit and its public interface."""
+    unit = _child(root, "unit")
+    if unit:
+        module = _text(_child(unit, "moduleName"))
+        public = _child(unit, "interface")
+        if not module or not public:
+            return {}
+        names = {
+            _text(node.child_by_field_name("name")).casefold()
+            for node in public.named_children
+            if node.type == "declProc"
+        }
+        exports = []
+        for node in _walk(unit):
+            if node.type == "defProc" and node.parent.type == "implementation":
+                header = node.child_by_field_name("header")
+                name = _text(header.child_by_field_name("name")) if header else ""
+                if name and name.casefold() in names:
+                    exports.append([node.start_point.row + 1, module + "." + name])
+        return {"exports": exports}
+    program = _child(root, "program")
+    if not program:
+        return {}
+    units = [
+        _text(name)
+        for decl in program.named_children
+        if decl.type == "declUses"
+        for name in decl.named_children
+        if name.type == "moduleName"
+    ]
+    if len(units) != 1:
+        return {}
+    hidden = set()
+    calls = []
+    for node in _walk(program):
+        if node.type.startswith("decl"):
+            hidden.add(_text(node.child_by_field_name("name")).casefold())
+        if node.type == "exprCall":
+            target = node.child_by_field_name("entity")
+            if target and target.type == "identifier":
+                calls.append((node.start_point.row + 1, _text(target)))
+    return {
+        "uses": [
+            [line, units[0] + "." + name]
+            for line, name in calls
+            if name.casefold() not in hidden
+        ]
+    }
+
+
+def _vb_links(root):
+    """Recognize simple module-qualified calls without substituting an instance."""
+    hidden = set()
+    exports = []
+    calls = []
+    for node in _walk(root):
+        line = node.start_point.row + 1
+        if node.type == "namespace_block":
+            return {}
+        if node.type in {"variable_declarator", "parameter", "class_block"}:
+            hidden.add(_text(node.child_by_field_name("name")).casefold())
+        elif node.type == "method_declaration" and node.parent.type == "module_block":
+            module = _text(node.parent.child_by_field_name("name"))
+            name = _text(node.child_by_field_name("name"))
+            modifiers = _text(node.child_by_field_name("modifiers")).casefold()
+            if module and name and "private" not in modifiers:
+                exports.append([line, module + "." + name])
+        elif node.type == "invocation":
+            target = node.child_by_field_name("target")
+            if target and target.type == "member_access":
+                module = _text(target.child_by_field_name("object"))
+                member = _text(target.child_by_field_name("member"))
+                if module.isidentifier() and member.isidentifier():
+                    calls.append((line, module, member))
+    return {
+        "exports": exports,
+        "uses": [
+            [line, owner + "." + name]
+            for line, owner, name in calls
+            if owner.casefold() not in hidden
+        ],
+    }
+
+
+def _fortran_links(root):
+    """An ordinary array subscript has the same syntax as an external call."""
+    exports = []
+    calls = []
+    for block in root.named_children:
+        if block.type == "function":
+            header = _child(block, "function_statement")
+            name = _text(header.child_by_field_name("name")) if header else ""
+            if name:
+                exports.append([block.start_point.row + 1, "external." + name])
+        if block.type != "program":
+            continue
+        external = set()
+        for node in block.named_children:
+            if node.type != "variable_declaration":
+                continue
+            if any(
+                _text(attr).casefold() == "external"
+                for attr in node.children_by_field_name("attribute")
+            ):
+                external.update(
+                    _text(d).casefold()
+                    for d in node.children_by_field_name("declarator")
+                    if d.type == "identifier"
+                )
+        # A nested scope may redeclare the name as an array or a local procedure.
+        scopes = ("block_construct", "internal_procedures", "associate_statement")
+        for node in _walk(block, skip_scopes=scopes):
+            if node.type == "call_expression":
+                name = _text(_child(node, "identifier"))
+                if name.casefold() in external:
+                    calls.append([node.start_point.row + 1, "external." + name])
+    return {"exports": exports, "uses": calls}
+
+
 def link_facts(root, grammar):
     """Read explicit local imports and qualified syntax where upstream lost a link."""
+    if grammar == "pascal":
+        return _pascal_links(root)
+    if grammar == "vb_dotnet":
+        return _vb_links(root)
+    if grammar == "fortran":
+        return _fortran_links(root)
     if grammar not in {
         "html",
         "css",

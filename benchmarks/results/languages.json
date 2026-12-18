@@ -644,15 +644,15 @@
       "definition": "tested",
       "range": "tested",
       "imports": "partial",
-      "calls": "partial",
+      "calls": "tested",
       "base": "tested",
       "negative": "tested",
       "deletion": "tested",
       "malformed": "tested",
       "diff": "tested",
       "parity": "tested",
-      "reverse": "partial",
-      "test": "partial"
+      "reverse": "tested",
+      "test": "tested"
     },
     "solidity": {
       "wave": "D",
@@ -675,24 +675,24 @@
       "extension": ".pas",
       "definition": "tested",
       "range": "tested",
-      "imports": "partial",
-      "calls": "partial",
+      "imports": "tested",
+      "calls": "tested",
       "base": "partial",
       "negative": "tested",
       "deletion": "tested",
       "malformed": "tested",
       "diff": "tested",
       "parity": "tested",
-      "reverse": "partial",
-      "test": "partial"
+      "reverse": "tested",
+      "test": "tested"
     }
   },
   "audit": {
     "files": "3ead98fbb85d9ac8e034b295460bf1df658e585d1c30461c73190cea894c9825",
     "file_issues": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "symbols": "15432fe0e9f7c13794c29febb309d3b1025b803ebf5784898eb99ea8300a9be5",
-    "edges": "9f490e3fb8c42a54bef14a76e242426912f67acc8082e4ce7c12a1515f50ab25",
-    "unresolved": "f31e5c63d1c92702db3ccee843047d89e435b4092a85269e89b07fa7e832ca5f",
+    "symbols": "64a48c7d5b15a4a6fff91621cd476127652ce4332b45b7eef288b6be69015a7c",
+    "edges": "c2e16e2a9a0d079c74f345d93e4cf82f599270d117d3f7f7bf5ca44017c94a08",
+    "unresolved": "5e1527717a3c96eb314e7ba8f8b3e8edf779e476dda2efb8274f2079c66be771",
     "blocks": "13c168b352b8878a2eff5d5b84d11c98ab2d7172cbb58b2b7b2391395effac6c"
   },
   "inventory": {

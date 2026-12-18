@@ -13,6 +13,7 @@ from app.indexing.graph_provider import (
 
 WEB = {"javascript", "typescript", "vue", "svelte", "astro"}
 NATIVE = {"c", "cpp", "objc"}
+LOCAL_MODULES = {"fortran", "pascal", "vbnet"}
 
 
 def compatible(source: Declaration, target: Declaration, kind: str) -> bool:
@@ -58,6 +59,7 @@ class LocalBindings:
         self.named = defaultdict(list)
         self.packages = defaultdict(list)
         self.exported = defaultdict(list)
+        self.local_exports = defaultdict(list)
         for node in batch.nodes:
             if node.kind == "file":
                 self.files[node.path] = node
@@ -75,6 +77,19 @@ class LocalBindings:
             for node in nodes
         }
         for path, module in self.files.items():
+            if module.language in LOCAL_MODULES:
+                for line, label in _records(
+                    facts.get(path, {}), "exports", 2, lines[path]
+                ):
+                    name = label.rsplit(".", 1)[-1]
+                    for candidate in self.named[path, name]:
+                        if candidate.start == line:
+                            key = (
+                                module.language,
+                                PurePosixPath(path).parent,
+                                label.casefold(),
+                            )
+                            self.local_exports[key].append(candidate)
             if module.language == "cpp":
                 for line, label in _records(
                     facts.get(path, {}), "exports", 2, lines[path]
@@ -132,7 +147,10 @@ class LocalBindings:
 
     def _destinations(self, module, imports, call):
         language = module.language
-        if language == "cpp":
+        if language in LOCAL_MODULES:
+            key = language, PurePosixPath(module.path).parent, call.casefold()
+            yield from self.local_exports[key]
+        elif language == "cpp":
             # A qualified invocation must have both a visible prototype and
             # a unique definition. A filename or short-name match cannot bind it.
             for header, _ in imports:

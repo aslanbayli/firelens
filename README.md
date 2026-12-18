@@ -140,7 +140,7 @@ Use narrow allowlists. The scanner skips symlinks, common build and dependency t
 
 ### Languages and optional UI
 
-Consult the [tested feature grid](benchmarks/results/LANGUAGES.md) for ranges, calls, reverse traversal, imports, test paths, changes and incremental parity by extension. Markdown and reStructuredText are searchable as text. A parser installation alone says nothing about call resolution. The Fortran, VB.NET and Pascal call fixtures remain partial. Component fixtures check imports. SQL and markup use references where applicable.
+Consult the [tested feature grid](benchmarks/results/LANGUAGES.md) for ranges, calls, reverse traversal, imports, test paths, changes and incremental parity by extension. Markdown and reStructuredText are searchable as text. A parser installation alone says nothing about call resolution. VB.NET module calls, Pascal unit calls and explicit Fortran `EXTERNAL` calls require a unique export in the same directory. Implicit Fortran calls remain ambiguous. Component fixtures check imports. SQL and markup use references where applicable.
 
 From this checkout, `uv sync --frozen --extra languages` adds optional grammars for R, Erlang, Terraform, OCaml, Solidity and, on macOS ARM64 or Linux x86-64, VB.NET. Pascal has a separate `--extra pascal` opt-in because its grammar declares AGPL-3.0-only. Keep the selected extras on subsequent `uv run` commands.
 

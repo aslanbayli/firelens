@@ -313,6 +313,8 @@ def markdown(report):
         "",
         "Ranges include UTF-8 before the declaration and CRLF line endings. Call checks name a target and an exact call line. Reverse checks read incoming edges in SQLite. Imports must reach the subject file directly. An absent import or a link via another module can leave a P even when a call resolves. Base checks cover a separate inheritance or equivalent example. Tests are static suggestions. Component rows check component imports, with no claim about executing the embedded function.",
         "",
+        "VB.NET checks a module-qualified invocation and Pascal checks a program with one explicit unit and a public function. These inferences require a unique local export in the same directory. The Fortran row omits EXTERNAL and stays partial because array subscripts look like calls. A separate regression checks an explicit EXTERNAL function and rejects shadowing arrays.",
+        "",
         "Diff checks edit each target line and verify that worktree review selects the changed declaration. Negative checks add an unrelated definition of the same name. Deletion removes the target files. Malformed replaces them with invalid UTF-8 and checks for a diagnostic and no stale symbols. Parity compares fresh and incremental records for the whole mixed project.",
         "",
         "| Wave | Format | Extension | "

@@ -168,6 +168,72 @@ class GraphifyLanguageTests(unittest.TestCase):
         batch = self.provider.extract(inputs)
         self.assertFalse(any(e.original_kind == "syntax_calls" for e in batch.edges))
 
+    def test_module_calls_require_exported_members_and_unshadowed_receivers(self):
+        for case in EXAMPLES:
+            if case.format not in {"pascal", "vbnet"} or not available(case):
+                continue
+            with self.subTest(language=case.format):
+                files = case.files(shadow=True)
+                valid = self.provider.extract(files)
+                nodes = {n.id: n for n in valid.nodes}
+                calls = [
+                    (nodes[e.source].path, nodes[e.target].path, e.line, e.confidence)
+                    for e in valid.edges
+                    if e.kind == "calls"
+                ]
+                self.assertEqual(
+                    calls, [(case.test, case.target, case.line, "inferred")]
+                )
+                if case.format == "pascal":
+                    hidden = files[case.target].replace(
+                        b"function PasFee(n: Integer): Integer;", b"", 1
+                    )
+                    shadow = files[case.test].replace(
+                        b"begin", b"var PasFee: Word;\nbegin"
+                    )
+                else:
+                    hidden = files[case.target].replace(
+                        b"Function VbFee", b"Private Function VbFee"
+                    )
+                    shadow = files[case.test].replace(
+                        b"Dim fee", b"Dim Price As Sale\n  Dim fee"
+                    )
+                duplicate = {f"{case.format}/other_{case.file}": files[case.target]}
+                for edit in ({case.target: hidden}, {case.test: shadow}, duplicate):
+                    updated = self.provider.extract(files | edit)
+                    self.assertFalse([e for e in updated.edges if e.kind == "calls"])
+
+    def test_fortran_external_calls_are_distinct_from_array_subscripts(self):
+        case = next(c for c in EXAMPLES if c.format == "fortran")
+        files = case.files(shadow=True)
+        source = files[case.test]
+        files[case.test] = source.replace(b"integer ::", b"integer, external ::")
+        batch = self.provider.extract(files)
+        nodes = {n.id: n for n in batch.nodes}
+        calls = [
+            (nodes[e.source].path, nodes[e.target].path, e.line)
+            for e in batch.edges
+            if e.kind == "calls"
+        ]
+        self.assertEqual(calls, [(case.test, case.target, case.line)])
+        files[case.test] = files[case.test].replace(
+            b"end program",
+            b"block\ninteger :: fortran_fee(10)\nprint *, fortran_fee(3)\nend block\n"
+            b"contains\nsubroutine local()\ninteger :: fortran_fee(10)\n"
+            b"print *, fortran_fee(3)\nend subroutine\nend program",
+        )
+        nested = self.provider.extract(files)
+        self.assertEqual(
+            [e.line for e in nested.edges if e.kind == "calls"], [case.line]
+        )
+        duplicate = files | {f"fortran/second_{case.file}": files[case.target]}
+        self.assertFalse(
+            [e for e in self.provider.extract(duplicate).edges if e.kind == "calls"]
+        )
+        files[case.test] = source.replace(b":: fortran_fee", b":: fortran_fee(10)")
+        updated = self.provider.extract(files)
+        self.assertFalse([e for e in updated.edges if e.kind == "calls"])
+
     def test_go_alias_and_typed_receiver_do_not_resolve_unknown_implementations(self):
         batch = self.provider.extract(
             {
