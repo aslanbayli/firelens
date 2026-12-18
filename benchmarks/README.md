@@ -75,7 +75,7 @@ uv sync --frozen
 
 The fetch command verifies each file against the Git blob ID in [the public source manifest](fixtures/public.json). Reuse an existing cache without `--fetch`. Omitting `--public-cache` runs the local examples alone. The optional Pascal grammar declares AGPL-3.0-only. See [dependency notices](../THIRD_PARTY.md). VB.NET is enabled on macOS ARM64 and Linux x86-64 where wheels are available.
 
-[Fixtures](fixtures/languages.py) specify expected source lines independently of the parser. The matrix reports each capability separately, with shadowing, deletion, invalid input, UTF-8, CRLF, diff and clean-build parity checks. The public smoke test counts returned ranges. It never executes the fetched code.
+[Fixtures](fixtures/languages.py) specify expected source lines independently of the parser. The matrix reports each capability separately, with shadowing, deletion, invalid bytes, syntax errors in valid UTF-8, CRLF, diff and clean-build parity checks. The public smoke test counts returned ranges. It never executes the fetched code.
 
 ## Payload diagnostics
 

@@ -205,6 +205,20 @@ test('simple', () => { total(3) })
         for path in sorted(invalid):
             self.assertIn(path + ":", notes)
 
+    def test_syntax_errors_in_valid_utf8_drop_structural_facts(self):
+        files = dict(self.sources)
+        for case in EXAMPLES:
+            files[case.target] = case.broken_source()
+        broken = self.provider.extract(files)
+        indexed = {node.path for node in broken.nodes}
+        for case in EXAMPLES:
+            if available(case):
+                with self.subTest(format=case.format):
+                    self.assertNotIn(case.target, indexed)
+                    self.assertIn(
+                        "lexical evidence only", broken.file_issues.get(case.target, "")
+                    )
+
     def test_dart_calls_are_not_declarations(self):
         self.assertNotIn(
             ("dart/price_test.dart", "dartFee"),

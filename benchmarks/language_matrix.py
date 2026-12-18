@@ -115,10 +115,14 @@ def mutation(base, files, rows):
             review.after.digest,
         ):
             raise AssertionError("Git and live snapshots disagree")
-        a, b = current.audit_digests(), clean.audit_digests()
-        if a != b:
+        valid_audit = current.audit_digests()
+        baseline = clean.audit_digests()
+        if valid_audit != baseline:
+            differences = [
+                key for key in valid_audit if valid_audit[key] != baseline[key]
+            ]
             raise AssertionError(
-                f"Fresh and incremental records differ in {[key for key in a if a[key] != b[key]]}"
+                f"Fresh and incremental records differ in {differences}"
             )
         for case in EXAMPLES:
             row = rows[case.format]
@@ -157,7 +161,24 @@ def mutation(base, files, rows):
                     for item in Traversal(current, None).tests(node)
                 ):
                     row["test"] = TESTED
-        return a
+    for case in EXAMPLES:
+        (root / case.target).write_bytes(case.broken_source())
+    updated, _ = build("updated")
+    fresh, _ = build("fresh-broken")
+    with updated.reader() as current, fresh.reader() as clean:
+        if current.audit_digests() != clean.audit_digests():
+            raise AssertionError("Syntax errors differ after incremental refresh")
+        for case in EXAMPLES:
+            row = rows[case.format]
+            if row["range"] != TESTED:
+                row["syntax"] = UNAVAILABLE
+                continue
+            row["syntax"] = mark(
+                not current.declarations(case.target)
+                and "lexical evidence only" in (current.file_issue(case.target) or "")
+                and current.source(case.target) == case.broken_source()
+            )
+    return valid_audit
 
 
 def extension_survey(provider):
@@ -295,6 +316,7 @@ def markdown(report):
         "negative",
         "deletion",
         "malformed",
+        "syntax",
         "parity",
     ]
     symbols = {
@@ -315,7 +337,7 @@ def markdown(report):
         "",
         "VB.NET checks a module-qualified invocation and Pascal checks a program with one explicit unit and a public function. These inferences require a unique local export in the same directory. The Fortran row omits EXTERNAL and stays partial because array subscripts look like calls. A separate regression checks an explicit EXTERNAL function and rejects shadowing arrays.",
         "",
-        "Diff checks edit each target line and verify that worktree review selects the changed declaration. Negative checks add an unrelated definition of the same name. Deletion removes the target files. Malformed replaces them with invalid UTF-8 and checks for a diagnostic and no stale symbols. Parity compares fresh and incremental records for the whole mixed project.",
+        "Diff checks edit each target line and verify that worktree review selects the changed declaration. Negative checks add an unrelated definition of the same name. Deletion removes the target files. Malformed replaces them with invalid UTF-8. Syntax breaks a declaration in valid UTF-8 and checks for a diagnostic, removal of the old symbols and retention of the current source. Parity compares fresh and incremental records for the mixed project after both valid edits and syntax errors.",
         "",
         "| Wave | Format | Extension | "
         + " | ".join(c.title() for c in columns)

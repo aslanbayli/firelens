@@ -8,50 +8,50 @@ Ranges include UTF-8 before the declaration and CRLF line endings. Call checks n
 
 VB.NET checks a module-qualified invocation and Pascal checks a program with one explicit unit and a public function. These inferences require a unique local export in the same directory. The Fortran row omits EXTERNAL and stays partial because array subscripts look like calls. A separate regression checks an explicit EXTERNAL function and rejects shadowing arrays.
 
-Diff checks edit each target line and verify that worktree review selects the changed declaration. Negative checks add an unrelated definition of the same name. Deletion removes the target files. Malformed replaces them with invalid UTF-8 and checks for a diagnostic and no stale symbols. Parity compares fresh and incremental records for the whole mixed project.
+Diff checks edit each target line and verify that worktree review selects the changed declaration. Negative checks add an unrelated definition of the same name. Deletion removes the target files. Malformed replaces them with invalid UTF-8. Syntax breaks a declaration in valid UTF-8 and checks for a diagnostic, removal of the old symbols and retention of the current source. Parity compares fresh and incremental records for the mixed project after both valid edits and syntax errors.
 
-| Wave | Format | Extension | Definition | Range | Imports | Calls | Reverse | Base | Test | Diff | Negative | Deletion | Malformed | Parity |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A | python | `.py` | T | T | T | T | T | T | T | T | T | T | T | T |
-| A | javascript | `.js` | T | T | T | T | T | T | T | T | T | T | T | T |
-| A | jsx | `.jsx` | T | T | T | T | T | T | T | T | T | T | T | T |
-| A | typescript | `.ts` | T | T | T | T | T | T | T | T | T | T | T | T |
-| A | tsx | `.tsx` | T | T | T | T | T | T | T | T | T | T | T | T |
-| B | go | `.go` | T | T | T | T | T | P | T | T | T | T | T | T |
-| B | rust | `.rs` | T | T | T | T | T | T | T | T | T | T | T | T |
-| B | java | `.java` | T | T | T | T | T | T | T | T | T | T | T | T |
-| B | kotlin | `.kt` | T | T | T | T | T | T | T | T | T | T | T | T |
-| B | csharp | `.cs` | T | T | T | T | T | T | T | T | T | T | T | T |
-| B | c | `.c` | T | T | P | T | T | U | T | T | T | T | T | T |
-| B | cpp | `.cpp` | T | T | P | T | T | T | T | T | T | T | T | T |
-| B | objc | `.m` | T | T | P | T | T | T | T | T | T | T | T | T |
-| C | ruby | `.rb` | T | T | P | T | T | T | T | T | T | T | T | T |
-| C | php | `.php` | T | T | P | T | T | T | T | T | T | T | T | T |
-| C | swift | `.swift` | T | T | P | T | T | T | T | T | T | T | T | T |
-| C | scala | `.scala` | T | T | T | T | T | T | T | T | T | T | T | T |
-| C | dart | `.dart` | T | T | T | T | T | T | T | T | T | T | T | T |
-| C | bash | `.sh` | T | T | T | T | T | U | T | T | T | T | T | T |
-| C | powershell | `.ps1` | T | T | P | T | T | T | T | T | T | T | T | T |
-| C | sql | `.sql` | T | T | P | — | T | U | — | T | T | T | T | T |
-| C | r | `.r` | T | T | T | T | T | U | T | T | T | T | T | T |
-| C | lua | `.lua` | T | T | P | T | T | U | T | T | T | T | T | T |
-| C | elixir | `.ex` | T | T | P | T | T | U | T | T | T | T | T | T |
-| C | julia | `.jl` | T | T | T | T | T | P | T | T | T | T | T | T |
-| C | groovy | `.groovy` | T | T | P | T | T | T | T | T | T | T | T | T |
-| C | zig | `.zig` | T | T | T | T | T | U | T | T | T | T | T | T |
-| C | vue | `.vue` | T | T | T | U | P | U | U | T | T | T | T | T |
-| C | svelte | `.svelte` | T | T | T | U | P | U | U | T | T | T | T | T |
-| C | astro | `.astro` | T | T | T | U | P | U | U | T | T | T | T | T |
-| C | html | `.html` | T | T | P | — | T | U | — | T | T | T | T | T |
-| C | css | `.css` | T | T | T | — | P | U | — | T | T | T | T | T |
-| D | fortran | `.f90` | T | T | P | P | P | U | P | T | T | T | T | T |
-| D | verilog | `.sv` | T | T | P | T | T | U | T | T | T | T | T | T |
-| D | terraform | `.tf` | T | T | P | — | T | U | — | T | T | T | T | T |
-| D | erlang | `.erl` | T | T | P | T | T | U | T | T | T | T | T | T |
-| D | ocaml | `.ml` | T | T | P | T | T | U | T | T | T | T | T | T |
-| D | vbnet | `.vb` | T | T | P | T | T | T | T | T | T | T | T | T |
-| D | solidity | `.sol` | T | T | T | T | T | T | T | T | T | T | T | T |
-| D | pascal | `.pas` | T | T | T | T | T | P | T | T | T | T | T | T |
+| Wave | Format | Extension | Definition | Range | Imports | Calls | Reverse | Base | Test | Diff | Negative | Deletion | Malformed | Syntax | Parity |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | python | `.py` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| A | javascript | `.js` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| A | jsx | `.jsx` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| A | typescript | `.ts` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| A | tsx | `.tsx` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| B | go | `.go` | T | T | T | T | T | P | T | T | T | T | T | T | T |
+| B | rust | `.rs` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| B | java | `.java` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| B | kotlin | `.kt` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| B | csharp | `.cs` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| B | c | `.c` | T | T | P | T | T | U | T | T | T | T | T | T | T |
+| B | cpp | `.cpp` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| B | objc | `.m` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| C | ruby | `.rb` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| C | php | `.php` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| C | swift | `.swift` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| C | scala | `.scala` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| C | dart | `.dart` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| C | bash | `.sh` | T | T | T | T | T | U | T | T | T | T | T | T | T |
+| C | powershell | `.ps1` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| C | sql | `.sql` | T | T | P | — | T | U | — | T | T | T | T | T | T |
+| C | r | `.r` | T | T | T | T | T | U | T | T | T | T | T | T | T |
+| C | lua | `.lua` | T | T | P | T | T | U | T | T | T | T | T | T | T |
+| C | elixir | `.ex` | T | T | P | T | T | U | T | T | T | T | T | T | T |
+| C | julia | `.jl` | T | T | T | T | T | P | T | T | T | T | T | T | T |
+| C | groovy | `.groovy` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| C | zig | `.zig` | T | T | T | T | T | U | T | T | T | T | T | T | T |
+| C | vue | `.vue` | T | T | T | U | P | U | U | T | T | T | T | T | T |
+| C | svelte | `.svelte` | T | T | T | U | P | U | U | T | T | T | T | T | T |
+| C | astro | `.astro` | T | T | T | U | P | U | U | T | T | T | T | T | T |
+| C | html | `.html` | T | T | P | — | T | U | — | T | T | T | T | T | T |
+| C | css | `.css` | T | T | T | — | P | U | — | T | T | T | T | T | T |
+| D | fortran | `.f90` | T | T | P | P | P | U | P | T | T | T | T | T | T |
+| D | verilog | `.sv` | T | T | P | T | T | U | T | T | T | T | T | T | T |
+| D | terraform | `.tf` | T | T | P | — | T | U | — | T | T | T | T | T | T |
+| D | erlang | `.erl` | T | T | P | T | T | U | T | T | T | T | T | T | T |
+| D | ocaml | `.ml` | T | T | P | T | T | U | T | T | T | T | T | T | T |
+| D | vbnet | `.vb` | T | T | P | T | T | T | T | T | T | T | T | T | T |
+| D | solidity | `.sol` | T | T | T | T | T | T | T | T | T | T | T | T | T |
+| D | pascal | `.pas` | T | T | T | T | T | P | T | T | T | T | T | T | T |
 
 ## Additional suffixes
 
@@ -70,9 +70,9 @@ Each [pinned sample](../fixtures/public.json) was parsed separately. Counts desc
 | Format | Source at pinned revision | Files | Declarations | Ranges | Calls | Files with parse warnings |
 |---|---|---:|---:|---:|---:|---:|
 | python | [exercism/python](https://github.com/exercism/python/tree/6a37e9ad0a1b7ceeb2b54a5df28fe54c6fdc4be0/exercises/practice/two-fer/) | 3 | 6 | 6 | 3 | 0 |
-| javascript | [exercism/javascript](https://github.com/exercism/javascript/tree/ed04d5958be1d57da167bd978e271ed5895e89d5/exercises/practice/two-fer/) | 3 | 2 | 2 | 0 | 0 |
+| javascript | [exercism/javascript](https://github.com/exercism/javascript/tree/ed04d5958be1d57da167bd978e271ed5895e89d5/exercises/practice/two-fer/) | 3 | 5 | 5 | 3 | 0 |
 | jsx | [vitejs/vite](https://github.com/vitejs/vite/tree/e89f649086e1fe3b5a8fa73185bffafdae01ed41/packages/create-vite/template-react/) | 2 | 1 | 1 | 0 | 0 |
-| typescript | [exercism/typescript](https://github.com/exercism/typescript/tree/73ab2c1b210431092f5a45683a96e2d3fb3012d1/exercises/practice/two-fer/) | 3 | 2 | 2 | 0 | 0 |
+| typescript | [exercism/typescript](https://github.com/exercism/typescript/tree/73ab2c1b210431092f5a45683a96e2d3fb3012d1/exercises/practice/two-fer/) | 3 | 5 | 5 | 3 | 0 |
 | tsx | [vitejs/vite](https://github.com/vitejs/vite/tree/e89f649086e1fe3b5a8fa73185bffafdae01ed41/packages/create-vite/template-react-ts/) | 2 | 1 | 1 | 0 | 0 |
 | go | [exercism/go](https://github.com/exercism/go/tree/514d499c3d7ea7e9d03fc52fbe6774cbc6a5e0b3/exercises/practice/two-fer/) | 4 | 5 | 5 | 2 | 0 |
 | rust | [exercism/rust](https://github.com/exercism/rust/tree/6cdd0231a1370dbad4aa90720c28cd9ea68aee48/exercises/practice/two-fer/) | 3 | 5 | 5 | 0 | 0 |

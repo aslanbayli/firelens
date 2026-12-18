@@ -60,7 +60,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "javascript": {
       "wave": "A",
@@ -76,7 +77,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "jsx": {
       "wave": "A",
@@ -92,7 +94,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "typescript": {
       "wave": "A",
@@ -108,7 +111,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "tsx": {
       "wave": "A",
@@ -124,7 +128,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "go": {
       "wave": "B",
@@ -140,7 +145,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "rust": {
       "wave": "B",
@@ -156,7 +162,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "java": {
       "wave": "B",
@@ -172,7 +179,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "kotlin": {
       "wave": "B",
@@ -188,7 +196,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "csharp": {
       "wave": "B",
@@ -204,7 +213,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "c": {
       "wave": "B",
@@ -220,7 +230,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "cpp": {
       "wave": "B",
@@ -236,7 +247,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "objc": {
       "wave": "B",
@@ -252,7 +264,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "ruby": {
       "wave": "C",
@@ -268,7 +281,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "php": {
       "wave": "C",
@@ -284,7 +298,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "swift": {
       "wave": "C",
@@ -300,7 +315,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "scala": {
       "wave": "C",
@@ -316,7 +332,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "dart": {
       "wave": "C",
@@ -332,7 +349,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "bash": {
       "wave": "C",
@@ -348,7 +366,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "powershell": {
       "wave": "C",
@@ -364,7 +383,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "sql": {
       "wave": "C",
@@ -380,7 +400,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "\u2014"
+      "test": "\u2014",
+      "syntax": "tested"
     },
     "r": {
       "wave": "C",
@@ -396,7 +417,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "lua": {
       "wave": "C",
@@ -412,7 +434,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "elixir": {
       "wave": "C",
@@ -428,7 +451,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "julia": {
       "wave": "C",
@@ -444,7 +468,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "groovy": {
       "wave": "C",
@@ -460,7 +485,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "zig": {
       "wave": "C",
@@ -476,7 +502,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "vue": {
       "wave": "C",
@@ -492,7 +519,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "partial",
-      "test": "unavailable"
+      "test": "unavailable",
+      "syntax": "tested"
     },
     "svelte": {
       "wave": "C",
@@ -508,7 +536,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "partial",
-      "test": "unavailable"
+      "test": "unavailable",
+      "syntax": "tested"
     },
     "astro": {
       "wave": "C",
@@ -524,7 +553,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "partial",
-      "test": "unavailable"
+      "test": "unavailable",
+      "syntax": "tested"
     },
     "html": {
       "wave": "C",
@@ -540,7 +570,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "\u2014"
+      "test": "\u2014",
+      "syntax": "tested"
     },
     "css": {
       "wave": "C",
@@ -556,7 +587,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "partial",
-      "test": "\u2014"
+      "test": "\u2014",
+      "syntax": "tested"
     },
     "fortran": {
       "wave": "D",
@@ -572,7 +604,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "partial",
-      "test": "partial"
+      "test": "partial",
+      "syntax": "tested"
     },
     "verilog": {
       "wave": "D",
@@ -588,7 +621,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "terraform": {
       "wave": "D",
@@ -604,7 +638,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "\u2014"
+      "test": "\u2014",
+      "syntax": "tested"
     },
     "erlang": {
       "wave": "D",
@@ -620,7 +655,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "ocaml": {
       "wave": "D",
@@ -636,7 +672,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "vbnet": {
       "wave": "D",
@@ -652,7 +689,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "solidity": {
       "wave": "D",
@@ -668,7 +706,8 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     },
     "pascal": {
       "wave": "D",
@@ -684,13 +723,14 @@
       "diff": "tested",
       "parity": "tested",
       "reverse": "tested",
-      "test": "tested"
+      "test": "tested",
+      "syntax": "tested"
     }
   },
   "audit": {
     "files": "3ead98fbb85d9ac8e034b295460bf1df658e585d1c30461c73190cea894c9825",
     "file_issues": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "symbols": "64a48c7d5b15a4a6fff91621cd476127652ce4332b45b7eef288b6be69015a7c",
+    "symbols": "25367311b79ffd8bd67d10f699ab8edb982873a0a4c1f4c7e7336f2460d90eaf",
     "edges": "c2e16e2a9a0d079c74f345d93e4cf82f599270d117d3f7f7bf5ca44017c94a08",
     "unresolved": "5e1527717a3c96eb314e7ba8f8b3e8edf779e476dda2efb8274f2079c66be771",
     "blocks": "13c168b352b8878a2eff5d5b84d11c98ab2d7172cbb58b2b7b2391395effac6c"
@@ -1023,9 +1063,9 @@
     },
     "javascript": {
       "files": 3,
-      "declarations": 2,
-      "ranges": 2,
-      "calls": 0,
+      "declarations": 5,
+      "ranges": 5,
+      "calls": 3,
       "parse_warnings": 0
     },
     "jsx": {
@@ -1037,9 +1077,9 @@
     },
     "typescript": {
       "files": 3,
-      "declarations": 2,
-      "ranges": 2,
-      "calls": 0,
+      "declarations": 5,
+      "ranges": 5,
+      "calls": 3,
       "parse_warnings": 0
     },
     "tsx": {

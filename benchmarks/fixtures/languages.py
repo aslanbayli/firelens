@@ -25,6 +25,15 @@ class Example:
     def test(self):
         return f"{self.format}/{self.caller}"
 
+    def broken_source(self) -> bytes:
+        """Keep valid UTF-8 and CRLF while breaking the actual declaration."""
+        lines = self.files()[self.target].split(b"\r\n")
+        if self.format == "html":
+            lines[self.first - 1] = lines[self.first - 1].removesuffix(b'">')
+        else:
+            lines[self.first - 1] += b" ("
+        return b"\r\n".join(lines)
+
     def files(self, *, shadow=False, malformed=False) -> dict[str, bytes]:
         def crlf(text):
             return (text.strip("\n") + "\n").replace("\n", "\r\n").encode()
