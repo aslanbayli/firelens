@@ -1,0 +1,132 @@
+{
+  "revision": "7a8b1db",
+  "python_version": "3.14.3",
+  "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+  "modes": [
+    "auto",
+    "exact",
+    "fuzzy",
+    "lexical",
+    "semantic",
+    "hybrid_rrf",
+    "hybrid_weighted",
+    "graph"
+  ],
+  "import_ms": 85.62,
+  "embedder": "FakeEmbedder(8)",
+  "python": {
+    "files": 4,
+    "symbols": 4,
+    "nodes": 13,
+    "edges": 13,
+    "unresolved": 4,
+    "ambiguous": 0,
+    "selected_calls": [
+      [
+        "checkout.checkout",
+        "pricing.discount",
+        4
+      ],
+      [
+        "tests.test_checkout.test_total",
+        "checkout.checkout",
+        5
+      ]
+    ],
+    "query": "discount",
+    "exact_hits": 2,
+    "warnings": [
+      "Mojo backend unavailable; using Python"
+    ],
+    "bytes": 208896,
+    "initial_ms": 33.48,
+    "repeat_ms": 4.89,
+    "warm_exact_p50_ms": 0.625,
+    "warm_exact_p95_ms": 0.674
+  },
+  "receiver": {
+    "files": 2,
+    "symbols": 8,
+    "nodes": 13,
+    "edges": 5,
+    "unresolved": 3,
+    "ambiguous": 4,
+    "selected_calls": [
+      [
+        "runtime.Runtime.__init__",
+        "services.IndexService",
+        5
+      ]
+    ],
+    "query": "index_repository",
+    "exact_hits": 2,
+    "warnings": [
+      "Mojo backend unavailable; using Python"
+    ],
+    "bytes": 208896,
+    "initial_ms": 40.83,
+    "repeat_ms": 4.61,
+    "warm_exact_p50_ms": 0.628,
+    "warm_exact_p95_ms": 0.707
+  },
+  "typescript": {
+    "files": 0,
+    "symbols": 0,
+    "nodes": 1,
+    "edges": 0,
+    "unresolved": 0,
+    "ambiguous": 0,
+    "selected_calls": [],
+    "query": "discount",
+    "exact_hits": 0,
+    "warnings": [
+      "Mojo backend unavailable; using Python"
+    ],
+    "bytes": 200704,
+    "initial_ms": 12.27,
+    "repeat_ms": 4.21,
+    "warm_exact_p50_ms": 0.647,
+    "warm_exact_p95_ms": 0.747
+  },
+  "large": {
+    "files": 1,
+    "symbols": 801,
+    "nodes": 804,
+    "edges": 0,
+    "unresolved": 0,
+    "ambiguous": 0,
+    "selected_calls": [],
+    "query": "Big",
+    "exact_hits": 0,
+    "warnings": [
+      "Mojo backend unavailable; using Python",
+      "Omitted 1 result(s) because complete source did not fit the configured output limits"
+    ],
+    "bytes": 3432448,
+    "initial_ms": 132.82,
+    "repeat_ms": 11.19,
+    "warm_exact_p50_ms": 0.707,
+    "warm_exact_p95_ms": 0.814
+  },
+  "firelens": {
+    "files": 84,
+    "symbols": 908,
+    "nodes": 1053,
+    "edges": 5611,
+    "unresolved": 17813,
+    "ambiguous": 707,
+    "selected_calls": [],
+    "query": "SQLiteIndexStore",
+    "exact_hits": 0,
+    "warnings": [
+      "Mojo backend unavailable; using Python",
+      "Omitted 1 result(s) because complete source did not fit the configured output limits"
+    ],
+    "bytes": 38834176,
+    "initial_ms": 4797.3,
+    "repeat_ms": 455.03,
+    "warm_exact_p50_ms": 0.817,
+    "warm_exact_p95_ms": 1.074
+  },
+  "peak_rss_bytes": 175439872
+}

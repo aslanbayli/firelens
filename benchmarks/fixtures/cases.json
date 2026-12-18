@@ -1,0 +1,474 @@
+{
+  "format": 1,
+  "guide": "Each scenario starts in a fresh temporary worktree. Materialize its fixture files exactly, commit that initial tree locally, then apply steps in order. Paths are relative. Bind repository in the runner. $receipt and $ref use the named earlier response in this scenario. Expectations describe assertions to implement against normalized evidence. These are design fixtures, not measured results. Use materialize.py for safe fixture creation, including the generated oversized class. The scope filter on a symbol restricts the anchor only. Related evidence can be elsewhere within the authorized root.",
+  "fixtures": {
+    "python": {
+      "pricing.py": "def discount(total):\n    return total - 5\n",
+      "checkout.py": "from pricing import discount\n\ndef checkout(total):\n    return discount(total)\n",
+      "tests/test_checkout.py": "from checkout import checkout\n\n\ndef test_total():\n    assert checkout(20) == 15\n",
+      "display.py": "def discount(total):\n    return f\"Save {total}\"\n"
+    },
+    "receiver": {
+      "services.py": "class IndexService:\n    def index_repository(self, path):\n        return path\n\nclass Other:\n    def index_repository(self, path):\n        return None\n",
+      "runtime.py": "from services import IndexService\n\nclass Runtime:\n    def __init__(self):\n        self.index_service = IndexService()\n\n    def run(self, path):\n        return self.index_service.index_repository(path)\n\ndef dynamic(service, path):\n    return service.index_repository(path)\n"
+    },
+    "typescript": {
+      "src/price.ts": "export function discount(total: number): number {\n  return total - 5\n}\n",
+      "src/index.ts": "export { discount as applyDiscount } from \"./price\"\n",
+      "src/cart.ts": "import { applyDiscount } from \"./index\"\nexport function checkout(total: number) {\n  return applyDiscount(total)\n}\n",
+      "src/other.ts": "export const discount = (v: string) => v\n"
+    },
+    "large": {
+      "big.py": {
+        "generator": "python_methods",
+        "class": "Big",
+        "count": 800
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "indirect-test",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800
+          },
+          "expect": [
+            "Definition pricing.py:1-2",
+            "Direct caller checkout.py:4",
+            "Inferred path tests/test_checkout.py:4-5 → checkout.checkout → pricing.discount",
+            "Exclude display.discount as caller or target",
+            "No duplicate body in MCP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ambiguity",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "discount",
+            "task": "locate"
+          },
+          "expect": [
+            "Return both pricing.py and display.py as alternatives",
+            "Do not merge declarations or guess a single target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "direction",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "checkout.checkout",
+            "include": [
+              "callees"
+            ]
+          },
+          "expect": [
+            "pricing.discount is a callee",
+            "test_total is not a callee",
+            "Reverse insertion order and assert the same direction"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "receiver",
+      "fixture": "receiver",
+      "steps": [
+        {
+          "request": {
+            "symbol": "services.IndexService.index_repository",
+            "include": [
+              "callers"
+            ]
+          },
+          "expect": [
+            "runtime.py:8 is an inferred caller",
+            "No confirmed link to Other.index_repository",
+            "dynamic at runtime.py:11 is unresolved"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "typescript-reexport",
+      "fixture": "typescript",
+      "steps": [
+        {
+          "request": {
+            "symbol": "discount",
+            "path": "src/price.ts",
+            "task": "refactor",
+            "include": [
+              "callers"
+            ]
+          },
+          "expect": [
+            "Target src/price.ts:1-3",
+            "Find caller src/cart.ts:3 through the named re-export or report a failing capability check",
+            "Do not bind to src/other.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oversized",
+      "fixture": "large",
+      "steps": [
+        {
+          "request": {
+            "symbol": "Big",
+            "detail": "implementation",
+            "budget": 128
+          },
+          "expect": [
+            "Return big.py, a usable range or location and expansion reference",
+            "Indicate reduced detail",
+            "No empty exact hit",
+            "No unrestricted source dump"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delta",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation"
+          },
+          "expect": [
+            "Return original source and a receipt in a reuse-enabled run"
+          ],
+          "save": "A"
+        },
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation",
+            "delta_from": "$receipt.A"
+          },
+          "expect": [
+            "References replace unchanged bodies",
+            "Must be possible to reopen pricing.discount"
+          ],
+          "save": "B"
+        },
+        {
+          "request": {
+            "ref": "$ref.B.pricing.discount",
+            "detail": "implementation"
+          },
+          "expect": [
+            "Full original implementation is available even on repeat"
+          ]
+        },
+        {
+          "write": {
+            "pricing.py": "def discount(total):\n    return total - 4\n"
+          }
+        },
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation",
+            "delta_from": "$receipt.A"
+          },
+          "expect": [
+            "Shows total - 4",
+            "Does not show total - 5 as current"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "detail-upgrade",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "detail": "signature"
+          },
+          "expect": [
+            "Signature only"
+          ],
+          "save": "S"
+        },
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "detail": "implementation",
+            "delta_from": "$receipt.S"
+          },
+          "expect": [
+            "Complete body including total - 5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compaction",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation"
+          },
+          "expect": [
+            "Provide body"
+          ],
+          "save": "P"
+        },
+        {
+          "event": "caller drops receipt after compaction"
+        },
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation"
+          },
+          "expect": [
+            "Provide body again without requiring any session reset"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "new-edge",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800
+          },
+          "expect": [
+            "Initial caller checkout.checkout"
+          ],
+          "save": "E"
+        },
+        {
+          "write": {
+            "cart.py": "from pricing import discount\n\ndef preview(total):\n    return discount(total)\n"
+          }
+        },
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "delta_from": "$receipt.E"
+          },
+          "expect": [
+            "New caller cart.py:4 is visible even though pricing.discount did not change"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "staged",
+      "fixture": "python",
+      "steps": [
+        {
+          "write": {
+            "pricing.py": "def discount(total):\n    return total - 4\n"
+          }
+        },
+        {
+          "stage": [
+            "pricing.py"
+          ]
+        },
+        {
+          "write": {
+            "pricing.py": "def discount(total):\n    return total - 3\n"
+          }
+        },
+        {
+          "request": {
+            "diff": "staged",
+            "task": "review",
+            "detail": "excerpt"
+          },
+          "expect": [
+            "Show staged change from 5 to 4",
+            "Never present 3 as staged"
+          ]
+        },
+        {
+          "request": {
+            "diff": "worktree",
+            "task": "review",
+            "detail": "excerpt"
+          },
+          "expect": [
+            "Show HEAD to working-tree change from 5 to 3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deleted",
+      "fixture": "python",
+      "steps": [
+        {
+          "remove": [
+            "pricing.py"
+          ]
+        },
+        {
+          "request": {
+            "diff": "worktree",
+            "task": "review"
+          },
+          "expect": [
+            "Report deleted pricing.discount and prior caller checkout.py:4 using the local base snapshot",
+            "No live source for deleted declaration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isolation",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation"
+          },
+          "expect": [
+            "Save receipt for first worktree"
+          ],
+          "save": "O"
+        },
+        {
+          "event": "prepare a second authorized worktree with identical source and a different root"
+        },
+        {
+          "request": {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "include": [
+              "definition",
+              "callers",
+              "tests"
+            ],
+            "budget": 800,
+            "detail": "implementation",
+            "delta_from": "$receipt.O"
+          },
+          "expect": [
+            "Fresh content from second worktree",
+            "No output or receipt data belonging to the first worktree"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "negative",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "symbol": "ImaginaryService.never_existed",
+            "task": "locate"
+          },
+          "expect": [
+            "No falsely confirmed match",
+            "No broad traversal on a weak match"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "fixture": "python",
+      "steps": [
+        {
+          "request": {
+            "at": "../outside.py:1",
+            "task": "locate"
+          },
+          "expect": [
+            "Reject outside path before reading it",
+            "No existence or file content disclosed"
+          ]
+        }
+      ]
+    }
+  ]
+}
