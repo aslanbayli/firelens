@@ -36,10 +36,12 @@ dependencies = [
 
 [project.optional-dependencies]
 languages = [
-    "graphifyy[r,erlang,terraform,ocaml,solidity,pascal]==0.9.130",
+    "graphifyy[r,erlang,terraform,ocaml,solidity]==0.9.130",
     # The pinned VB.NET grammar only publishes wheels for these supported targets.
     "graphifyy[vbnet]==0.9.130 ; (sys_platform == 'linux' and platform_machine == 'x86_64') or (sys_platform == 'darwin' and platform_machine == 'arm64')",
 ]
+# tree-sitter-pascal declares AGPL-3.0-only. Enable it separately.
+pascal = ["graphifyy[pascal]==0.9.130"]
 ui = ["streamlit>=1.58,<2"]
 
 [project.scripts]

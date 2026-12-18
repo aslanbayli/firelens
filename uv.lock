@@ -244,8 +244,11 @@ dependencies = [
 
 [package.optional-dependencies]
 languages = [
-    { name = "graphifyy", extra = ["erlang", "ocaml", "pascal", "r", "solidity", "terraform"] },
+    { name = "graphifyy", extra = ["erlang", "ocaml", "r", "solidity", "terraform"] },
     { name = "graphifyy", extra = ["vbnet"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+]
+pascal = [
+    { name = "graphifyy", extra = ["pascal"] },
 ]
 ui = [
     { name = "streamlit" },
@@ -253,7 +256,8 @@ ui = [
 
 [package.metadata]
 requires-dist = [
-    { name = "graphifyy", extras = ["r", "erlang", "terraform", "ocaml", "solidity", "pascal"], marker = "extra == 'languages'", specifier = "==0.9.130" },
+    { name = "graphifyy", extras = ["pascal"], marker = "extra == 'pascal'", specifier = "==0.9.130" },
+    { name = "graphifyy", extras = ["r", "erlang", "terraform", "ocaml", "solidity"], marker = "extra == 'languages'", specifier = "==0.9.130" },
     { name = "graphifyy", extras = ["sql"], specifier = "==0.9.130" },
     { name = "graphifyy", extras = ["vbnet"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'languages') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'languages')", specifier = "==0.9.130" },
     { name = "mcp", specifier = ">=2,<3" },
@@ -264,7 +268,7 @@ requires-dist = [
     { name = "tree-sitter-dart", specifier = "==0.1.0" },
     { name = "tree-sitter-html", specifier = "==0.23.2" },
 ]
-provides-extras = ["languages", "ui"]
+provides-extras = ["languages", "pascal", "ui"]
 
 [[package]]
 name = "gitdb"

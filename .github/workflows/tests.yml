@@ -37,7 +37,7 @@ jobs:
         run: |
           uv run --frozen --offline python -m benchmarks.package_smoke \
             --dist dist --wheelhouse "$RUNNER_TEMP/wheels" --output "$RUNNER_TEMP/install.json"
-      - run: uv sync --frozen --extra languages
-      - run: uv run --frozen --offline --extra languages python -m unittest discover -s tests -v
+      - run: uv sync --frozen --extra languages --extra pascal
+      - run: uv run --frozen --offline --extra languages --extra pascal python -m unittest discover -s tests -v
       - run: uv sync --frozen --extra ui
       - run: uv run --frozen --offline --extra ui python -m unittest discover -s tests -p ui_smoke.py -v

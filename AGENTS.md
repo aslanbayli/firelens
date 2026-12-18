@@ -20,8 +20,8 @@ the source tree. Never run code from a repository being inspected.
 
 Use a temporary data directory and temporary repositories for tests. Run
 `uv run --frozen python -m unittest discover -s tests -v` for the default runtime
-and repeat with `--extra languages` when changing optional grammars. Use the
-fixtures under `benchmarks/` to check changes to structural retrieval.
+and repeat with `--extra languages --extra pascal` for the full grammar set.
+Use the fixtures under `benchmarks/` to check changes to structural retrieval.
 
 ## Important rules
 
