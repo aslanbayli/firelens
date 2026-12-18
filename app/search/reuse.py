@@ -49,7 +49,8 @@ class Reuse:
     def __init__(self, store: ReceiptStore, scope: str, parent: str | None):
         self.store = store
         self.scope = scope
-        self.token = secrets.token_urlsafe(18)
+        # A bare URL-safe token can start with '-' and look like a CLI option.
+        self.token = "r" + secrets.token_urlsafe(17)
         self.parent, self.prior = store.lookup(scope, parent)
         self.candidates = {}
 

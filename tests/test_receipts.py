@@ -113,6 +113,13 @@ class ReuseTests(unittest.TestCase):
         self.assertTrue(result.fits(request.budget, as_json), result.render(as_json))
         return result
 
+    def test_cli_safe_receipt_even_if_random_part_starts_with_dash(self):
+        # Six high bits of 111110 encode as '-' in URL-safe base64.
+        with patch("secrets.token_bytes", side_effect=lambda size: b"\xf8" * size):
+            receipt = self.ask().receipt
+        self.assertRegex(receipt, r"^r-[A-Za-z0-9_-]{22}$")
+        self.assertTrue(self.ask(receipt).items[0]["unchanged"])
+
     def test_disabled_path_is_stateless_and_unknown_receipt_is_fresh(self):
         disabled = build_runtime(self.settings.model_copy(update={"reuse": False}))
         answer = self.ask("bad", runtime=disabled)

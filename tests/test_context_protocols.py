@@ -192,7 +192,7 @@ class ReceiptProtocolTests(unittest.TestCase):
         self.assertLessEqual(estimate(text + "\n"), args.get("budget", 1600))
         body, marker, receipt = text.rpartition("\nreceipt ")
         self.assertTrue(marker, text)
-        self.assertRegex(receipt, "^[A-Za-z0-9_-]{24}$")
+        self.assertRegex(receipt, "^r[A-Za-z0-9_-]{23}$")
         reference = body.split("]", 1)[0].split()[-1]
         return body, receipt, reference
 
