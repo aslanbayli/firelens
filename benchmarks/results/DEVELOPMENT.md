@@ -174,3 +174,17 @@ Each installer exercised a wheel, a source distribution and the extracted source
 The [installed CLI stress check](../worktree_smoke.py) starts from identical source bytes on two branches of one synthetic Git repository. It shares a data directory, exchanges parents and references, changes one branch and reopens the original handles. A foreign reference must be stale. A foreign receipt must deliver full source even for identical code. Each completed request that issues a receipt must get a distinct one.
 
 Eight concurrent processes verified 64 results on [macOS](worktrees-macos.json) and another 64 on [Linux ARM64](worktrees-linux-arm64.json). Each run also observed four temporary `unavailable` responses during the edit. All eight refusals contained no source or receipt and the requests succeeded on retry. The [emulated x86-64 check](worktrees-linux-amd64.json) used four processes and verified 32 results with no refusals. The CLI does not silently retry. During a competing refresh, callers can retry or use native file tools.
+
+### Language coverage by installation
+
+The [default grid](LANGUAGES-DEFAULT.md) and [extended grid](LANGUAGES.md) use the same 40 format fixtures. The extension set includes JSX, TSX, component templates and configuration formats. Counts refer to the source examples in the matrix. A tested declaration range implies neither a resolved call nor a verified runtime test.
+
+| Platform | Default ranges | Ranges with `languages` and `pascal` |
+| --- | ---: | ---: |
+| macOS ARM64 | [33/40](languages-default.json) | [40/40](languages.json) |
+| Linux ARM64 | [33/40](languages-default-linux-arm64.json) | [39/40](languages-linux-arm64.json) |
+| Linux x86-64 under emulation | [33/40](languages-default-linux-amd64.json) | [40/40](languages-linux-amd64.json) |
+
+The default checks ran at `20831d4` and the optional grammar checks at `e52fc56` with the same application, fixture generator and matrix runner. The seven partial default ranges were R, Terraform, Erlang, OCaml, VB.NET, Solidity and Pascal. The default Pascal check found a name without a complete range. The extended Linux ARM64 environment lacks a VB.NET wheel. The optional Pascal package declares AGPL-3.0-only. See [the grammar inventory](../../THIRD_PARTY.md).
+
+All 40 fixtures matched clean builds on incremental checks in each configuration. Valid UTF-8 with deliberately broken syntax cleared stale declarations in every fixture with a supported grammar. With all optional wheels on macOS and emulated x86-64, 32 rows verified direct calls and their test paths. The implicit Fortran function remained ambiguous, three component formats had no direct-call grade and four formats use other relations. The public smoke set consisted of 97 files in 32 independent source samples. It yielded 137 ranges and nine parser warnings by default, or 139 ranges and six warnings with extras. No source sample was executed.

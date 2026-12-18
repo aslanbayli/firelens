@@ -21,8 +21,9 @@ All notable changes to FireLens are documented here. The project follows
 ### Added
 
 - Graphify 0.9.130 supplies local structural extraction. Indexing requires
-  no model downloads, API key or network service. See the
-  [language matrix](benchmarks/results/LANGUAGES.md) for tested capabilities.
+  no model downloads, API key or network service. See the feature grids for
+  the [default install](benchmarks/results/LANGUAGES-DEFAULT.md) and
+  [optional grammars](benchmarks/results/LANGUAGES.md).
 - Python edits can reuse unchanged files' ASTs while resolving calls again.
   Static test suggestions recognize JUnit annotations, Rust test attributes
   and literal JavaScript and TypeScript test callbacks with named imports.

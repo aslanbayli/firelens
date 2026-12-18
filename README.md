@@ -21,7 +21,7 @@ If your shell cannot find the command, the executables are in `uv tool dir --bin
 
 [Opt into a client](#project-client-setup) or keep using the CLI. Remove project registrations before running `uv tool uninstall firelens`. The uninstall preserves your local indexes.
 
-[Language checks](benchmarks/results/LANGUAGES.md) · [Measured results and misses](benchmarks/results/DEVELOPMENT.md) · [Reproduction guide](benchmarks/README.md) · [Migration](#upgrading-from-1x)
+[Default language checks](benchmarks/results/LANGUAGES-DEFAULT.md) · [Optional grammars](benchmarks/results/LANGUAGES.md) · [Measured results and misses](benchmarks/results/DEVELOPMENT.md) · [Reproduction guide](benchmarks/README.md) · [Migration](#upgrading-from-1x)
 
 ## Choose an anchor
 
@@ -142,7 +142,9 @@ Use narrow allowlists. The scanner skips symlinks, common build and dependency t
 
 ### Languages and optional UI
 
-Consult the [tested feature grid](benchmarks/results/LANGUAGES.md) for ranges, calls, reverse traversal, imports, test paths, changes and incremental parity by extension. Markdown and reStructuredText are searchable as text. A parser installation alone says nothing about call resolution. VB.NET module calls, Pascal unit calls and explicit Fortran `EXTERNAL` calls require a unique export in the same directory. Implicit Fortran calls remain ambiguous. Component fixtures check imports. SQL and markup use references where applicable.
+The [default install](benchmarks/results/LANGUAGES-DEFAULT.md) recovered declaration ranges in 33 of 40 format fixtures. With [optional grammars](benchmarks/results/LANGUAGES.md) it found 40 on macOS ARM64 and emulated Linux x86-64, and 39 on Linux ARM64. The grids report calls, reverse traversal, imports, test paths, changes and incremental parity separately. Markdown and reStructuredText are searchable as text.
+
+VB.NET module calls, Pascal unit calls and explicit Fortran `EXTERNAL` calls require a unique export in the same directory. Implicit Fortran calls remain ambiguous. Component fixtures check imports. SQL and markup use references where applicable.
 
 From this checkout, `uv sync --frozen --extra languages` adds optional grammars for R, Erlang, Terraform, OCaml, Solidity and, on macOS ARM64 or Linux x86-64, VB.NET. Pascal has a separate `--extra pascal` opt-in because its grammar declares AGPL-3.0-only. Keep the selected extras on subsequent `uv run` commands.
 

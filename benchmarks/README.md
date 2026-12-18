@@ -67,8 +67,12 @@ The [Graphify control](compare_graphs.py) compares extraction, directed assembly
 
 ## Language matrix
 
+Compare the [default grid](results/LANGUAGES-DEFAULT.md) with the [extended grid](results/LANGUAGES.md) on macOS. The [platform comparison](results/DEVELOPMENT.md#language-coverage-by-installation) links to the Linux runs and explains the VB.NET exception.
+
 ```sh
 "$py" -m benchmarks.public_examples "$run/public" --fetch
+uv sync --frozen
+"$py" -m benchmarks.language_matrix --public-cache "$run/public" --output "$run/matrix-default"
 uv sync --frozen --extra languages --extra pascal
 "$py" -m unittest discover -s tests -v
 "$py" -m benchmarks.language_matrix --public-cache "$run/public" --output "$run/matrix"
