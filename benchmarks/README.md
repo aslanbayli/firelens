@@ -113,6 +113,17 @@ Review the [manifest](results/arb-manifest.json), [per-question observations](re
 
 The final command tests a possible filter against the recorded 2,000-token text results. For queries with at least three distinct terms, it looks for a whole snake_case or camelCase identifier or two whole query words in a single block, including its path. The [offline audit](results/abstention.json) reports how many weak responses the filter would suppress and how many good hits that would lose. This filter is disabled in FireLens.
 
+### Separate repository sample
+
+Freeze the retrieval implementation at `6f4df29`. Before examining predictions for any additional projects, exclude every repository in the 1,000-file development sample, including its larger snapshots. Use all five release archives and a 3,000-file cutoff on the remaining projects. The primary comparison is text-first context against lexical search and standalone Graphify on positive hit@3 with a 2,000-token ceiling. Report negative abstentions and the full budget and task breakdowns even if performance decreases. Keep this check separate from the development numbers and any future agent trials.
+
+```sh
+"$py" -m benchmarks.arb --cache "$run/arb" --meter "$run/meter" \
+  --v4-archive "$run/v4" --v4-python "$oldpy" \
+  --disjoint-from benchmarks/results/arb-manifest.json \
+  --max-files 3000 --jobs 3 --output "$run/disjoint"
+```
+
 ## Distribution and client checks
 
 Build on a clean checkout. Prepare wheels for the matching Python, OS and architecture while online. The package verifier creates an empty tool home and cache for each install. It checks notices, both entry points, the first query, expansion, search, CLI/MCP equality, absence of project writes and uninstall.

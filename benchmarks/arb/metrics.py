@@ -95,7 +95,7 @@ def grouped(records, group):
     ]
 
 
-def markdown(records, limit, revision):
+def markdown(records, limit, revision, *, excluded=()):
     out = [
         "# Fixed-budget retrieval on frozen repositories",
         "",
@@ -107,7 +107,7 @@ def markdown(records, limit, revision):
         "The official leaderboard uses different candidate sets and metrics.",
         "",
         "No prompts, repository contents or model calls are in [the per-question records](arb.jsonl). "
-        "The [runner](../arb) retains only counts, target ranks and public revision identifiers. "
+        "The runner retains only counts, target ranks and public revision identifiers. "
         "The data has no verified edge labels, so wrong confident edges are unmeasured. "
         "No end-to-end task conclusions follow from citation coverage.",
         "",
@@ -122,6 +122,13 @@ def markdown(records, limit, revision):
         "mean rendered tokens and mean bytes. A dash indicates an unavailable rate.",
         "",
     ]
+    if excluded:
+        out[2:2] = [
+            f"This separate sample excludes all {len(excluded)} repositories in the prior run, "
+            "including any other commits from those repositories. See the "
+            "[manifest](arb-manifest.json) for the exclusions and source digests.",
+            "",
+        ]
     for key, title in (
         (None, "All selected questions"),
         ("language", "Primary language"),

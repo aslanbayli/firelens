@@ -19,6 +19,7 @@ from benchmarks.arb.corpus import (
     DATA_REVISION,
     archive,
     inventory,
+    prior_repositories,
     snapshots,
     stage,
 )
@@ -103,6 +104,9 @@ def run(args, legacy):
         budgets=list(BUDGETS),
         families=args.families,
     )
+    excluded = prior_repositories(args.disjoint_from) if args.disjoint_from else []
+    if excluded:
+        protocol["excluded_repositories"] = excluded
     lock = Lock()
     all_records = []
     corpora = []
@@ -113,7 +117,7 @@ def run(args, legacy):
 
         for family in args.families:
             path = archive(args.cache, family)
-            selection = inventory(path, family, args.max_files)
+            selection = inventory(path, family, args.max_files, exclude=excluded)
             count = len(selection)
             done = set()
             journal = output / f"checkpoint-{family}.jsonl"
@@ -148,6 +152,8 @@ def run(args, legacy):
                     )
             if done != selection.keys():
                 raise ValueError("Incomplete snapshot results")
+    if not all_records:
+        raise ValueError("No questions meet the selected size and project filters")
     all_records.sort(
         key=lambda r: (
             r["family"],
@@ -167,7 +173,9 @@ def run(args, legacy):
         )
         + "\n"
     )
-    (output / "ARB.md").write_text(markdown(all_records, args.max_files, revision))
+    (output / "ARB.md").write_text(
+        markdown(all_records, args.max_files, revision, excluded=excluded)
+    )
     print(f"{len(all_records)} observations over {len(corpora)} release snapshots")
 
 
@@ -186,6 +194,11 @@ def main():
     )
     parser.add_argument("--v4-python", type=Path)
     parser.add_argument("--max-files", type=int, default=1000)
+    parser.add_argument(
+        "--disjoint-from",
+        type=Path,
+        help="Exclude every project in the specified prior arb-manifest.json",
+    )
     parser.add_argument("--jobs", type=int, default=1, choices=range(1, 5))
     parser.add_argument(
         "--families", nargs="+", choices=CHECKSUMS, default=list(CHECKSUMS)

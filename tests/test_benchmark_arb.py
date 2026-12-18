@@ -1,12 +1,24 @@
+import io
 import json
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 
+from compression import zstd
+
 from app.indexing.snapshot import Snapshot
 from benchmarks.arb.abstention import support
 from benchmarks.arb.adapters import Answer, answer, project
-from benchmarks.arb.corpus import sources, stage, verify
+from benchmarks.arb.corpus import (
+    CHECKSUMS,
+    DATA_REVISION,
+    inventory,
+    prior_repositories,
+    sources,
+    stage,
+    verify,
+)
 from benchmarks.arb.metrics import score, summary, targets
 
 
@@ -16,6 +28,50 @@ class CharacterMeter:
 
 
 class CorpusTests(unittest.TestCase):
+    def test_disjoint_selection_excludes_new_commits_of_old_projects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            manifest = base / "prior.json"
+            prior = {
+                "protocol": {"data": DATA_REVISION},
+                "archives": CHECKSUMS,
+                "snapshots": [{"repository": "used", "commit": "old"}],
+            }
+            manifest.write_text(json.dumps(prior))
+            excluded = prior_repositories(manifest)
+            self.assertEqual(excluded, ["used"])
+            prior["protocol"]["data"] = "unexpected"
+            manifest.write_text(json.dumps(prior))
+            with self.assertRaises(ValueError):
+                prior_repositories(manifest)
+            path = base / "input.tar.zst"
+            rows = [
+                {
+                    "id": repo,
+                    "repo": repo,
+                    "base_commit": "new",
+                    "task_type": "code2test",
+                    "query": {},
+                    "gold": {},
+                    "file_count": size,
+                }
+                for repo, size in (("used", 2000), ("fresh", 3000), ("large", 3001))
+            ]
+            payload = b"".join(json.dumps(row).encode() + b"\n" for row in rows)
+            with (
+                zstd.open(path, "wb") as output,
+                tarfile.open(fileobj=output, mode="w|") as tar,
+            ):
+                for name in (
+                    "benchmark/v2_code2test/samples.jsonl",
+                    "corpus/v2_code2test/corpus_manifest.jsonl",
+                ):
+                    entry = tarfile.TarInfo(name)
+                    entry.size = len(payload)
+                    tar.addfile(entry, io.BytesIO(payload))
+            selected = inventory(path, "code2test", 3000, exclude=excluded)
+            self.assertEqual(list(selected), [("fresh", "new")])
+
     def row(self, name, kind="file", text="print(1)\n", commit="base"):
         return json.dumps(
             dict(

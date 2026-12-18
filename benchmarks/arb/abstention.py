@@ -59,7 +59,12 @@ def audit(cache: Path, results: Path):
     stats = {"positive": Counter(), "negative": Counter()}
     for family in protocol["families"]:
         path = archive(cache, family)
-        selection = inventory(path, family, protocol["max_release_files"])
+        selection = inventory(
+            path,
+            family,
+            protocol["max_release_files"],
+            exclude=protocol.get("excluded_repositories", ()),
+        )
         for identity, _, snapshot, _, samples in snapshots(path, family, selection):
             if expected.pop((family, *identity)) != snapshot.digest:
                 raise ValueError("Corpus changed")

@@ -67,8 +67,19 @@ def key(row):
     return row["repo"], row["base_commit"]
 
 
-def inventory(path, family, max_files):
-    """Select on release manifest size alone, before reading any predictions."""
+def prior_repositories(manifest: Path) -> list[str]:
+    """Exclude entire projects even when a later snapshot has a different size."""
+    run = json.loads(manifest.read_text())
+    if run["protocol"]["data"] != DATA_REVISION or run["archives"] != CHECKSUMS:
+        raise ValueError("Expected a manifest for the pinned releases")
+    repositories = {row["repository"] for row in run["snapshots"]}
+    if not repositories:
+        raise ValueError("Cannot exclude projects from an empty manifest")
+    return sorted(repositories)
+
+
+def inventory(path, family, max_files, *, exclude=()):
+    """Select on release size and project identity before reading predictions."""
     samples = defaultdict(list)
     sizes = {}
     with read_archive(path) as tar:
@@ -95,7 +106,7 @@ def inventory(path, family, max_files):
     return {
         k: sorted(rows, key=lambda row: row["id"])
         for k, rows in sorted(samples.items())
-        if sizes[k] <= max_files
+        if sizes[k] <= max_files and k[0] not in exclude
     }
 
 
