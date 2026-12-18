@@ -9,6 +9,35 @@ from benchmarks.trials.accounting import ARMS, CLIENTS, COMMON, TASK, amount
 TEMPLATE = Path(__file__).resolve().parents[1] / "fixtures/run-record.json"
 
 
+def verify_plan(planned, attempts):
+    """Catch attrition even if every arm for the same task went missing."""
+    pinned = ("schema_version", *COMMON, *TASK, "firelens_revision", "graphify_version")
+
+    def index(rows):
+        by_attempt = {}
+        for row in rows:
+            identity = (row["task_id"], row["repeat"], row["arm"])
+            if identity in by_attempt:
+                raise ValueError("Duplicate attempt in trial records")
+            by_attempt[identity] = tuple(row[field] for field in pinned)
+        return by_attempt
+
+    if not planned or any(row.get("status") != "planned" for row in planned):
+        raise ValueError("Supply a separate, unscored trial plan")
+    expected = index(planned)
+    observed = index(attempts)
+    if expected.keys() != observed.keys():
+        raise ValueError(
+            f"Plan mismatch. Missing {len(expected.keys() - observed.keys())} attempts, "
+            f"unexpected {len(observed.keys() - expected.keys())}. "
+            "Record timeouts, errors and abandoned attempts."
+        )
+    if expected != observed:
+        raise ValueError(
+            "Pinned trial settings, source or oracle changed from the plan"
+        )
+
+
 def schedule(spec, repeats=3, seed=7897):
     common = {
         key: spec.get(key) for key in (*COMMON, "firelens_revision", "graphify_version")

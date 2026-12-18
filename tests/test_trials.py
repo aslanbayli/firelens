@@ -22,7 +22,7 @@ from benchmarks.trials.accounting import (
 from benchmarks.trials.paired import evaluate
 from benchmarks.trials.pilot import TASKS, manifest
 from benchmarks.trials.pilot import prepare as prepare_project
-from benchmarks.trials.plan import schedule
+from benchmarks.trials.plan import schedule, verify_plan
 from benchmarks.trials.report import render
 
 
@@ -269,23 +269,50 @@ class PairedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             schedule({**spec(), "holdout_repositories": ["private/project"]})
 
+    def test_plan_detects_dropped_tasks_and_changes_even_when_arms_still_pair(self):
+        settings = {**spec(), "arms": "AC", "tasks": spec()["tasks"][:2]}
+        plan = schedule(settings, repeats=1)
+        rows = [attempt(arm, 100, task=n) for n in range(2) for arm in "AC"]
+        verify_plan(plan, list(reversed(rows)))
+        with self.assertRaisesRegex(ValueError, "Missing 2"):
+            verify_plan(plan, rows[:2])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            verify_plan(plan, rows + rows[:1])
+        with self.assertRaisesRegex(ValueError, "oracle changed"):
+            verify_plan(plan, [dict(row, oracle="different") for row in rows])
+        with self.assertRaisesRegex(ValueError, "unscored"):
+            verify_plan(rows, rows)
+
     def test_cli_generates_private_schedule_and_optional_self_contained_report(self):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             setup, plan, records, summary, html = (
                 base / k for k in ("spec", "plan", "rows", "summary", "result.html")
             )
-            setup.write_text(json.dumps(spec()))
+            setup.write_text(
+                json.dumps({**spec(), "arms": "AC", "tasks": spec()["tasks"][:1]})
+            )
             records.write_text(
                 "".join(json.dumps(attempt(a, 100)) + "\n" for a in "AC")
             )
             for args in (
-                ["plan", setup, "--output", plan],
-                ["report", records, "--output", summary, "--html", html],
+                ["plan", setup, "--repeats", "1", "--output", plan],
+                [
+                    "report",
+                    records,
+                    "--plan",
+                    plan,
+                    "--output",
+                    summary,
+                    "--html",
+                    html,
+                ],
             ):
                 subprocess.run(
                     [sys.executable, "-m", "benchmarks.trials", *args], check=True
                 )
-            self.assertEqual(len(plan.read_text().splitlines()), 180)
+            self.assertEqual(len(plan.read_text().splitlines()), 2)
+            self.assertTrue(json.loads(summary.read_text())["plan_verified"])
+            self.assertIn("Every planned attempt", html.read_text())
             self.assertEqual(json.loads(summary.read_text())["distinct_tasks"], 1)
             self.assertIn("Tokens per success", html.read_text())

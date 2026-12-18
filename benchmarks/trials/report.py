@@ -30,6 +30,11 @@ def table(headers, rows):
 
 def render(report):
     arms = report["arms"]
+    coverage = (
+        "Every planned attempt and pinned setting matched."
+        if report.get("plan_verified")
+        else "No schedule supplied. Missing attempts across all arms cannot be detected."
+    )
     max_value = max([a["tokens_per_success"] or 0 for a in arms.values()] + [1])
     bars = []
     outcomes = []
@@ -108,6 +113,7 @@ th{{text-align:left;background:#edf4f3}}td{{white-space:nowrap}}strong{{color:#1
 </style><main><strong>FireLens · Local evaluation</strong>
 <h1>Paired task results</h1>
 <p>{escape(report["harness"])} · Group {escape(report["stratum"])} · {report["distinct_tasks"]} distinct tasks</p>
+<p>{coverage}</p>
 <h2>Provider tokens per successful task</h2>
 <p>Totals include failed attempts and unique child calls. A dash marks missing data or an undefined ratio. Lower usage is useful only alongside task correctness.</p>
 {"".join(bars)}

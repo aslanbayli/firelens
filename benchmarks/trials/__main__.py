@@ -6,7 +6,7 @@ from pathlib import Path
 
 from benchmarks.trials.paired import evaluate
 from benchmarks.trials.pilot import manifest, prepare
-from benchmarks.trials.plan import schedule
+from benchmarks.trials.plan import schedule, verify_plan
 from benchmarks.trials.report import render
 
 
@@ -29,6 +29,9 @@ def main():
     project.add_argument("--public-cache", type=Path)
     report = sub.add_parser("report", help="Summarize scored provider records")
     report.add_argument("records", type=Path)
+    report.add_argument(
+        "--plan", type=Path, help="Check every planned attempt and pinned setting"
+    )
     report.add_argument("--output", type=Path, required=True)
     report.add_argument(
         "--html", type=Path, help="Also create a standalone offline comparison"
@@ -48,7 +51,13 @@ def main():
                 print(json.dumps(row, separators=(",", ":")), file=stream)
     else:
         with args.records.open() as stream:
-            report = evaluate(json.loads(line) for line in stream if line.strip())
+            rows = [json.loads(line) for line in stream if line.strip()]
+        if args.plan:
+            with args.plan.open() as stream:
+                planned = [json.loads(line) for line in stream if line.strip()]
+            verify_plan(planned, rows)
+        report = evaluate(rows)
+        report["plan_verified"] = bool(args.plan)
         with args.output.open("x") as stream:
             print(json.dumps(report, indent=2, allow_nan=False), file=stream)
         if args.html:
