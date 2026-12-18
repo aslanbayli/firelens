@@ -4,7 +4,8 @@ requires-python = "==3.14.*"
 resolution-markers = [
     "sys_platform == 'win32'",
     "sys_platform == 'emscripten'",
-    "sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')",
+    "(platform_machine != 'arm64' and sys_platform == 'darwin') or (platform_machine != 'x86_64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 
 [[package]]
@@ -243,7 +244,8 @@ dependencies = [
 
 [package.optional-dependencies]
 languages = [
-    { name = "graphifyy", extra = ["erlang", "ocaml", "pascal", "r", "solidity", "terraform", "vbnet"] },
+    { name = "graphifyy", extra = ["erlang", "ocaml", "pascal", "r", "solidity", "terraform"] },
+    { name = "graphifyy", extra = ["vbnet"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 ui = [
     { name = "streamlit" },
@@ -251,8 +253,9 @@ ui = [
 
 [package.metadata]
 requires-dist = [
-    { name = "graphifyy", extras = ["r", "erlang", "terraform", "ocaml", "solidity", "pascal", "vbnet"], marker = "extra == 'languages'", specifier = "==0.9.130" },
+    { name = "graphifyy", extras = ["r", "erlang", "terraform", "ocaml", "solidity", "pascal"], marker = "extra == 'languages'", specifier = "==0.9.130" },
     { name = "graphifyy", extras = ["sql"], specifier = "==0.9.130" },
+    { name = "graphifyy", extras = ["vbnet"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'languages') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'languages')", specifier = "==0.9.130" },
     { name = "mcp", specifier = ">=2,<3" },
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pydantic-settings", specifier = ">=2.3,<3" },
@@ -351,7 +354,7 @@ terraform = [
     { name = "tree-sitter-hcl" },
 ]
 vbnet = [
-    { name = "tree-sitter-vb-dotnet" },
+    { name = "tree-sitter-vb-dotnet", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
 
 [[package]]
@@ -1617,7 +1620,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/04/a1/95f99d291163cab12
 wheels = [
     { url = "https://files.pythonhosted.org/packages/68/22/d209d8bce9148d50e17190b8c3fb7909fa51d65ed41a83efb7d99f4aa180/tree_sitter_vb_dotnet-0.3.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:ad7dcf05170b429a07f05f78a2f0f5d3d46fc6174b8a7c90eec7cbfb980fca76", size = 326738, upload-time = "2026-09-04T10:33:30.602Z" },
     { url = "https://files.pythonhosted.org/packages/cd/69/d089c1f8e12ce743d41546650ca9a479bf99ea0eb74652ccd8939b198a4b/tree_sitter_vb_dotnet-0.3.0-cp310-abi3-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:7d2a2c6670c9f5917b3606e8a44045d1b508fc3258ede9f31a9b3a75f704dc99", size = 325760, upload-time = "2026-09-04T10:33:31.896Z" },
-    { url = "https://files.pythonhosted.org/packages/c2/19/4edabceed5aaa9f0390bae115bd7a68f8e3b4fbe3c893c1e79bf060ec0a1/tree_sitter_vb_dotnet-0.3.0-cp310-abi3-win_amd64.whl", hash = "sha256:f5615797aa1c5d98f1906eeda5ad3a78667069bd51b78ddf143118aaff57801e", size = 307980, upload-time = "2026-09-04T10:33:33.195Z" },
 ]
 
 [[package]]
