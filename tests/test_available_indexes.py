@@ -26,3 +26,37 @@ class AvailableIndexTests(unittest.TestCase):
             (result,) = limited.list_available_indexes()
             self.assertEqual(result.repository_path, str(first))
             self.assertEqual(result.generation, latest.generation)
+            self.assertEqual(result.status, "ready")
+            (first / "example.py").write_text("def edited(): pass\n")
+            self.assertEqual(limited.index_service.indexed_roots(), [first])
+            (stale,) = limited.list_available_indexes()
+            self.assertEqual(stale.status, "stale")
+            self.assertEqual(stale.changed_paths, ["example.py"])
+            self.assertEqual(stale.generation, latest.generation)
+
+    def test_never_write_cache_inside_source_or_inspect_cache_as_a_project(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            repo = base / "project"
+            repo.mkdir()
+            linked = base / "linked"
+            linked.symlink_to(repo, target_is_directory=True)
+            for data in (repo, repo / ".indexes", linked / "cache"):
+                runtime = FireLensRuntime(
+                    Settings(
+                        data_dir=data, allowed_roots=[base], graph_provider="python"
+                    )
+                )
+                with self.assertRaisesRegex(ValueError, "FIRELENS_DATA_DIR"):
+                    runtime.index_repository(repo)
+            self.assertEqual(list(repo.iterdir()), [])
+            indexes = base / "private"
+            child = indexes / "v5"
+            child.mkdir(parents=True)
+            runtime = FireLensRuntime(
+                Settings(
+                    data_dir=indexes, allowed_roots=[base], graph_provider="python"
+                )
+            )
+            with self.assertRaisesRegex(ValueError, "FIRELENS_DATA_DIR"):
+                runtime.index_repository(child)

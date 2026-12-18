@@ -235,7 +235,8 @@ class IndexService:
                 # An unreadable cache can be rebuilt from authorized inputs.
                 return None
 
-    def list_available_indexes(self) -> list[IndexStatusResponse]:
+    def indexed_roots(self) -> list[Path]:
+        """Discover authorized roots without promising that their files are current."""
         results = []
         for path in sorted(
             (self.settings.data_dir / f"v{FORMAT}").glob("*/firelens.db")
@@ -244,7 +245,7 @@ class IndexService:
                 with SQLiteIndexStore(path).reader() as reader:
                     repo = self.resolver.resolve(reader.metadata["root"])
                     if repo.database_path == path:
-                        results.append(_status(repo, "ready", reader.metadata))
+                        results.append(repo.root)
             except (
                 DatabaseLockBusyError,
                 OSError,
@@ -254,3 +255,7 @@ class IndexService:
             ):
                 continue
         return results
+
+    def list_available_indexes(self) -> list[IndexStatusResponse]:
+        """Check each current snapshot before exposing a status to the caller."""
+        return [self.get_index_status(root) for root in self.indexed_roots()]

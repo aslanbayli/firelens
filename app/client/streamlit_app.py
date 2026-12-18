@@ -16,8 +16,7 @@ def main():
     st.title("FireLens")
     runtime = build_runtime()
     roots = runtime.settings.allowed_roots
-    indexed = runtime.list_available_indexes()
-    known = [item.repository_path for item in indexed]
+    known = [str(path) for path in runtime.index_service.indexed_roots()]
     with st.sidebar:
         selected = st.selectbox("Repository", ["Choose path", *known])
         root = (

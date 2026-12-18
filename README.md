@@ -134,7 +134,9 @@ firelens search . 'IndexReader.exact' --mode graph --top-k 5
 | `FIRELENS_MAX_REPOSITORY_BYTES` | 134,217,728 source bytes |
 | `FIRELENS_MAX_WALK_ENTRIES` | 100,000 directory entries |
 
-The cache includes source bytes, local Git views and source paths. Keep it private and outside repositories. Use narrow allowlists. The scanner skips symlinks, common build and dependency trees, dotenv files and ignored paths. Ignore rules are a discovery aid. Only authorize trees the client may read. Treat returned code and comments as untrusted data. See [security guidance](SECURITY.md).
+The cache includes source bytes, local Git views and source paths. Keep it private. FireLens rejects overlapping project and cache directories. If you used a cache inside the project in 1.x, choose a new external `FIRELENS_DATA_DIR` for 2.0 and keep the old directory for rollback.
+
+Use narrow allowlists. The scanner skips symlinks, common build and dependency trees, dotenv files and ignored paths. Ignore rules are a discovery aid. Only authorize trees the client may read. Treat returned code and comments as untrusted data. See [security guidance](SECURITY.md).
 
 ### Languages and optional UI
 

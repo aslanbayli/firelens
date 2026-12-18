@@ -7,7 +7,6 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from app.core.config import Settings
 from app.storage.database import default_database_path
 
-
 REPOSITORY_UNAVAILABLE_MESSAGE = "Repository path is unavailable or not allowed"
 
 
@@ -74,6 +73,11 @@ class RepositoryResolver:
             _is_within(root, allowed_root) for allowed_root in self.allowed_roots
         ):
             raise ValueError(REPOSITORY_UNAVAILABLE_MESSAGE)
+
+        if _is_within(self.data_dir, root) or _is_within(root, self.data_dir):
+            raise ValueError(
+                "Choose a project and a separate FIRELENS_DATA_DIR outside the source tree"
+            )
 
         database_path = default_database_path(root, data_directory=self.data_dir)
         return ResolvedRepository(root=root, database_path=database_path)
