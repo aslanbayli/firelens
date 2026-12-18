@@ -1,11 +1,13 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from app.indexing.file_io import read_regular_file
+from app.indexing.file_io import read_beneath, read_regular_file, source_directory
 from app.indexing.parser import parse_symbols
+from app.indexing.snapshot import Limits, scan
 from app.indexing.walker import walk
 
 
@@ -38,6 +40,45 @@ async def fetch_data():
 
 
 class FileIOTests(unittest.TestCase):
+    @unittest.skipUnless(
+        os.open in os.supports_dir_fd, "requires descriptor-relative opens"
+    )
+    def test_sibling_scan_pins_the_parent_and_rejects_a_directory_swap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            folder = root / "src"
+            folder.mkdir()
+            for name in ("a.py", "b.py"):
+                (folder / name).write_text("old")
+            seen = []
+
+            def swap(name, **kwargs):
+                status, body = read_regular_file(name, **kwargs)
+                seen.append(body)
+                if name == "a.py":
+                    folder.rename(root / "previous")
+                    folder.mkdir()
+                    (folder / "b.py").write_text("new")
+                return status, body
+
+            with patch("app.indexing.snapshot.read_regular_file", side_effect=swap):
+                with self.assertRaisesRegex(OSError, "directory changed"):
+                    scan(root, Limits())
+            self.assertEqual(seen, [b"old", b"old"])
+
+    def test_directory_scope_rejects_escape_and_closes_on_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for name in ("..", "src/..", "../outside.py", "/absolute.py", "."):
+                with self.subTest(path=name), self.assertRaises(ValueError):
+                    read_beneath(root, Path(name), byte_limit=3)
+            with self.assertRaises(InterruptedError):
+                with source_directory(root, Path()) as fd:
+                    raise InterruptedError
+            if fd is not None:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+
     def test_regular_file_reads_are_bounded_and_do_not_follow_symlinks(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

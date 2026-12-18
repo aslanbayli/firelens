@@ -2,6 +2,8 @@
 
 import os
 import stat
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -64,26 +66,38 @@ def _is_link_or_reparse_point(path_status: os.stat_result) -> bool:
     return bool(reparse_flag and file_attributes & reparse_flag)
 
 
-def read_beneath(
-    root: Path, relative: Path, *, byte_limit: int
-) -> tuple[os.stat_result, bytes]:
-    """Open each component relative to its parent. A rename cannot redirect a read."""
-    if relative.is_absolute() or ".." in relative.parts or not relative.name:
-        raise ValueError("Expected a relative source path")
+@contextmanager
+def source_directory(root: Path, relative: Path) -> Iterator[int | None]:
+    """Pin a directory while reading siblings without following any component."""
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("Expected a relative directory")
     if not hasattr(os, "O_NOFOLLOW") or os.open not in os.supports_dir_fd:
         path = root / relative
         if path.resolve(strict=True) != path:
             raise OSError("Source changed during discovery")
-        return read_regular_file(path, byte_limit=byte_limit)
+        yield None
+        return
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     directory = os.open(root, flags)
     try:
-        for component in relative.parts[:-1]:
+        for component in relative.parts:
             child = os.open(component, flags, dir_fd=directory)
             os.close(directory)
             directory = child
-        return read_regular_file(
-            relative.name, byte_limit=byte_limit, directory=directory
-        )
+        yield directory
+        current = os.stat(root / relative, follow_symlinks=False)
+        if not os.path.samestat(current, os.fstat(directory)):
+            raise OSError("Source directory changed while reading")
     finally:
         os.close(directory)
+
+
+def read_beneath(
+    root: Path, relative: Path, *, byte_limit: int
+) -> tuple[os.stat_result, bytes]:
+    """Open each component relative to its parent. A rename cannot redirect a read."""
+    if not relative.name or relative.name == "..":
+        raise ValueError("Expected a relative source path")
+    with source_directory(root, relative.parent) as directory:
+        path = relative.name if directory is not None else root / relative
+        return read_regular_file(path, byte_limit=byte_limit, directory=directory)

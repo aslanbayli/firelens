@@ -254,12 +254,13 @@ def walk(
         if not _is_within(resolved_directory, root):
             continue
 
+        relative_directory = current_path.relative_to(root)
         if current_path != root:
             local = load_gitignore_rules(
                 root,
                 max_file_size,
                 cancellation_callback,
-                base=current_path.relative_to(root),
+                base=relative_directory,
             )
             if len(local) + len(gitignore_rules) > MAX_GITIGNORE_RULES:
                 raise ValueError(
@@ -275,8 +276,7 @@ def walk(
                 visited_entries += 1
                 _validate_entry_count(visited_entries, max_entries)
 
-                candidate = current_path / entry.name
-                relative_path = candidate.relative_to(root)
+                relative_path = relative_directory / entry.name
                 try:
                     entry_status = entry.stat(follow_symlinks=False)
                 except OSError:
@@ -296,7 +296,7 @@ def walk(
                         cancellation_callback,
                     ):
                         continue
-                    child_directories.append(candidate)
+                    child_directories.append(current_path / entry.name)
                     continue
 
                 if not entry.is_file(follow_symlinks=False):
