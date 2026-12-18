@@ -279,8 +279,13 @@ def create_mcp_server(
             delta_from=delta_from,
             untracked=untracked,
         )
+        params = ctx.session.client_params
+        client = params.client_info.name if params and params.client_info else "unknown"
         result = await _with_progress(
-            ctx, lambda **kwargs: services.context(request, **kwargs)
+            ctx,
+            lambda **kwargs: services.context(
+                request, recipient="mcp/" + client, **kwargs
+            ),
         )
         return result.render()
 

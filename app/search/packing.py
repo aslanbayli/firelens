@@ -1,5 +1,6 @@
 """Fit whole, cited source evidence under both serialized output limits."""
 
+import sqlite3
 from dataclasses import dataclass
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
@@ -7,6 +8,7 @@ from app.core.context import ContextRequest, ContextResult, Status, safe_text
 from app.indexing.graph_provider import Declaration
 from app.search.evidence import Evidence, Selection
 from app.search.handles import Navigation
+from app.search.reuse import Reuse
 from app.storage.database import IndexReader
 
 LEVELS = {
@@ -67,11 +69,13 @@ class Packer:
         as_json: bool,
         cancel: CancellationCallback | None,
         previous: Navigation | None = None,
+        reuse: Reuse | None = None,
     ):
         self.reader = reader
         self.request = request
         self.nav = nav
         self.previous = previous
+        self.reuse = reuse
         self.as_json = as_json
         self.cancel = cancel
         self.sources = {}
@@ -158,14 +162,30 @@ class Packer:
             item["site"] = entry.site
         if entry.via:
             item["via"] = list(entry.via)
-        if self.desired(entry) != "location":
+        if self.reuse and self.reuse.consider(self, entry, item["ref"]):
+            item["unchanged"] = True
+        elif self.desired(entry) != "location":
             item["reduced"] = True
         return item
 
     def fits(self, result: ContextResult) -> bool:
         return result.fits(self.request.budget, self.as_json)
 
-    def pack(
+    def pack(self, selection: Selection, status: Status = "ok") -> ContextResult:
+        if self.reuse and status != "ambiguous":
+            try:
+                result = self._pack(selection, status, self.reuse.token)
+                if result.receipt:
+                    self.reuse.save(self, result)
+                raise_if_cancelled(self.cancel)
+                return result
+            except (OSError, sqlite3.Error):
+                # A failed receipt write must not suppress any evidence.
+                pass
+        self.reuse = None
+        return self._pack(selection, status)
+
+    def _pack(
         self, selection: Selection, status: Status = "ok", receipt: str | None = None
     ) -> ContextResult:
         position = self.nav.position(self.request.cursor)
@@ -231,14 +251,18 @@ class Packer:
             raise_if_cancelled(self.cancel)
             wanted = self.desired(entry)
             original = result.items[index]
+            path = entry.node.path
+            key = self.navigation(entry).view, path
+            if original.get("unchanged"):
+                if wanted != "location" and (piece := self.material(entry, wanted)):
+                    covered.setdefault(key, []).append((piece.first, piece.last))
+                continue
             for level in LEVELS[wanted]:
                 if level == "location":
                     break
                 piece = self.material(entry, level)
                 if not piece or not piece.text:
                     continue
-                path = entry.node.path
-                key = self.navigation(entry).view, path
                 if any(
                     piece.first <= last and first <= piece.last
                     for first, last in covered.get(key, [])

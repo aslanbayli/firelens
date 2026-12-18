@@ -7,10 +7,12 @@ import sys
 from collections.abc import Sequence
 from typing import get_args
 
+from app.core.config import Settings
 from app.core.context import ContextRequest, Detail, Group, Task
 from app.core.models import MIGRATION, RETIRED_MODES, RETRIEVAL_MODE_OPTIONS
 from app.core.runtime import FireLensRuntime, build_runtime
 from app.indexing.indexer import IndexingProgress
+from app.storage.receipts import ReceiptStore
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -50,6 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--cursor", help="Continue the same request on the same snapshot"
     )
     context.add_argument("--delta-from", help="Reuse an explicitly supplied receipt")
+    context.add_argument(
+        "--reuse",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable experimental local receipt storage for this request",
+    )
     context.add_argument("--json", action="store_true", help="Output budgeted JSON")
     for name, description in (
         ("index", "Refresh an index"),
@@ -58,6 +66,10 @@ def build_parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=description)
         command.add_argument("repository", nargs="?", default=".")
     commands.add_parser("list", help="List authorized indexes")
+    commands.add_parser(
+        "clear-receipts",
+        help="Clear all local receipts without changing source indexes",
+    )
     search = commands.add_parser("search", help="Search a current index")
     search.add_argument("repository")
     search.add_argument("query")
@@ -76,12 +88,23 @@ def run(
 ) -> int:
     args = build_parser().parse_args(arguments)
     try:
-        services = runtime or build_runtime()
+        if args.command == "context" and args.reuse is not None:
+            settings = runtime.settings if runtime else Settings()
+            services = build_runtime(settings.model_copy(update={"reuse": args.reuse}))
+        else:
+            services = runtime or build_runtime()
+        if args.command == "clear-receipts":
+            ReceiptStore(services.settings.data_dir).clear()
+            print("Cleared local receipts.")
+            return 0
         if args.command == "context":
             values = {name: getattr(args, name) for name in ContextRequest.model_fields}
             request = ContextRequest(**values)
             result = services.context(
-                request, as_json=args.json, progress_callback=_print_progress
+                request,
+                as_json=args.json,
+                recipient="cli",
+                progress_callback=_print_progress,
             )
             print(result.render(args.json))
             return 0

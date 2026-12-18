@@ -38,12 +38,14 @@ class FireLensRuntime:
         request: ContextRequest,
         *,
         as_json: bool = False,
+        recipient: str = "api",
         progress_callback: ProgressCallback | None = None,
         cancellation_callback: CancellationCallback | None = None,
     ) -> ContextResult:
         return self.context_service.retrieve(
             request,
             as_json=as_json,
+            recipient=recipient,
             progress=progress_callback,
             cancel=cancellation_callback,
         )

@@ -185,11 +185,7 @@ class IndexService:
             raise_if_cancelled(cancel)
             if path.is_file():
                 with self.coordinator.searching(lease), ExitStack() as resources:
-                    try:
-                        reader = resources.enter_context(store.reader())
-                    except (sqlite3.DatabaseError, KeyError, ValueError):
-                        # An unreadable cache can be rebuilt from authorized inputs.
-                        reader = None
+                    reader = self._admit(store, resources, cancel)
                     if reader:
                         snapshot = frozen or scan(
                             repo.root, self.settings.limits, cancel
@@ -216,6 +212,24 @@ class IndexService:
                         cancel,
                         frozen=frozen,
                     )
+
+    @staticmethod
+    def _admit(store, resources, cancel):
+        # Readers briefly take an exclusive admission lock before sharing
+        # the database. Another reader is not an indexing failure. Never
+        # wait indefinitely for a cross-process writer on a context request.
+        deadline = time.monotonic() + 0.25
+        while True:
+            raise_if_cancelled(cancel)
+            try:
+                return resources.enter_context(store.reader())
+            except DatabaseLockBusyError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.005)
+            except (sqlite3.DatabaseError, KeyError, ValueError):
+                # An unreadable cache can be rebuilt from authorized inputs.
+                return None
 
     def list_available_indexes(self) -> list[IndexStatusResponse]:
         results = []

@@ -16,6 +16,7 @@ from app.search.candidates import block, fuzzy, lexical
 from app.search.evidence import Evidence, Selection, Traversal
 from app.search.handles import Navigation
 from app.search.packing import Packer
+from app.search.reuse import Reuse
 from app.search.review import ReviewSelection
 
 
@@ -29,6 +30,7 @@ class ContextService:
         request: ContextRequest,
         *,
         as_json: bool = False,
+        recipient: str = "api",
         progress: ProgressCallback | None = None,
         cancel: CancellationCallback | None = None,
     ) -> ContextResult:
@@ -52,11 +54,13 @@ class ContextService:
         repo = resolver.resolve(repository)
         try:
             if request.diff or (request.ref and request.ref[0] in "SWUswu"):
-                return self._review(request, repo, path, as_json, progress, cancel)
+                return self._review(
+                    request, repo, path, as_json, progress, cancel, recipient
+                )
             with self.indexes.current(repo, cancel, progress) as reader:
                 nav = Navigation(reader, request)
                 return self._resolve(
-                    request, nav, path, location, line, as_json, cancel
+                    request, nav, path, location, line, as_json, cancel, recipient
                 )
         except GitUnavailable:
             return ContextResult(
@@ -73,7 +77,7 @@ class ContextService:
                 notes=["Index unavailable. Retry or use native file tools."],
             )
 
-    def _review(self, request, repo, path, as_json, progress, cancel):
+    def _review(self, request, repo, path, as_json, progress, cancel, recipient):
         if request.diff:
             view = (
                 "S" if request.diff == "staged" else ("U" if request.untracked else "W")
@@ -96,7 +100,9 @@ class ContextService:
                     return ContextResult(
                         "stale", notes=["Git view changed. Repeat the review."]
                     )
-                return self._resolve(request, nav, path, None, None, as_json, cancel)
+                return self._resolve(
+                    request, nav, path, None, None, as_json, cancel, recipient
+                )
         with (
             self.indexes.view(repo, "H", review.before, cancel, progress) as before,
             self.indexes.view(repo, view, review.after, cancel, progress) as after,
@@ -121,12 +127,14 @@ class ContextService:
                 return ContextResult(
                     "no_match", notes=["No reviewable changes.", *selection.notes[:1]]
                 )
-            packer = Packer(after, request, nav, as_json, cancel, prior)
+            reuse = Reuse.begin(self.settings, request, nav, recipient, cancel)
+            packer = Packer(after, request, nav, as_json, cancel, prior, reuse)
             return packer.pack(selection, "partial" if selection.notes else "ok")
 
-    def _resolve(self, request, nav, path, location, line, as_json, cancel):
+    def _resolve(self, request, nav, path, location, line, as_json, cancel, recipient):
         reader = nav.reader
-        packer = Packer(reader, request, nav, as_json, cancel)
+        reuse = Reuse.begin(self.settings, request, nav, recipient, cancel)
+        packer = Packer(reader, request, nav, as_json, cancel, reuse=reuse)
         if nav.position(request.cursor) is None:
             return ContextResult(
                 "stale", notes=["Cursor expired. Repeat without cursor."]

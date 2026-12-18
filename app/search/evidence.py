@@ -215,6 +215,20 @@ class Traversal:
                 related.append(self.tests(node))
             elif group in DIRECT:
                 batch = self.direct(node, group)
+                if (
+                    group == "references"
+                    and "callers" in groups
+                    and not request.include
+                ):
+                    caller_paths = {
+                        item.node.path for item in self.direct(node, "callers")
+                    }
+                    batch = [
+                        entry
+                        for entry in batch
+                        if entry.node.kind != "file"
+                        or entry.node.path not in caller_paths
+                    ]
                 if group == "callers" and "tests" in groups:
                     batch = [entry for entry in batch if not entry.node.is_test]
                 if group == "callees" and request.task == "debug" and focus:
