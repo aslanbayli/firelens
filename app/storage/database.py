@@ -311,17 +311,35 @@ class IndexReader:
         return results
 
     def neighbors(
-        self, identity: str, kinds: tuple[str, ...], direction: Direction, limit: int
+        self,
+        identity: str,
+        kinds: tuple[str, ...],
+        direction: Direction,
+        limit: int,
+        *,
+        focus: int | None = None,
+        balance_tests: bool = False,
     ) -> list[Neighbor]:
         base, other = (
             ("target", "source") if direction == "incoming" else ("source", "target")
         )
         placeholders = ",".join("?" for _ in kinds)
+        # Rank before deduplication and LIMIT. A callee used several times can
+        # have its most relevant call site near the end of a long function.
+        nearest = "abs(line - ?)," if focus is not None else ""
+        proximity = "abs(e.line - ?)," if focus is not None else ""
+        point = [focus] if focus is not None else []
+        # Avoid letting a directory full of callers hide every direct test, or
+        # a directory full of tests hide every production caller.
+        balance = ""
+        if balance_tests:
+            balance = """row_number() OVER (PARTITION BY n.is_test
+                        ORDER BY e.confidence='explicit' DESC,n.path,n.start,n.id),"""
         rows = self._db.execute(
             f"""WITH ranked AS (
                     SELECT *, row_number() OVER (
                         PARTITION BY {other}
-                        ORDER BY confidence='explicit' DESC,line IS NULL,line,kind,original_kind
+                        ORDER BY confidence='explicit' DESC,line IS NULL,{nearest}line,kind,original_kind
                     ) AS position
                     FROM edges WHERE {base}=? AND kind IN ({placeholders})
                 )
@@ -329,8 +347,9 @@ class IndexReader:
                        e.original_kind, e.provenance, e.classification
                 FROM ranked e JOIN symbols n ON n.id=e.{other}
                 WHERE e.position=1
-                ORDER BY e.confidence='explicit' DESC,n.path,n.start,n.id,e.line,e.kind LIMIT ?""",
-            [identity, *kinds, limit],
+                ORDER BY {balance}e.confidence='explicit' DESC,e.line IS NULL,
+                         {proximity}n.path,n.start,n.id,e.line,e.kind LIMIT ?""",
+            [*point, identity, *kinds, *point, limit],
         )
         return [
             Neighbor(Declaration(*row[:-8]), Relationship(*row[-8:])) for row in rows

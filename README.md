@@ -54,7 +54,7 @@ Override a preset with `--include definition,callers,tests`. The other groups ar
 
 - `explicit` marks a directly extracted relationship. `inferred` marks a resolved link or a static test suggestion. A caller's displayed line is its call site. JSON also gives the enclosing declaration range.
 - `ambiguous` returns alternatives without exploring a guessed definition. Choose a path, location or reference. Text and typo matches are candidates. A test filename hint is labeled separately.
-- `partial` can mean reduced detail, a parser warning, a weak match or more results. Check the annotations. Traversal stops after two test hops, 20 neighbors per lookup and 100 expanded nodes. A missing edge says little about dynamic dispatch.
+- `partial` can mean reduced detail, a parser warning, a weak match or more results. Check the annotations. Traversal stops after two test hops, 20 distinct neighbors per node across requested directions and 100 expanded nodes. A missing edge says little about dynamic dispatch.
 - `no_match`, `unsupported` or `unavailable` are cues to try a narrower identifier, native search or a direct read. For a trace beyond the indexed source, try `--query` with distinctive identifiers. If a handle is `stale`, repeat the original lookup.
 
 Choose `--detail location`, `signature`, `outline`, `excerpt` or `implementation`. The default `auto` balances a useful definition with related locations. A large exact hit retains its location and reference. If the path itself exceeds the budget, `overflow` returns the handle so you can increase the budget.

@@ -69,22 +69,52 @@ class Traversal:
         self.seen = set() if seen is None else seen
         self.capped = False
         self.cache = {}
+        self.admitted = {}
 
-    def adjacent(self, node, kinds, direction):
+    def _prepare(self, node, lookups, *, focus=None, tests=False):
+        """Share one neighbor allowance across all requested directions and kinds."""
         raise_if_cancelled(self.cancel)
-        key = node.id, kinds, direction
-        if key in self.cache:
-            return self.cache[key]
+        pending = {}
+        for kinds, direction in lookups:
+            key = node.id, kinds, direction
+            if key not in self.cache:
+                pending[key] = []
+        if not pending:
+            return
         identity = self.reader.metadata["generation"], node.id
         if len(self.seen) >= MAX_NODES and identity not in self.seen:
             self.capped = True
-            return []
+            return
         self.seen.add(identity)
-        rows = self.reader.neighbors(node.id, kinds, direction, MAX_NEIGHBORS + 1)
-        if len(rows) > MAX_NEIGHBORS:
-            self.capped = True
-        self.cache[key] = rows[:MAX_NEIGHBORS]
-        return self.cache[key]
+        for key in pending:
+            _, kinds, direction = key
+            calls = kinds == ("calls",)
+            pending[key] = self.reader.neighbors(
+                node.id,
+                kinds,
+                direction,
+                MAX_NEIGHBORS + 1,
+                focus=focus if calls and direction == "outgoing" else None,
+                balance_tests=tests and calls and direction == "incoming",
+            )
+            self.cache[key] = []
+        admitted = self.admitted.setdefault(node.id, set())
+        for rank in range(max(map(len, pending.values()))):
+            for key, rows in pending.items():
+                if rank >= len(rows):
+                    continue
+                row = rows[rank]
+                if row.node.id not in admitted and len(admitted) >= MAX_NEIGHBORS:
+                    self.capped = True
+                    continue
+                admitted.add(row.node.id)
+                self.cache[key].append(row)
+
+    def adjacent(self, node, kinds, direction):
+        key = node.id, kinds, direction
+        if key not in self.cache:
+            self._prepare(node, [(kinds, direction)], tests=True)
+        return self.cache.get(key, [])
 
     def tests(self, anchor: Declaration) -> list[Evidence]:
         queue = deque([(anchor, (anchor.qualified_name,))])
@@ -199,6 +229,21 @@ class Traversal:
         self, node: Declaration, request: ContextRequest, focus: int | None = None
     ) -> Selection:
         groups = request.include or PRESETS[request.task]
+        lookups = []
+        for group in groups:
+            if group == "imports" and node.kind != "file":
+                continue  # Imports are looked up on the enclosing module.
+            if group in DIRECT or group == "tests":
+                direction, kinds, _ = DIRECT["callers" if group == "tests" else group]
+                lookups.append((kinds, direction))
+        if request.task == "implement" and not request.include and node.kind == "class":
+            lookups.append((("inherits",), "incoming"))
+        self._prepare(
+            node,
+            lookups,
+            focus=focus if request.task == "debug" else None,
+            tests="tests" in groups,
+        )
         entries = [
             Evidence(
                 node,
@@ -231,15 +276,6 @@ class Traversal:
                     ]
                 if group == "callers" and "tests" in groups:
                     batch = [entry for entry in batch if not entry.node.is_test]
-                if group == "callees" and request.task == "debug" and focus:
-
-                    def proximity(entry):
-                        line = (
-                            int(entry.site.rsplit(":", 1)[1]) if entry.site else 2**31
-                        )
-                        return entry.confidence != "explicit", abs(line - focus)
-
-                    batch.sort(key=proximity)
                 related.append(batch)
         # Give every requested group one chance before a high-degree group
         # receives its second entry. Never send the same source twice.

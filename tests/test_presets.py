@@ -46,6 +46,15 @@ class PresetTests(unittest.TestCase):
         }
         for name, source in sources.items():
             (cls.root / name).write_text(source)
+        helpers = "".join(f"def h{i}(): return {i}\n" for i in range(24))
+        calls = "".join(f"    h{i}()\n" for i in range(24))
+        callers = "".join(f"def caller{i}(): route()\n" for i in range(24))
+        (cls.root / "hub.py").write_text(
+            helpers + "def route():\n" + calls + "    h0()\n" + callers
+        )
+        (cls.root / "tests/test_hub.py").write_text(
+            "from hub import route\ndef test_route(): route()\n"
+        )
         cls.runtime = build_runtime(
             Settings(allowed_roots=[cls.root], data_dir=home / "data")
         )
@@ -61,6 +70,30 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(callees[0]["name"], "helpers.near")
         self.assertIn("def near()", callees[0]["source"])
         self.assertIn("test_operation", result.render())
+
+    def test_hub_shares_neighbor_limit_across_directions_and_keeps_a_test(self):
+        result = self.ask(
+            symbol="hub.route",
+            include=["callers", "callees", "tests"],
+            detail="location",
+            budget=8192,
+        )
+        self.assertTrue(result.truncated)
+        self.assertEqual(len(result.items), 21)
+        self.assertEqual(
+            {item["group"] for item in result.items},
+            {"anchor", "caller", "callee", "test"},
+        )
+        self.assertIn("test_route", result.render())
+        self.assertFalse(result.cursor)
+
+    def test_debug_ranks_call_sites_before_bounding_and_deduplicating(self):
+        for line, callee in ((49, "hub.h23"), (50, "hub.h0")):
+            with self.subTest(line=line):
+                result = self.ask(at=f"hub.py:{line}", task="debug")
+                first = next(item for item in result.items if item["group"] == "callee")
+                self.assertEqual(first["name"], callee)
+                self.assertEqual(first["site"], f"hub.py:{line}")
 
     def test_direct_tests_have_a_suggested_path_even_when_also_callers(self):
         result = self.ask(symbol="main.operation", task="refactor")
