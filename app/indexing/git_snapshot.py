@@ -22,8 +22,12 @@ class Review:
     head: str
     before: Snapshot
     after: Snapshot
-    skipped: int
+    skipped_paths: frozenset[str]
     view: str
+
+    @property
+    def skipped(self) -> int:
+        return len(self.skipped_paths)
 
     @property
     def identity(self) -> tuple[str, str, str]:
@@ -183,4 +187,4 @@ def capture(
             after = Snapshot.from_sources(
                 {p: v for p, v in after.sources.items() if p not in skipped}
             )
-    return Review(head, before, after, len(skipped), view)
+    return Review(head, before, after, frozenset(skipped), view)

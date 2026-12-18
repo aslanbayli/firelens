@@ -90,6 +90,25 @@ class ReviewTests(unittest.TestCase):
         self.assertIn(("added", "pricing.replacement"), changes)
         self.assertIn("HEAD caller checkout.py:4", result.render())
 
+    def test_scoped_review_only_reports_skipped_paths_inside_the_anchor(self):
+        (self.root / "pricing.py").write_text("def discount(total): return total - 1\n")
+        assets = self.root / "assets"
+        assets.mkdir()
+        (assets / "logo.png").write_bytes(b"\0asset")
+        (assets / "binary.py").write_bytes(b"\0source")
+        git(self.root, "add", "pricing.py", "assets")
+        for view in ("worktree", "staged"):
+            with self.subTest(view=view):
+                result = self.ask(diff=view, path="pricing.py")
+                self.assertEqual(result.status, "ok", result.render())
+                self.assertNotIn("outside review", result.render())
+                self.assertIn("caller checkout.py:4", result.render())
+                self.assertIn("2 binary", self.ask(diff=view, path="assets").render())
+                self.assertIn(
+                    "1 binary", self.ask(diff=view, path="assets/binary.py").render()
+                )
+                self.assertIn("2 binary", self.ask(diff=view).render())
+
     def test_untracked_ignored_and_new_repository(self):
         other = self.base / "new-repo"
         other.mkdir()

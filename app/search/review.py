@@ -242,9 +242,16 @@ class ReviewSelection:
                     self.notes.append(note)
 
     def select(self, scope: str | None) -> Selection:
-        if self.review.skipped:
+        # Keep the full graph for related evidence. An excluded asset elsewhere
+        # in the tree does not make a review of a specific source file partial.
+        skipped = self.review.skipped
+        if scope:
+            skipped = sum(
+                1 for path in self.review.skipped_paths if _in_scope(path, scope)
+            )
+        if skipped:
             self.notes.append(
-                f"{self.review.skipped} binary, oversized or unsupported path(s) outside review."
+                f"{skipped} binary, oversized or unsupported path(s) outside review."
             )
         for old_path, new_path in _pairs(self.review):
             if not (_in_scope(old_path, scope) or _in_scope(new_path, scope)):
