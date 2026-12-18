@@ -1,0 +1,149 @@
+{
+  "python": {
+    "files": 4,
+    "sha256": "04671d92b683a99e55a84d114e2b5ed9eee5d9d420783e7b78ceb77a86946dd7",
+    "calls": {
+      "raw": 2,
+      "assembled": 2,
+      "cli": 2,
+      "adapter": 2
+    },
+    "raw_matches_cli": true,
+    "raw_matches_assembly": true,
+    "raw_matches_adapter": true,
+    "nodes": 8,
+    "edges": 10,
+    "unresolved": 0,
+    "warnings": [],
+    "selected_calls": [
+      [
+        "checkout.checkout",
+        "pricing.discount",
+        4,
+        "explicit"
+      ],
+      [
+        "tests.test_checkout.test_total",
+        "checkout.checkout",
+        5,
+        "explicit"
+      ]
+    ],
+    "wall_ms": 183.78,
+    "worker_cpu_ms": 177.34,
+    "child_high_water_bytes": 55132160
+  },
+  "receiver": {
+    "files": 2,
+    "sha256": "25d6c83eac98f450ff13add0e01ae957ef13a89563925f3940a3e6130dd0ad41",
+    "calls": {
+      "raw": 2,
+      "assembled": 2,
+      "cli": 2,
+      "adapter": 2
+    },
+    "raw_matches_cli": true,
+    "raw_matches_assembly": true,
+    "raw_matches_adapter": true,
+    "nodes": 10,
+    "edges": 13,
+    "unresolved": 1,
+    "warnings": [],
+    "selected_calls": [
+      [
+        "runtime.Runtime.__init__",
+        "services.IndexService",
+        5,
+        "explicit"
+      ],
+      [
+        "runtime.Runtime.run",
+        "services.IndexService.index_repository",
+        8,
+        "inferred"
+      ]
+    ],
+    "wall_ms": 181.85,
+    "worker_cpu_ms": 175.14,
+    "child_high_water_bytes": 55164928
+  },
+  "typescript": {
+    "files": 4,
+    "sha256": "674082de1e64c9d68220e1cebddd473d40d050bd87e432fa703c342997cc940f",
+    "calls": {
+      "raw": 1,
+      "assembled": 1,
+      "cli": 1,
+      "adapter": 1
+    },
+    "raw_matches_cli": true,
+    "raw_matches_assembly": true,
+    "raw_matches_adapter": true,
+    "nodes": 7,
+    "edges": 9,
+    "unresolved": 0,
+    "warnings": [],
+    "selected_calls": [
+      [
+        "src.cart.checkout",
+        "src.price.discount",
+        3,
+        "explicit"
+      ]
+    ],
+    "wall_ms": 183.51,
+    "worker_cpu_ms": 168.82,
+    "child_high_water_bytes": 55164928
+  },
+  "large": {
+    "files": 1,
+    "sha256": "e7e0acb31a8fbb413db4ae3a7ba3d5bf5b413b42870f9545f4393bb49cc68345",
+    "calls": {
+      "raw": 0,
+      "assembled": 0,
+      "cli": 0,
+      "adapter": 0
+    },
+    "raw_matches_cli": true,
+    "raw_matches_assembly": true,
+    "raw_matches_adapter": true,
+    "nodes": 802,
+    "edges": 801,
+    "unresolved": 0,
+    "warnings": [],
+    "selected_calls": [],
+    "wall_ms": 296.58,
+    "worker_cpu_ms": 276.47,
+    "child_high_water_bytes": 66453504
+  },
+  "firelens": {
+    "files": 73,
+    "sha256": "072b32ff1ecf4b83bd9a4b5d60ef4dfa4067cc5632ab5a54119d0e1b29d4ff56",
+    "calls": {
+      "raw": 1586,
+      "assembled": 1407,
+      "cli": 1410,
+      "adapter": 1676
+    },
+    "raw_matches_cli": false,
+    "raw_matches_assembly": false,
+    "raw_matches_adapter": false,
+    "nodes": 973,
+    "edges": 4017,
+    "unresolved": 4874,
+    "warnings": [
+      "Ignored 144 invalid or external graph nodes"
+    ],
+    "selected_calls": [
+      [
+        "app.core.runtime.FireLensRuntime.index_repository",
+        "app.indexing.service.IndexService.index_repository",
+        69,
+        "inferred"
+      ]
+    ],
+    "wall_ms": 1505.47,
+    "worker_cpu_ms": 1424.64,
+    "child_high_water_bytes": 97927168
+  }
+}

@@ -1,0 +1,426 @@
+"""The single boundary between FireLens and the pinned Graphify distribution."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from collections import Counter, defaultdict
+from pathlib import Path, PurePosixPath, PureWindowsPath
+
+from app.core.cancellation import CancellationCallback, raise_if_cancelled
+from app.indexing.graph_provider import (
+    Declaration,
+    GraphBatch,
+    ProviderError,
+    Relationship,
+    Sources,
+    Unresolved,
+    declaration_id,
+    module_name,
+    test_declaration,
+)
+from app.indexing.languages import TEXT_ONLY, language_for
+
+VERSION = "0.9.130"
+MAX_OUTPUT = 128 * 1024 * 1024
+RELATIONS = {
+    "imports": "imports",
+    "imports_from": "imports",
+    "re_exports": "imports",
+    "inherits": "inherits",
+    "extends": "inherits",
+    "implements": "inherits",
+    "calls": "calls",
+    "uses": "references",
+    "references": "references",
+    "depends_on": "references",
+    "instantiates": "calls",
+    "overrides": "overrides",
+    "contains": "contains",
+    "method": "contains",
+}
+
+
+def _safe_path(path: str) -> bool:
+    parts = PurePosixPath(path).parts
+    return (
+        bool(parts)
+        and len(path) <= 4096
+        and not PureWindowsPath(path).drive
+        and "\\" not in path
+        and not path.startswith("/")
+        and ".." not in parts
+        and "/".join(parts) == path
+        and not any(ord(char) < 32 for char in path)
+        and all(part not in {".git", ".env", ".env.local"} for part in parts)
+    )
+
+
+def _label(value: object, limit: int = 512) -> bool:
+    return isinstance(value, str) and 0 < len(value) <= limit and value.isprintable()
+
+
+def _line(value: object, maximum: int) -> int | None:
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(r"L([1-9]\d{0,7})(?:-L?\d{1,8})?", value)
+    if match and int(match[1]) <= maximum:
+        return int(match[1])
+    return None
+
+
+def _span_index(facts: dict, content: bytes, lines: int) -> dict:
+    index = defaultdict(list)
+    for span in facts.get("spans", []):
+        if not isinstance(span, dict):
+            continue
+        fields = ("start", "at", "end", "start_byte", "end_byte")
+        if not all(type(span.get(key)) is int for key in fields):
+            continue
+        if not 1 <= span["start"] <= span["at"] <= span["end"] <= lines:
+            continue
+        if not 0 <= span["start_byte"] < span["end_byte"] <= len(content):
+            continue
+        if not _label(span.get("name")) or span.get("kind") not in {
+            "class",
+            "function",
+        }:
+            continue
+        scope = span.get("scope")
+        if (
+            not isinstance(scope, list)
+            or len(scope) > 64
+            or not all(_label(part) for part in scope)
+        ):
+            continue
+        signature = span.get("signature_end")
+        if (
+            type(signature) is not int
+            or not span["start_byte"] < signature <= span["end_byte"]
+        ):
+            span["signature_end"] = None
+        index[span["name"]].append(span)
+    return index
+
+
+def _declarations(raw, sources, batch, lines, facts):
+    spans = {
+        path: _span_index(facts.get(path, {}), body, lines[path])
+        for path, body in sources.items()
+    }
+    parents = {}
+    labels = {}
+    nodes = defaultdict(list)
+    counts = Counter()
+    rejected = 0
+    for item in raw["edges"]:
+        if not isinstance(item, dict) or item.get("relation") != "method":
+            continue
+        if _label(item.get("target")) and _label(item.get("source")):
+            parents[item["target"]] = item["source"]
+    for item in raw["nodes"]:
+        if (
+            isinstance(item, dict)
+            and _label(item.get("id"))
+            and _label(item.get("label"))
+        ):
+            labels[item["id"]] = item["label"].removeprefix(".").removesuffix("()")
+    for item in raw["nodes"]:
+        if not isinstance(item, dict):
+            rejected += 1
+            continue
+        path, key = item.get("source_file"), item.get("id")
+        if (
+            not _label(path, 4096)
+            or path not in sources
+            or not _label(key)
+            or key not in labels
+        ):
+            rejected += 1
+            continue
+        if item.get("file_type") != "code":
+            continue
+        location = _line(item.get("source_location"), lines[path])
+        if location is None or not _label(item.get("label")):
+            rejected += 1
+            continue
+        name = labels[key]
+        language = language_for(path)
+        if not name or not language or language in TEXT_ONLY:
+            continue
+        file_node = item["label"] in {path, PurePosixPath(path).name}
+        owner = labels.get(parents.get(key))
+        matches = [
+            span
+            for span in spans[path].get(name, ())
+            if span["at"] == location or span["start"] == location
+        ]
+        if owner and len(matches) > 1:
+            matches = [span for span in matches if span["scope"][-1:] == [owner]]
+        if not file_node and not (
+            matches
+            or key in parents
+            or item.get("_callable")
+            or key in parents.values()
+            or item.get("metadata")
+            or item["label"].endswith("()")
+        ):
+            continue
+        if file_node:
+            kind, qualified = "file", module_name(path)
+            start, end = 1, lines[path]
+            span = {}
+        else:
+            span = matches[0] if len(matches) == 1 else {}
+            scope = span.get("scope", [owner] if owner else [])
+            kind = span.get(
+                "kind", "class" if item.get("_callable_class") else "symbol"
+            )
+            if owner and kind != "class":
+                kind = "method"
+            qualified = ".".join((module_name(path), *scope, name))
+            start, end = span.get("start", location), span.get("end")
+        identity = (path, language, kind, qualified)
+        node = Declaration(
+            declaration_id(*identity, counts[identity]),
+            key,
+            path,
+            language,
+            kind,
+            name,
+            qualified,
+            start,
+            end,
+            not file_node and test_declaration(path, name),
+            span.get("start_byte"),
+            span.get("end_byte"),
+            span.get("signature_end"),
+        )
+        counts[identity] += 1
+        nodes[key].append(node)
+        batch.nodes.append(node)
+    if rejected:
+        batch.diagnostics.append(f"Ignored {rejected} invalid or external graph nodes")
+    return nodes
+
+
+def _edge_keys(item: dict) -> tuple[str, str] | None:
+    source, target = item.get("source"), item.get("target")
+    if not _label(source) or not _label(target):
+        return None
+    if "_src" in item or "_tgt" in item:
+        original = (item.get("_src"), item.get("_tgt"))
+        if original not in ((source, target), (target, source)):
+            return None
+        return original
+    return source, target
+
+
+def normalize(raw: dict, sources: Sources) -> GraphBatch:
+    """Validate source ownership and preserve directed, parallel evidence."""
+    if not isinstance(raw, dict) or not all(
+        isinstance(raw.get(k), list) for k in ("nodes", "edges")
+    ):
+        raise ProviderError("Invalid structural output")
+    batch = GraphBatch(GraphifyProvider.name)
+    batch.versions = raw.get("versions", {})
+    lines = {
+        path: max(1, content.count(b"\n") + int(not content.endswith(b"\n")))
+        for path, content in sources.items()
+    }
+    facts = raw.get("facts", {})
+    if not isinstance(facts, dict) or any(
+        not isinstance(value, dict) for value in facts.values()
+    ):
+        raise ProviderError("Invalid syntax facts")
+    failed = {
+        path
+        for path, info in facts.items()
+        if path in sources and info.get("parse_error")
+    }
+    for path in raw.get("failed", []):
+        if isinstance(path, str) and path in sources:
+            failed.add(path)
+    for path in sorted(failed):
+        batch.diagnostics.append(
+            f"{path}: parse failed or incomplete, lexical evidence only"
+        )
+    eligible = {path: body for path, body in sources.items() if path not in failed}
+    nodes = _declarations(raw, eligible, batch, lines, facts)
+    seen = set()
+    for item in raw["edges"]:
+        if not isinstance(item, dict):
+            continue
+        keys = _edge_keys(item)
+        relation = item.get("relation")
+        if keys is None or not _label(relation, 64) or relation not in RELATIONS:
+            continue
+        source, target = keys
+        if len(nodes.get(source, ())) != 1:
+            continue
+        caller = nodes[source][0]
+        if item.get("source_file") != caller.path:
+            continue
+        line = _line(item.get("source_location"), lines[caller.path])
+        if item.get("source_location") and line is None:
+            continue
+        kind = RELATIONS[relation]
+        classification = item.get("confidence")
+        if len(nodes.get(target, ())) != 1 or classification not in (
+            "EXTRACTED",
+            "INFERRED",
+        ):
+            reason = "ambiguous" if target in nodes else "external or unresolved"
+            batch.unresolved.append(Unresolved(caller.id, kind, line, target, reason))
+            continue
+        callee = nodes[target][0]
+        confidence = "explicit" if classification == "EXTRACTED" else "inferred"
+        locations = [line]
+        for other in item.get("also_seen") or ():
+            if isinstance(other, dict) and other.get("source_file") == caller.path:
+                extra = _line(other.get("source_location"), lines[caller.path])
+                if extra:
+                    locations.append(extra)
+        for location in locations:
+            if (
+                kind == "calls"
+                and location
+                and caller.end
+                and not caller.start <= location <= caller.end
+            ):
+                continue
+            edge = Relationship(
+                caller.id,
+                callee.id,
+                kind,
+                location,
+                confidence,
+                relation,
+                batch.provider,
+                classification,
+            )
+            if edge not in seen:
+                seen.add(edge)
+                batch.edges.append(edge)
+    _unresolved_calls(batch, facts, lines)
+    for path in sources:
+        language = language_for(path)
+        if language:
+            batch.capabilities[language] = "lexical"
+    for node in batch.nodes:
+        if node.kind != "file":
+            batch.capabilities[node.language] = "structural"
+    return batch
+
+
+def _unresolved_calls(batch, facts, lines):
+    declarations = {(node.path, node.qualified_name): node for node in batch.nodes}
+    linked = {(edge.source, edge.line) for edge in batch.edges if edge.kind == "calls"}
+    for path, info in facts.items():
+        if path not in lines:
+            continue
+        for call in info.get("calls", []):
+            if not isinstance(call, list) or len(call) != 3:
+                continue
+            line, reference, scope = call
+            if (
+                type(line) is not int
+                or not 1 <= line <= lines[path]
+                or not _label(reference, 256)
+            ):
+                continue
+            if not isinstance(scope, list) or not all(_label(name) for name in scope):
+                continue
+            node = declarations.get((path, ".".join([module_name(path), *scope])))
+            if node and (node.id, line) not in linked:
+                batch.unresolved.append(
+                    Unresolved(node.id, "calls", line, reference, "unresolved")
+                )
+
+
+class GraphifyProvider:
+    name = f"graphifyy@{VERSION}"
+
+    def __init__(self, *, timeout: float = 180, python: str = sys.executable):
+        self.timeout = timeout
+        self.python = python
+
+    def extract(
+        self, sources: Sources, cancel: CancellationCallback | None = None
+    ) -> GraphBatch:
+        raise_if_cancelled(cancel)
+        with tempfile.TemporaryDirectory(prefix="firelens-graph-") as temp:
+            work = Path(temp).resolve()
+            root = work / "repo"
+            root.mkdir()
+            inputs = []
+            for path, content in sorted(sources.items()):
+                raise_if_cancelled(cancel)
+                if not _safe_path(path):
+                    raise ProviderError("Invalid structural input path")
+                language = language_for(path)
+                if not language or (
+                    language in TEXT_ONLY and language != "configuration"
+                ):
+                    continue
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with target.open("xb") as stream:
+                    stream.write(content)
+                if language != "configuration":
+                    inputs.append(path)
+            if not inputs:
+                return normalize({"nodes": [], "edges": []}, sources)
+            (work / "inputs.json").write_text(json.dumps(inputs), encoding="utf-8")
+            output = self._run(root, cancel)
+            raise_if_cancelled(cancel)
+            if output.get("versions", {}).get("graphifyy") != VERSION:
+                raise ProviderError("Unexpected Graphify version")
+            return normalize(output, sources)
+
+    def _run(self, root, cancel):
+        worker = Path(__file__).with_name("graphify_worker.py").resolve()
+        work = root.parent
+        env = {
+            "HOME": str(work),
+            "TMPDIR": str(work),
+            "PATH": os.defpath,
+            "GRAPHIFY_MAX_WORKERS": "1",
+        }
+        command = [self.python, "-I", "-B", str(worker), str(MAX_OUTPUT)]
+        deadline = time.monotonic() + self.timeout
+        with subprocess.Popen(
+            command,
+            cwd=root,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ) as process:
+            try:
+                while process.poll() is None:
+                    raise_if_cancelled(cancel)
+                    if time.monotonic() >= deadline:
+                        raise ProviderError("Graphify timed out")
+                    try:
+                        process.wait(timeout=0.025)
+                    except subprocess.TimeoutExpired:
+                        continue
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+        result = work / "result.json"
+        if (
+            process.returncode
+            or not result.is_file()
+            or result.stat().st_size > MAX_OUTPUT
+        ):
+            raise ProviderError("Graphify worker failed or exceeded its output limit")
+        try:
+            return json.loads(result.read_bytes())
+        except (ValueError, RecursionError) as exc:
+            raise ProviderError("Invalid Graphify response") from exc

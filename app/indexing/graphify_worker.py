@@ -1,0 +1,185 @@
+"""Private single-job process for the pinned Graphify structural pipeline.
+
+Executed by filename under Python isolated mode. The only project files in this
+process's working directory are the bytes staged by the parent.
+"""
+
+import importlib.metadata
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def restrict_io(work: Path) -> None:
+    """Prevent Python resolver side reads, network requests and helper commands."""
+    libraries = [Path(path).resolve() for path in sys.path if path]
+    libraries.append(Path(sys.base_prefix).resolve())
+
+    def check(event, args):
+        if event in {
+            "socket.connect",
+            "socket.getaddrinfo",
+            "socket.bind",
+            "subprocess.Popen",
+            "os.system",
+            "os.exec",
+            "os.posix_spawn",
+        }:
+            raise PermissionError("External services are disabled")
+        if event != "open" or isinstance(args[0], int):
+            return
+        path = Path(os.fsdecode(args[0])).resolve()
+        if path.name in {".env", ".env.local"}:
+            raise PermissionError("Credentials are outside the extraction scope")
+        if path.is_relative_to(work) or path == Path(os.devnull):
+            return
+        if not args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC):
+            if any(path.is_relative_to(lib) for lib in libraries):
+                return
+        raise PermissionError("Outside the extraction scope")
+
+    sys.addaudithook(check)
+
+
+def tree_facts(tree, source, config, upstream):
+    """Collect ranges and unresolved call sites from the same syntax tree."""
+    spans = []
+    calls = []
+    pending = [(tree.root_node, ())]
+    while pending:
+        node, scope = pending.pop()
+        kind = None
+        name = None
+        declaration = node
+        if node.type in config.class_types:
+            kind = "class"
+        elif node.type in config.function_types or node.type == "function_signature":
+            kind = "function"
+        elif node.type == "variable_declarator":
+            value = node.child_by_field_name("value")
+            if value and value.type in {"arrow_function", "function_expression"}:
+                kind = "function"
+                declaration = node.parent
+        if kind:
+            if config.resolve_function_name_fn and kind == "function":
+                name = config.resolve_function_name_fn(node, source)
+            else:
+                name = upstream._resolve_name(node, source, config)
+        if name:
+            if declaration.parent and declaration.parent.type in {
+                "decorated_definition",
+                "export_statement",
+            }:
+                declaration = declaration.parent
+            body = node.child_by_field_name(config.body_field)
+            if node.type == "variable_declarator":
+                body = value.child_by_field_name("body")
+            first = declaration.start_point.row + 1
+            last = declaration.end_point.row + (
+                1 if declaration.end_point.column else 0
+            )
+            spans.append(
+                {
+                    "name": name,
+                    "scope": list(scope),
+                    "kind": kind,
+                    "at": node.start_point.row + 1,
+                    "start": first,
+                    "end": last,
+                    "start_byte": declaration.start_byte,
+                    "end_byte": declaration.end_byte,
+                    "signature_end": body.start_byte if body else None,
+                }
+            )
+            scope = (*scope, name)
+        if node.type in config.call_types:
+            function = node.child_by_field_name(config.call_function_field)
+            if function and function.end_byte - function.start_byte <= 256:
+                reference = source[function.start_byte : function.end_byte].decode(
+                    "utf-8", "replace"
+                )
+                calls.append([node.start_point.row + 1, reference, list(scope)])
+        pending.extend((child, scope) for child in reversed(node.named_children))
+    return {"spans": spans, "calls": calls, "parse_error": tree.root_node.has_error}
+
+
+def capture_ranges(upstream, root: Path, facts: dict) -> None:
+    """Use the pinned generic extractor's tree argument to avoid a second parse."""
+    from graphify.extractors.engine import _get_parser
+
+    original = upstream._extract_generic
+
+    def with_ranges(path, config, **options):
+        parser, error = _get_parser(config.ts_module, config.ts_language_fn)
+        if error:
+            return original(path, config, **options)
+        source = options.get("source_override")
+        if source is None:
+            source = path.read_bytes()
+        if config.ts_module == "tree_sitter_cpp":
+            source = source.replace(b"\r\n", b"\n")
+        if source and not source.endswith(b"\n"):
+            source += b"\n"
+            options["source_override"] = source
+        tree = options.get("tree") or parser.parse(source)
+        options["tree"] = tree
+        result = original(path, config, **options)
+        relative = path.resolve().relative_to(root).as_posix()
+        facts[relative] = tree_facts(tree, source, config, upstream)
+        return result
+
+    # Graphify's public extract returns locations only. This single pinned
+    # hook lives and dies in this worker, never in a warm client process.
+    upstream._extract_generic = with_ranges
+
+
+def main():
+    root = Path.cwd().resolve()
+    work = root.parent
+    restrict_io(work)
+    import graphify.extract as upstream
+    from graphify.build import build_from_json
+
+    paths = [root / name for name in json.loads((work / "inputs.json").read_bytes())]
+    facts = {}
+    capture_ranges(upstream, root, facts)
+    raw = upstream.extract(paths, root=root, cache_root=work, parallel=False)
+    # Assembly can coalesce parallel relations. Preserve extraction before
+    # passing copies into Graphify's mutating directed assembler.
+    nodes = raw["nodes"]
+    edges = raw["edges"]
+    graph = build_from_json(
+        {
+            "nodes": [dict(node) for node in nodes],
+            "edges": [dict(edge) for edge in edges],
+        },
+        directed=True,
+        root=root,
+        dedup=False,
+    )
+    seen = {(e["source"], e["target"], e.get("relation")) for e in edges}
+    for source, target, attrs in graph.edges(data=True):
+        if (source, target, attrs.get("relation")) not in seen:
+            edges.append(dict(attrs, source=source, target=target))
+    versions = {
+        dist.name: dist.version
+        for dist in importlib.metadata.distributions()
+        if dist.name.lower().replace("_", "-").startswith(("graphifyy", "tree-sitter"))
+    }
+    result = {
+        "nodes": nodes,
+        "edges": edges,
+        "facts": facts,
+        "versions": versions,
+        "failed": raw.get("failed_sources", []) + raw.get("skipped_sources", []),
+    }
+    with (work / "result.json").open("xb") as output:
+        for chunk in json.JSONEncoder(separators=(",", ":")).iterencode(result):
+            output.write(chunk.encode())
+            if output.tell() > int(sys.argv[1]):
+                raise ValueError("Graph output exceeds the configured bound")
+
+
+if __name__ == "__main__":
+    main()

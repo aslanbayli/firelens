@@ -1,0 +1,196 @@
+{
+  "nodes": [
+    {
+      "id": "checkout",
+      "label": "checkout.py",
+      "file_type": "code",
+      "source_file": "checkout.py",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "checkout_checkout",
+      "label": "checkout()",
+      "file_type": "code",
+      "source_file": "checkout.py",
+      "source_location": "L3",
+      "_callable": true,
+      "_origin": "ast"
+    },
+    {
+      "id": "display",
+      "label": "display.py",
+      "file_type": "code",
+      "source_file": "display.py",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "display_discount",
+      "label": "discount()",
+      "file_type": "code",
+      "source_file": "display.py",
+      "source_location": "L1",
+      "_callable": true,
+      "_origin": "ast"
+    },
+    {
+      "id": "pricing",
+      "label": "pricing.py",
+      "file_type": "code",
+      "source_file": "pricing.py",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "pricing_discount",
+      "label": "discount()",
+      "file_type": "code",
+      "source_file": "pricing.py",
+      "source_location": "L1",
+      "_callable": true,
+      "_origin": "ast"
+    },
+    {
+      "id": "tests_test_checkout",
+      "label": "test_checkout.py",
+      "file_type": "code",
+      "source_file": "tests/test_checkout.py",
+      "source_location": "L1",
+      "_origin": "ast"
+    },
+    {
+      "id": "tests_test_checkout_test_total",
+      "label": "test_total()",
+      "file_type": "code",
+      "source_file": "tests/test_checkout.py",
+      "source_location": "L4",
+      "_callable": true,
+      "_origin": "ast"
+    }
+  ],
+  "edges": [
+    {
+      "source": "checkout",
+      "target": "pricing",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "checkout.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "checkout",
+      "target": "checkout_checkout",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "checkout.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "display",
+      "target": "display_discount",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "display.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "pricing",
+      "target": "pricing_discount",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "pricing.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_test_checkout",
+      "target": "checkout",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/test_checkout.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_test_checkout",
+      "target": "tests_test_checkout_test_total",
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/test_checkout.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "checkout",
+      "target": "pricing_discount",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "checkout.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_test_checkout",
+      "target": "checkout_checkout",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/test_checkout.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast"
+    },
+    {
+      "source": "checkout_checkout",
+      "target": "pricing_discount",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "checkout.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "also_seen": [
+        {
+          "confidence": "EXTRACTED",
+          "confidence_score": 1.0,
+          "source_file": "checkout.py",
+          "source_location": "L4"
+        }
+      ],
+      "_origin": "ast"
+    },
+    {
+      "source": "tests_test_checkout_test_total",
+      "target": "checkout_checkout",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/test_checkout.py",
+      "source_location": "L5",
+      "weight": 1.0,
+      "also_seen": [
+        {
+          "confidence": "EXTRACTED",
+          "confidence_score": 1.0,
+          "source_file": "tests/test_checkout.py",
+          "source_location": "L5"
+        }
+      ],
+      "_origin": "ast"
+    }
+  ]
+}
