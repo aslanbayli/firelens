@@ -2,7 +2,7 @@
 
 The walker is deliberately responsible only for file discovery and basic file
 eligibility. It does not read source as text, parse Python, create chunks, or
-generate embeddings. Keeping those stages separate makes each behavior easier
+build graph records. Keeping those stages separate makes each behavior easier
 to test and lets the indexer report exactly which stage failed.
 """
 
@@ -12,11 +12,8 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
-from app.indexing.adapters import (
-    DEFAULT_ADAPTER_REGISTRY,
-    LanguageAdapterRegistry,
-)
 from app.indexing.file_io import read_regular_file
+from app.indexing.languages import BY_SUFFIX, language_for
 
 DEFAULT_IGNORED_NAMES = {
     ".git",
@@ -26,11 +23,14 @@ DEFAULT_IGNORED_NAMES = {
     "__pycache__",
     "build",
     "dist",
+    ".env",
+    ".env.local",
+    "graphify-out",
 }
 ROOT_IGNORED_NAMES = {"data"}
 
 # Compatibility export. File eligibility itself is delegated to the registry.
-SUPPORTED_SUFFIXES = set(DEFAULT_ADAPTER_REGISTRY.supported_extensions)
+SUPPORTED_SUFFIXES = set(BY_SUFFIX)
 MAX_GITIGNORE_RULES = 512
 
 
@@ -189,7 +189,6 @@ def walk(
     # Bound all visited directory entries, including ignored and unsupported files.
     max_entries: int = 100_000,
     cancellation_callback: CancellationCallback | None = None,
-    adapter_registry: LanguageAdapterRegistry = DEFAULT_ADAPTER_REGISTRY,
     check_binary: bool = True,
 ) -> list[Path]:
     """Return deterministic source-file paths relative to a repository root."""
@@ -253,9 +252,8 @@ def walk(
                     continue
                 if _is_link_or_reparse_point(entry_status):
                     continue
-                if (
-                    relative_path.parts[0] in ROOT_IGNORED_NAMES
-                    or any(part in ignored_names for part in relative_path.parts)
+                if relative_path.parts[0] in ROOT_IGNORED_NAMES or any(
+                    part in ignored_names for part in relative_path.parts
                 ):
                     continue
 
@@ -272,7 +270,7 @@ def walk(
 
                 if not entry.is_file(follow_symlinks=False):
                     continue
-                if not adapter_registry.supports(relative_path):
+                if not language_for(relative_path.as_posix()):
                     continue
                 if is_gitignored(
                     relative_path,
@@ -296,9 +294,7 @@ def walk(
 
                 paths.append(relative_path)
                 if len(paths) > max_files:
-                    raise ValueError(
-                        f"Repository exceeds the {max_files} file limit"
-                    )
+                    raise ValueError(f"Repository exceeds the {max_files} file limit")
 
         # Reverse the local sort because the stack is last-in, first-out.
         # Retained directory names are bounded by the remaining entry budget.

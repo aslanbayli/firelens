@@ -1,16 +1,12 @@
 import os
-import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-import uuid
 from pathlib import Path
 
-from app.core.models import Repository
 from app.storage import locking
-from app.storage.database import SQLiteIndexStore
 from app.storage.locking import (
     DatabaseLockBusyError,
     database_lock_path,
@@ -177,117 +173,6 @@ class DatabaseLockTests(unittest.TestCase):
                     self.fail("directory lock path unexpectedly acquired")
 
 
-class ReadOnlySQLiteTests(unittest.TestCase):
-    def test_missing_database_read_does_not_create_database_or_parents(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            database_path = Path(temp_dir) / "missing" / "firelens.db"
-            store = SQLiteIndexStore(database_path)
-
-            with self.assertRaises(sqlite3.OperationalError):
-                store.load_repository(uuid.uuid4())
-
-            self.assertFalse(database_path.parent.exists())
-            self.assertFalse(database_path.exists())
-
-    def test_read_connection_rejects_writes(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            database_path = Path(temp_dir) / "firelens.db"
-            store = SQLiteIndexStore(database_path)
-            store.initialize()
-
-            with store.read_connection() as connection:
-                with self.assertRaisesRegex(
-                    sqlite3.OperationalError,
-                    "readonly|read-only",
-                ):
-                    connection.execute("DELETE FROM repositories")
-
-    def test_legacy_repository_provider_is_readable_and_migrated(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            database_path = Path(temp_dir) / "firelens.db"
-            repository_id = uuid.uuid4()
-            _create_legacy_repository_database(database_path, repository_id)
-            store = SQLiteIndexStore(database_path)
-
-            legacy_repository = store.load_repository(repository_id)
-            self.assertIsNotNone(legacy_repository)
-            self.assertEqual(legacy_repository.embedding_provider, "unknown")
-            self.assertIsNotNone(
-                store.load_repository_by_identity(
-                    absolute_path="/tmp/legacy",
-                    index_format_version="1",
-                    embedding_provider="unknown",
-                    embedding_model="legacy-model",
-                    embedding_dim=8,
-                )
-            )
-            self.assertIsNone(
-                store.load_repository_by_identity(
-                    absolute_path="/tmp/legacy",
-                    index_format_version="1",
-                    embedding_provider="sentence-transformers",
-                    embedding_model="legacy-model",
-                    embedding_dim=8,
-                )
-            )
-            self.assertEqual(
-                store.list_compatible_repositories(
-                    index_format_version="1",
-                    embedding_provider="unknown",
-                    embedding_model="legacy-model",
-                    embedding_dim=8,
-                ),
-                [legacy_repository],
-            )
-
-            store.initialize()
-
-            with store.read_connection() as connection:
-                columns = {
-                    row["name"]: row
-                    for row in connection.execute("PRAGMA table_info(repositories)")
-                }
-            self.assertIn("embedding_provider", columns)
-            self.assertEqual(columns["embedding_provider"]["notnull"], 1)
-            self.assertEqual(columns["embedding_provider"]["dflt_value"], "'unknown'")
-
-    def test_repository_provider_is_persisted_and_used_for_compatibility(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            database_path = Path(temp_dir) / "firelens.db"
-            store = SQLiteIndexStore(database_path)
-            repository = Repository(
-                id=uuid.uuid4(),
-                absolute_path="/tmp/current",
-                index_format_version="1",
-                timestamp_of_index=1,
-                embedding_provider="sentence-transformers",
-                embedding_model="model",
-                embedding_dim=8,
-            )
-            store.initialize()
-            store.replace_index(repository, [], [], [], [])
-
-            loaded = store.load_repository(repository.id)
-            compatible = store.load_repository_by_identity(
-                absolute_path=repository.absolute_path,
-                index_format_version=repository.index_format_version,
-                embedding_provider=repository.embedding_provider,
-                embedding_model=repository.embedding_model,
-                embedding_dim=repository.embedding_dim,
-            )
-            incompatible = store.load_repository_by_identity(
-                absolute_path=repository.absolute_path,
-                index_format_version=repository.index_format_version,
-                embedding_provider="different-provider",
-                embedding_model=repository.embedding_model,
-                embedding_dim=repository.embedding_dim,
-            )
-
-            self.assertEqual(loaded, repository)
-            self.assertEqual(compatible, repository)
-            self.assertIsNone(incompatible)
-
-
 def _start_exclusive_lock_holder(database_path: Path) -> subprocess.Popen[str]:
     script = """
 import sys
@@ -375,51 +260,3 @@ def _terminate_child(child: subprocess.Popen[str] | None) -> None:
     except subprocess.TimeoutExpired:
         child.kill()
         child.communicate(timeout=10)
-
-
-def _create_legacy_repository_database(
-    database_path: Path,
-    repository_id: uuid.UUID,
-) -> None:
-    connection = sqlite3.connect(database_path)
-    try:
-        connection.execute(
-            """
-            CREATE TABLE repositories (
-                id TEXT PRIMARY KEY,
-                absolute_path TEXT NOT NULL,
-                index_format_version TEXT NOT NULL,
-                timestamp_of_index INTEGER NOT NULL,
-                embedding_model TEXT NOT NULL,
-                embedding_dim INTEGER NOT NULL
-            )
-            """
-        )
-        connection.execute(
-            """
-            INSERT INTO repositories (
-                id,
-                absolute_path,
-                index_format_version,
-                timestamp_of_index,
-                embedding_model,
-                embedding_dim
-            )
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                str(repository_id),
-                "/tmp/legacy",
-                "1",
-                1,
-                "legacy-model",
-                8,
-            ),
-        )
-        connection.commit()
-    finally:
-        connection.close()
-
-
-if __name__ == "__main__":
-    unittest.main()

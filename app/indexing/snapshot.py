@@ -6,7 +6,6 @@ from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
 from app.indexing.file_io import read_regular_file
-from app.indexing.languages import language_for
 from app.indexing.walker import walk
 
 
@@ -47,12 +46,6 @@ class Snapshot:
         return sorted(added), sorted(changed), sorted(deleted)
 
 
-class SourceTypes:
-    @staticmethod
-    def supports(path: Path) -> bool:
-        return language_for(path.as_posix()) is not None
-
-
 def scan(
     root: Path, limits: Limits, cancel: CancellationCallback | None = None
 ) -> Snapshot:
@@ -62,7 +55,6 @@ def scan(
         max_files=limits.files,
         max_entries=limits.entries,
         cancellation_callback=cancel,
-        adapter_registry=SourceTypes(),
         check_binary=False,
     )
     sources = {}

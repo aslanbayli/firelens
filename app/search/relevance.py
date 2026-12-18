@@ -2,7 +2,6 @@
 
 import re
 
-
 _QUERY_TERM = re.compile(r"[^\W_]+", re.UNICODE)
 _IMPORT_TERMS = {
     "import",
@@ -40,7 +39,5 @@ def is_result_kind_requested(query: str, semantic_unit_kind: str | None) -> bool
     if required_terms is None:
         return True
 
-    query_terms = {
-        match.group(0).casefold() for match in _QUERY_TERM.finditer(query)
-    }
+    query_terms = {match.group(0).casefold() for match in _QUERY_TERM.finditer(query)}
     return not required_terms.isdisjoint(query_terms)

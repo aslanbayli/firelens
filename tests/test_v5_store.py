@@ -8,7 +8,7 @@ from app.core.cancellation import OperationCancelledError
 from app.indexing.graph_provider import GraphBatch
 from app.indexing.graphify_provider import GraphifyProvider
 from app.indexing.snapshot import Limits, Snapshot, scan
-from app.storage.index import SQLiteIndexStore, default_database_path
+from app.storage.database import SQLiteIndexStore, default_database_path
 from app.storage.locking import DatabaseLockBusyError
 from benchmarks.fixtures.repository import create
 
@@ -69,7 +69,7 @@ class GenerationTests(unittest.TestCase):
 
         with self.assertRaises(OperationCancelledError):
             self.build(verify=cancel_before_switch, cancel=lambda: cancelled)
-        with patch("app.storage.index.os.replace", side_effect=OSError("crash")):
+        with patch("app.storage.database.os.replace", side_effect=OSError("crash")):
             with self.assertRaisesRegex(OSError, "crash"):
                 self.build()
         self.assertEqual(self.db.read_bytes(), previous)
@@ -90,7 +90,8 @@ class GenerationTests(unittest.TestCase):
 
     def test_fts_missing_keeps_exact_and_incoming_edges(self):
         with patch(
-            "app.storage.index.FTS", "CREATE VIRTUAL TABLE blocks USING missing_fts5()"
+            "app.storage.database.FTS",
+            "CREATE VIRTUAL TABLE blocks USING missing_fts5()",
         ):
             self.assertFalse(self.build()["fts5"])
         with self.store.reader() as reader:

@@ -13,7 +13,6 @@ from app.core.repositories import (
     RepositoryResolver,
 )
 from app.core.runtime import FireLensRuntime
-from app.indexing.embedder import FakeEmbedder
 from app.indexing.indexer import IndexingProgress, ProgressCallback
 from app.interfaces.mcp_server import create_mcp_server
 from app.search.fuzzy import fuzzy_score, levenshtein_distance
@@ -22,7 +21,6 @@ from app.search.limits import (
     MAX_FUZZY_QUERY_CHARS,
     MAX_RESULT_SYMBOL_NAME_CHARS,
 )
-from app.search.router import classify_non_exact_query
 
 
 class FuzzySecurityTests(unittest.TestCase):
@@ -57,16 +55,6 @@ class FuzzySecurityTests(unittest.TestCase):
                 0.0,
             )
 
-    def test_auto_routing_sends_long_identifiers_to_semantic_search(self) -> None:
-        self.assertEqual(
-            classify_non_exact_query("a" * MAX_FUZZY_QUERY_CHARS),
-            "fuzzy",
-        )
-        self.assertEqual(
-            classify_non_exact_query("a" * (MAX_FUZZY_QUERY_CHARS + 1)),
-            "semantic",
-        )
-
 
 class RepositoryResolverSecurityTests(unittest.TestCase):
     def test_repository_failures_use_one_public_error(self) -> None:
@@ -97,9 +85,10 @@ class RepositoryResolverSecurityTests(unittest.TestCase):
             ]
             errors = []
             for invalid_path in invalid_paths:
-                with self.subTest(path=invalid_path), self.assertRaises(
-                    ValueError
-                ) as raised:
+                with (
+                    self.subTest(path=invalid_path),
+                    self.assertRaises(ValueError) as raised,
+                ):
                     resolver.resolve(invalid_path)
                 errors.append(str(raised.exception))
 
@@ -151,14 +140,10 @@ class SearchResultSecurityTests(unittest.TestCase):
                 _env_file=None,
                 data_dir=root / "indexes",
                 allowed_roots=[repository],
-                embedding_provider=FakeEmbedder.provider,
-                embedding_model=FakeEmbedder.model,
-                embedding_revision=None,
-                embedding_dimension=8,
+                graph_provider="python",
             )
             runtime = FireLensRuntime(
                 settings,
-                embedder_factory=lambda: FakeEmbedder(dimension=8),
             )
             runtime.index_repository(repository)
 
@@ -166,20 +151,17 @@ class SearchResultSecurityTests(unittest.TestCase):
                 repository,
                 "target",
                 mode="exact",
-                backend="python",
             )
             fuzzy = runtime.search_code(
                 repository,
                 "targat",
                 mode="fuzzy",
-                backend="python",
             )
-            semantic = runtime.search_code(
+            lexical = runtime.search_code(
                 repository,
                 "find the nested target",
-                mode="semantic",
+                mode="lexical",
                 top_k=20,
-                backend="python",
             )
 
         self.assertEqual(
@@ -190,16 +172,16 @@ class SearchResultSecurityTests(unittest.TestCase):
             len(fuzzy.ranked_results[0].symbol_name or ""),
             MAX_RESULT_SYMBOL_NAME_CHARS,
         )
-        semantic_name_lengths = [
+        lexical_name_lengths = [
             len(result.symbol_name)
-            for result in semantic.ranked_results
+            for result in lexical.ranked_results
             if result.symbol_name is not None
         ]
-        self.assertIn(MAX_RESULT_SYMBOL_NAME_CHARS, semantic_name_lengths)
+        self.assertIn(MAX_RESULT_SYMBOL_NAME_CHARS, lexical_name_lengths)
         self.assertTrue(
             all(
                 length <= MAX_RESULT_SYMBOL_NAME_CHARS
-                for length in semantic_name_lengths
+                for length in lexical_name_lengths
             )
         )
 
@@ -216,14 +198,10 @@ class SearchResultSecurityTests(unittest.TestCase):
                 _env_file=None,
                 data_dir=root / "indexes",
                 allowed_roots=[repository],
-                embedding_provider=FakeEmbedder.provider,
-                embedding_model=FakeEmbedder.model,
-                embedding_revision=None,
-                embedding_dimension=8,
+                graph_provider="python",
             )
             runtime = FireLensRuntime(
                 settings,
-                embedder_factory=lambda: FakeEmbedder(dimension=8),
             )
             runtime.index_repository(repository)
 
@@ -232,17 +210,15 @@ class SearchResultSecurityTests(unittest.TestCase):
                     repository,
                     "q" * (MAX_FUZZY_QUERY_CHARS + 1),
                     mode="fuzzy",
-                    backend="python",
                 )
 
             automatic = runtime.search_code(
                 repository,
                 "q" * (MAX_FUZZY_QUERY_CHARS + 1),
                 mode="auto",
-                backend="python",
             )
 
-        self.assertEqual(automatic.mode, "semantic")
+        self.assertEqual(automatic.mode, "lexical")
 
 
 class _HighVolumeProgressRuntime:
@@ -256,7 +232,7 @@ class _HighVolumeProgressRuntime:
         total = 10_000
         if progress_callback is not None:
             for current in range(total + 1):
-                for stage in ("index", "parse", "embed"):
+                for stage in ("index", "parse", "graph"):
                     progress_callback(
                         IndexingProgress(
                             stage=stage,
@@ -272,10 +248,9 @@ class _HighVolumeProgressRuntime:
             status="ready",
             index_format_version="1",
             timestamp_of_index=1,
-            embedding_provider="test",
-            embedding_model="sha256-fake",
-            embedding_dim=8,
             file_count=total,
+            elapsed_time=0,
+            refreshed=True,
         )
 
 
@@ -305,10 +280,9 @@ class McpProgressSecurityTests(unittest.IsolatedAsyncioTestCase):
             list(range(1, 34)),
         )
         stages = Counter(
-            (event[2] or "").split(":", maxsplit=1)[0]
-            for event in progress_events
+            (event[2] or "").split(":", maxsplit=1)[0] for event in progress_events
         )
-        self.assertEqual(stages, {"index": 11, "parse": 11, "embed": 11})
+        self.assertEqual(stages, {"index": 11, "parse": 11, "graph": 11})
         for stage in stages:
             self.assertTrue(
                 any(

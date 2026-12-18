@@ -1,89 +1,78 @@
-"""Small JSON CLI over the shared FireLens application runtime."""
+"""FireLens command line. Machine output goes to stdout, progress to stderr."""
 
 import argparse
+import sqlite3
 import sys
 from collections.abc import Sequence
 
-from app.core.models import RETRIEVAL_MODE_OPTIONS
+from app.core.models import MIGRATION, RETIRED_MODES, RETRIEVAL_MODE_OPTIONS
 from app.core.runtime import FireLensRuntime, build_runtime
 from app.indexing.indexer import IndexingProgress
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="firelens",
-        description="Index and search local code repositories.",
+        prog="firelens", description="Index and inspect local code."
     )
     commands = parser.add_subparsers(dest="command", required=True)
-
-    index_parser = commands.add_parser("index", help="Index a repository")
-    index_parser.add_argument("repository")
-
-    status_parser = commands.add_parser("status", help="Check index freshness")
-    status_parser.add_argument("repository")
-
-    search_parser = commands.add_parser("search", help="Search an existing index")
-    search_parser.add_argument("repository")
-    search_parser.add_argument("query")
-    search_parser.add_argument(
-        "--mode",
-        choices=RETRIEVAL_MODE_OPTIONS,
-        default="auto",
+    for name, description in (
+        ("index", "Refresh an index"),
+        ("status", "Inspect index freshness"),
+    ):
+        command = commands.add_parser(name, help=description)
+        command.add_argument("repository", nargs="?", default=".")
+    commands.add_parser("list", help="List authorized indexes")
+    search = commands.add_parser("search", help="Search a current index")
+    search.add_argument("repository")
+    search.add_argument("query")
+    search.add_argument(
+        "--mode", default="auto", help=", ".join(RETRIEVAL_MODE_OPTIONS)
     )
-    search_parser.add_argument("--top-k", type=int, default=5)
-    search_parser.add_argument("--path")
-    search_parser.add_argument(
-        "--backend",
-        choices=("auto", "python", "mojo"),
-        default="auto",
-    )
-    search_parser.add_argument(
-        "--max-snippet-chars",
-        type=int,
-        default=12_000,
-        help="Maximum size of one complete source result (default: 12000)",
-    )
-
+    search.add_argument("--top-k", type=int, default=5)
+    search.add_argument("--path")
+    search.add_argument("--backend", help=argparse.SUPPRESS)
+    search.add_argument("--max-snippet-chars", type=int, default=12_000)
     return parser
 
 
 def run(
-    arguments: Sequence[str] | None = None,
-    runtime: FireLensRuntime | None = None,
+    arguments: Sequence[str] | None = None, runtime: FireLensRuntime | None = None
 ) -> int:
-    """Execute one CLI command and return its process exit code."""
-
-    parsed = build_parser().parse_args(arguments)
-    services = runtime or build_runtime()
-
+    args = build_parser().parse_args(arguments)
     try:
-        if parsed.command == "index":
+        services = runtime or build_runtime()
+        if args.command == "index":
             response = services.index_repository(
-                parsed.repository,
-                progress_callback=_print_progress,
+                args.repository, progress_callback=_print_progress
             )
-        elif parsed.command == "status":
-            response = services.get_index_status(parsed.repository)
+        elif args.command == "status":
+            response = services.get_index_status(args.repository)
+        elif args.command == "list":
+            import json
+
+            print(
+                json.dumps(
+                    [entry.model_dump() for entry in services.list_available_indexes()],
+                    indent=2,
+                )
+            )
+            return 0
         else:
+            if args.backend is not None or args.mode in RETIRED_MODES:
+                raise ValueError(MIGRATION)
             response = services.search_code(
-                repository_path=parsed.repository,
-                query=parsed.query,
-                mode=parsed.mode,
-                top_k=parsed.top_k,
-                path=parsed.path,
-                backend=parsed.backend,
-                max_snippet_chars=parsed.max_snippet_chars,
+                repository_path=args.repository,
+                query=args.query,
+                mode=args.mode,
+                top_k=args.top_k,
+                path=args.path,
+                max_snippet_chars=args.max_snippet_chars,
             )
-    except (OSError, RuntimeError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError, sqlite3.Error) as error:
         print(f"firelens: {error}", file=sys.stderr)
         return 2
-
     print(response.model_dump_json(indent=2))
     return 0
-
-
-def main() -> None:
-    raise SystemExit(run())
 
 
 def _print_progress(event: IndexingProgress) -> None:
@@ -91,6 +80,10 @@ def _print_progress(event: IndexingProgress) -> None:
         f"[{event.stage}] {event.current}/{event.total} {event.message}",
         file=sys.stderr,
     )
+
+
+def main() -> None:
+    raise SystemExit(run())
 
 
 if __name__ == "__main__":

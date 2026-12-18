@@ -45,27 +45,6 @@ class ParsedSymbol:
 
 
 @dataclass(frozen=True)
-class SemanticUnit:
-    """One parser-neutral unit that can be chunked and embedded."""
-
-    stable_id_input: str
-    kind: str
-    start_line: int
-    end_line: int
-    text: str
-    embedding_text: str
-    symbol: ParsedSymbol | None = None
-
-    def __post_init__(self) -> None:
-        if not self.stable_id_input:
-            raise ValueError("stable_id_input must not be empty")
-        _validate_label(self.kind, "semantic unit kind")
-        _validate_source_range(self.start_line, self.end_line)
-        if not self.text.strip():
-            raise ValueError("semantic unit text must not be blank")
-
-
-@dataclass(frozen=True)
 class GraphNodeDefinition:
     """A language-neutral graph node emitted by a source adapter."""
 
@@ -135,59 +114,9 @@ class ParsedDocument:
 
     source_file: SourceFile
     symbols: tuple[ParsedSymbol, ...] = ()
-    semantic_units: tuple[SemanticUnit, ...] = ()
     graph_nodes: tuple[GraphNodeDefinition, ...] = ()
     graph_facts: tuple[UnresolvedGraphFact, ...] = ()
     diagnostics: tuple[AnalysisDiagnostic, ...] = ()
-
-
-def build_semantic_embedding_text(
-    source_file: SourceFile,
-    kind: str,
-    text: str,
-    symbol: ParsedSymbol | None = None,
-) -> str:
-    """Build the exact, metadata-rich text supplied to an embedder."""
-
-    metadata = [
-        f"Language: {source_file.language}",
-        f"Path: {source_file.relative_path}",
-        f"Kind: {kind}",
-    ]
-    if symbol is not None:
-        metadata.append(f"Symbol: {symbol.qualified_name}")
-    return "\n".join([*metadata, text])
-
-
-def semantic_unit(
-    source_file: SourceFile,
-    kind: str,
-    start_line: int,
-    end_line: int,
-    text: str,
-    symbol: ParsedSymbol | None = None,
-) -> SemanticUnit:
-    """Create a validated unit with deterministic identity and embedding text."""
-
-    symbol_name = symbol.qualified_name if symbol is not None else ""
-    stable_id_input = (
-        f"{source_file.language}:{source_file.relative_path}:{kind}:"
-        f"{start_line}:{end_line}:{symbol_name}"
-    )
-    return SemanticUnit(
-        stable_id_input=stable_id_input,
-        kind=kind,
-        start_line=start_line,
-        end_line=end_line,
-        text=text,
-        embedding_text=build_semantic_embedding_text(
-            source_file,
-            kind,
-            text,
-            symbol,
-        ),
-        symbol=symbol,
-    )
 
 
 def _validate_source_range(start_line: int, end_line: int) -> None:

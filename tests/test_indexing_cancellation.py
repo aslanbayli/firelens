@@ -8,18 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from app.core.cancellation import OperationCancelledError
+from app.core.cancellation import OperationCancelledError, raise_if_cancelled
 from app.core.config import Settings
 from app.core.coordinator import RepositoryCoordinator
 from app.core.runtime import FireLensRuntime
-from app.indexing.embedder import FakeEmbedder
 from app.indexing.indexer import (
     CancellationCallback,
-    IndexingCancelledError,
-    IndexingProgress,
     ProgressCallback,
-    index_to_sqlite,
-    raise_if_indexing_cancelled,
 )
 from app.interfaces.mcp_server import (
     _get_index_status_with_cancellation,
@@ -27,70 +22,17 @@ from app.interfaces.mcp_server import (
     _search_code_with_cancellation,
     _wait_for_progress_delivery,
 )
-from app.storage.database import SQLiteIndexStore
 from app.storage.locking import exclusive_database_lock, shared_database_lock
 
 
 class IndexingCancellationTests(unittest.TestCase):
-    def test_cancellation_before_promotion_preserves_previous_database(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_dir:
-            temp_path = Path(temp_dir)
-            repository = temp_path / "repository"
-            repository.mkdir()
-            source_file = repository / "service.py"
-            source_file.write_text(
-                "def original():\n    return 1\n",
-                encoding="utf-8",
-            )
-            database_path = temp_path / "indexes" / "firelens.db"
-            first_report = index_to_sqlite(
-                repository,
-                FakeEmbedder(dimension=8),
-                database_path,
-            )
-            original_database = database_path.read_bytes()
-            source_file.write_text(
-                "def replacement():\n    return 2\n",
-                encoding="utf-8",
-            )
-
-            cancellation_requested = threading.Event()
-
-            def cancel_at_promotion(event: IndexingProgress) -> None:
-                if event.stage == "promote" and event.current == 0:
-                    cancellation_requested.set()
-
-            with self.assertRaisesRegex(
-                IndexingCancelledError,
-                "indexing was cancelled",
-            ):
-                index_to_sqlite(
-                    repository,
-                    FakeEmbedder(dimension=8),
-                    database_path,
-                    progress_callback=cancel_at_promotion,
-                    cancellation_callback=cancellation_requested.is_set,
-                )
-
-            store = SQLiteIndexStore(database_path)
-            symbols = store.load_all_symbols(first_report.repository.id)
-            staged_files = list(database_path.parent.glob(".firelens-*.tmp"))
-            preserved_database = database_path.read_bytes()
-
-        self.assertEqual(preserved_database, original_database)
-        self.assertEqual(
-            [symbol.qualified_name for symbol in symbols],
-            ["original"],
-        )
-        self.assertEqual(staged_files, [])
-
     def test_cancellation_interrupts_an_in_process_coordinator_wait(self) -> None:
         coordinator = RepositoryCoordinator()
         cancellation_requested = threading.Event()
 
         def wait_for_indexing_lease() -> None:
             def check_cancellation() -> None:
-                raise_if_indexing_cancelled(cancellation_requested.is_set)
+                raise_if_cancelled(cancellation_requested.is_set)
 
             with coordinator.indexing(
                 "/repository",
@@ -108,7 +50,7 @@ class IndexingCancellationTests(unittest.TestCase):
                     time.sleep(0.001)
 
                 cancellation_requested.set()
-                with self.assertRaises(IndexingCancelledError):
+                with self.assertRaises(OperationCancelledError):
                     future.result(timeout=1.0)
 
         self.assertFalse(coordinator.is_indexing("/repository"))
@@ -124,7 +66,10 @@ class IndexingCancellationTests(unittest.TestCase):
                 "def service():\n    return 1\n",
                 encoding="utf-8",
             )
-            database_path = temp_path / "indexes" / "firelens.db"
+            runtime = FireLensRuntime(
+                Settings(data_dir=temp_path / "indexes", allowed_roots=[repository])
+            )
+            database_path = runtime.resolver.resolve(repository).database_path
             cancellation_requested = threading.Event()
             lock_wait_started = threading.Event()
             check_count = 0
@@ -141,15 +86,13 @@ class IndexingCancellationTests(unittest.TestCase):
             with shared_database_lock(database_path):
                 with ThreadPoolExecutor(max_workers=1) as executor:
                     future = executor.submit(
-                        index_to_sqlite,
+                        runtime.index_repository,
                         repository,
-                        FakeEmbedder(dimension=8),
-                        database_path,
                         cancellation_callback=cancellation_callback,
                     )
                     self.assertTrue(lock_wait_started.wait(timeout=1.0))
                     cancellation_requested.set()
-                    with self.assertRaises(IndexingCancelledError):
+                    with self.assertRaises(OperationCancelledError):
                         future.result(timeout=1.0)
 
             self.assertFalse(database_path.exists())
@@ -178,7 +121,7 @@ class _BlockingRuntime:
             time.sleep(0.001)
 
         self.cleaned_up.set()
-        raise IndexingCancelledError("Repository indexing was cancelled")
+        raise OperationCancelledError("Repository indexing was cancelled")
 
 
 class _UnusedProgressContext:
@@ -292,7 +235,6 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                 mode="exact",
                 top_k=5,
                 path=None,
-                backend="python",
                 max_snippet_chars=2_000,
             )
         )
@@ -323,6 +265,7 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                 cancellation_callback: CancellationCallback | None = None,
                 **kwargs,
             ):
+                cancellation_callback = args[2]
                 del args, kwargs
                 if cancellation_callback is None:
                     raise AssertionError("search did not receive cancellation")
@@ -332,7 +275,7 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                 raise OperationCancelledError("FireLens operation was cancelled")
 
             with patch(
-                "app.search.service.exact_search",
+                "app.indexing.service.scan",
                 side_effect=blocked_exact_search,
             ):
                 task = asyncio.create_task(
@@ -343,19 +286,16 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                         mode="exact",
                         top_k=5,
                         path=None,
-                        backend="python",
                         max_snippet_chars=2_000,
                     )
                 )
-                self.assertTrue(
-                    await asyncio.to_thread(search_started.wait, 1.0)
-                )
+                self.assertTrue(await asyncio.to_thread(search_started.wait, 1.0))
                 task.cancel()
                 with self.assertRaises(asyncio.CancelledError):
                     async with asyncio.timeout(2.0):
                         await task
 
-            with runtime.search_service.coordinator.indexing(repository):
+            with runtime.index_service.coordinator.indexing(repository):
                 pass
 
     async def test_cancelled_real_status_releases_database_lock(self) -> None:
@@ -376,6 +316,7 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                 cancellation_callback: CancellationCallback | None = None,
                 **kwargs,
             ):
+                cancellation_callback = args[2]
                 del args, kwargs
                 if cancellation_callback is None:
                     raise AssertionError("status did not receive cancellation")
@@ -385,7 +326,7 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                 raise OperationCancelledError("FireLens operation was cancelled")
 
             with patch(
-                "app.indexing.service.build_file_manifest",
+                "app.indexing.service.scan",
                 side_effect=blocked_manifest,
             ):
                 task = asyncio.create_task(
@@ -394,9 +335,7 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                         str(repository),
                     )
                 )
-                self.assertTrue(
-                    await asyncio.to_thread(status_started.wait, 1.0)
-                )
+                self.assertTrue(await asyncio.to_thread(status_started.wait, 1.0))
                 task.cancel()
                 with self.assertRaises(asyncio.CancelledError):
                     async with asyncio.timeout(2.0):
@@ -409,13 +348,11 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
                 pass
 
     async def test_cancelled_progress_delivery_does_not_stall_cleanup(self) -> None:
-        progress_future: concurrent.futures.Future[object] = (
-            concurrent.futures.Future()
-        )
+        progress_future: concurrent.futures.Future[object] = concurrent.futures.Future()
         cancellation_requested = threading.Event()
         cancellation_requested.set()
 
-        with self.assertRaises(IndexingCancelledError):
+        with self.assertRaises(OperationCancelledError):
             _wait_for_progress_delivery(
                 progress_future,
                 cancellation_requested.is_set,
@@ -429,20 +366,13 @@ class McpIndexingCancellationTests(unittest.IsolatedAsyncioTestCase):
             _env_file=None,
             data_dir=root / "indexes",
             allowed_roots=[root],
-            embedding_provider=FakeEmbedder.provider,
-            embedding_model=FakeEmbedder.model,
-            embedding_revision=None,
-            embedding_dimension=8,
         )
         return FireLensRuntime(
             settings,
-            embedder_factory=lambda: FakeEmbedder(dimension=8),
         )
 
     async def test_stalled_progress_delivery_has_a_bounded_timeout(self) -> None:
-        progress_future: concurrent.futures.Future[object] = (
-            concurrent.futures.Future()
-        )
+        progress_future: concurrent.futures.Future[object] = concurrent.futures.Future()
 
         with (
             patch(

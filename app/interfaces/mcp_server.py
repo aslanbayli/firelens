@@ -4,7 +4,7 @@ import asyncio
 import concurrent.futures
 import threading
 import time
-from typing import Annotated, Callable, Literal, TypeVar
+from typing import Annotated, Callable, TypeVar
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -12,18 +12,17 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from app import __version__
-from app.core.cancellation import CancellationCallback
+from app.core.cancellation import CancellationCallback, raise_if_cancelled
 from app.core.models import (
     IndexRepositoryResponse,
     IndexStatusResponse,
+    RetrievalMode,
     SearchResponse,
 )
 from app.core.runtime import FireLensRuntime, build_runtime
 from app.indexing.indexer import (
     IndexingProgress,
-    raise_if_indexing_cancelled,
 )
-
 
 PROGRESS_PERCENT_STEP = 10
 PROGRESS_REPORT_TIMEOUT_SECONDS = 30.0
@@ -32,8 +31,7 @@ WorkerResult = TypeVar("WorkerResult")
 
 SERVER_INSTRUCTIONS = """Use get_index_status first. If the index is missing or
 stale, call index_repository and wait for completion. Then call search_code for
-complete indexed symbols or files. Results that cannot fit completely are
-omitted with a warning. Repository paths must be inside the configured
+indexed symbols and source locations. Repository paths must be inside the configured
 FIRELENS_ALLOWED_ROOTS. Search never refreshes an index implicitly."""
 
 
@@ -71,7 +69,7 @@ def _wait_for_progress_delivery(
     while True:
         if cancellation_callback():
             future.cancel()
-            raise_if_indexing_cancelled(cancellation_callback)
+            raise_if_cancelled(cancellation_callback)
 
         remaining_seconds = deadline - time.monotonic()
         if remaining_seconds <= 0:
@@ -90,7 +88,7 @@ def _wait_for_progress_delivery(
                 future.result()
             continue
 
-    raise_if_indexing_cancelled(cancellation_callback)
+    raise_if_cancelled(cancellation_callback)
 
 
 async def _await_worker_cleanup(
@@ -156,7 +154,7 @@ async def _index_repository_with_cancellation(
     ) -> IndexRepositoryResponse:
         def report_progress(event: IndexingProgress) -> None:
             nonlocal progress_sequence
-            raise_if_indexing_cancelled(cancellation_callback)
+            raise_if_cancelled(cancellation_callback)
             if progress_delivery_failed.is_set():
                 raise RuntimeError("Indexing progress delivery previously failed")
             if not progress_throttle.should_report(event):
@@ -201,22 +199,12 @@ async def _search_code_with_cancellation(
     *,
     repository_path: str,
     query: str,
-    mode: Literal[
-        "auto",
-        "exact",
-        "fuzzy",
-        "lexical",
-        "semantic",
-        "hybrid_rrf",
-        "hybrid_weighted",
-        "graph",
-    ],
+    mode: RetrievalMode,
     top_k: int,
     path: str | None,
-    backend: Literal["auto", "python", "mojo"],
     max_snippet_chars: int,
 ) -> SearchResponse:
-    """Run code search without abandoning its database/model worker."""
+    """Run code search without abandoning its database worker."""
 
     def run_search(
         cancellation_callback: CancellationCallback,
@@ -227,7 +215,6 @@ async def _search_code_with_cancellation(
             mode=mode,
             top_k=top_k,
             path=path,
-            backend=backend,
             max_snippet_chars=max_snippet_chars,
             cancellation_callback=cancellation_callback,
         )
@@ -266,7 +253,7 @@ def create_mcp_server(runtime: FireLensRuntime | None = None) -> MCPServer:
         ],
         ctx: Context,
     ) -> IndexRepositoryResponse:
-        """Create or incrementally update a repository's hybrid search index."""
+        """Create or incrementally update a repository's local search index."""
 
         return await _index_repository_with_cancellation(
             services,
@@ -327,19 +314,9 @@ def create_mcp_server(runtime: FireLensRuntime | None = None) -> MCPServer:
                 ),
             ),
         ],
-        mode: Literal[
-            "auto",
-            "exact",
-            "fuzzy",
-            "lexical",
-            "semantic",
-            "hybrid_rrf",
-            "hybrid_weighted",
-            "graph",
-        ] = "auto",
+        mode: RetrievalMode = "auto",
         top_k: Annotated[int, Field(ge=1, le=20)] = 5,
         path: Annotated[str, Field(max_length=4_096)] | None = None,
-        backend: Literal["auto", "python", "mojo"] = "auto",
         max_snippet_chars: Annotated[
             int,
             Field(
@@ -347,7 +324,7 @@ def create_mcp_server(runtime: FireLensRuntime | None = None) -> MCPServer:
                 le=32_000,
                 description=(
                     "Maximum characters in one complete source result. "
-                    "Larger source units are omitted instead of truncated."
+                    "Large results retain their location."
                 ),
             ),
         ] = 12_000,
@@ -361,20 +338,16 @@ def create_mcp_server(runtime: FireLensRuntime | None = None) -> MCPServer:
             mode=mode,
             top_k=top_k,
             path=path,
-            backend=backend,
             max_snippet_chars=max_snippet_chars,
         )
 
     return server
 
 
-mcp = create_mcp_server()
-
-
 def main() -> None:
     """Run the FireLens MCP server over standard input/output."""
 
-    mcp.run(transport="stdio")
+    create_mcp_server().run(transport="stdio")
 
 
 if __name__ == "__main__":
