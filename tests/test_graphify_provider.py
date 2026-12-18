@@ -6,8 +6,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.core.cancellation import OperationCancelledError
+from app.indexing.graph import PythonProvider
 from app.indexing.graph_provider import ProviderError
 from app.indexing.graphify_provider import GraphifyProvider, normalize
+from app.search.packing import Source
 from benchmarks.fixtures.repository import CASES, render
 
 
@@ -35,6 +37,87 @@ class FixtureProviderTests(unittest.TestCase):
         batch = normalize(self.raw, self.files)
         node = next(n for n in batch.nodes if n.qualified_name == "pricing.discount")
         self.assertEqual((node.start, node.end), (1, None))
+
+    def test_locations_and_offsets_must_agree_with_the_original_bytes(self):
+        source = "def discount(π):\r\n    return π\r\n".encode()
+        self.files["pricing.py"] = source
+        span = {
+            "name": "discount",
+            "scope": [],
+            "kind": "function",
+            "start": 1,
+            "at": 1,
+            "end": 2,
+            "start_byte": 0,
+            "end_byte": len(source) - 2,
+            "signature_end": source.index(b"return"),
+        }
+        half_pi = source.index("π".encode()) + 1
+        for invalid in (
+            dict(span, end=1),
+            dict(span, start_byte=span["signature_end"]),
+            dict(span, start_byte=half_pi),
+            dict(span, end_byte=len(source) - 3),
+        ):
+            with self.subTest(invalid=invalid):
+                self.raw["facts"] = {"pricing.py": {"spans": [invalid]}}
+                batch = normalize(self.raw, self.files)
+                node = next(
+                    n for n in batch.nodes if n.qualified_name == "pricing.discount"
+                )
+                self.assertIsNone(node.end)
+        self.raw["facts"] = {
+            "pricing.py": {"spans": [dict(span, signature_end=half_pi)]}
+        }
+        batch = normalize(self.raw, self.files)
+        node = next(n for n in batch.nodes if n.qualified_name == "pricing.discount")
+        self.assertIsNone(Source(source).signature(node))
+        self.assertEqual(node.end, 2)
+
+    def test_bad_range_suffix_and_duplicate_id_cannot_relabel_other_nodes(self):
+        original = next(n for n in self.raw["nodes"] if n["id"] == "pricing_discount")
+        self.raw["nodes"].append(
+            dict(original, source_file="display.py", label="other()")
+        )
+        self.raw["nodes"].extend(
+            dict(original, id="invalid", source_location=location)
+            for location in ("L2-L1", "L1-L300", "L1-0")
+        )
+        batch = normalize(self.raw, self.files)
+        self.assertEqual(
+            [
+                node.qualified_name
+                for node in batch.nodes
+                if node.provider_id == "pricing_discount"
+            ],
+            ["pricing.discount", "display.other"],
+        )
+        self.assertFalse(any(n.provider_id == "invalid" for n in batch.nodes))
+
+    def test_legacy_direction_applies_to_method_ownership(self):
+        self.raw["nodes"].append(
+            {
+                "source_file": "pricing.py",
+                "id": "class",
+                "label": "Price",
+                "source_location": "L1",
+                "file_type": "code",
+            }
+        )
+        self.raw["edges"].append(
+            {
+                "source_file": "pricing.py",
+                "source": "pricing_discount",
+                "target": "class",
+                "_src": "class",
+                "_tgt": "pricing_discount",
+                "relation": "method",
+                "confidence": "EXTRACTED",
+                "source_location": "L1",
+            }
+        )
+        batch = normalize(self.raw, self.files)
+        self.assertIn("pricing.Price.discount", [n.qualified_name for n in batch.nodes])
 
     def test_parallel_sites_and_legacy_direction(self):
         edge = next(e for e in self.raw["edges"] if e["relation"] == "calls")
@@ -94,6 +177,30 @@ class FixtureProviderTests(unittest.TestCase):
 
 
 class LiveGraphifyTests(unittest.TestCase):
+    def test_signature_preserves_indentation_and_stops_before_inline_body(self):
+        source = (
+            "# café\r\nclass Service:\r\n"
+            "    @staticmethod\r\n"
+            "    def hint(π: str = '):') -> str: return π\r\n"
+        ).encode()
+        for provider in (GraphifyProvider(), PythonProvider()):
+            with self.subTest(provider=provider.name):
+                batch = provider.extract({"demo.py": source})
+                nodes = {node.qualified_name: node for node in batch.nodes}
+                signature = Source(source).signature(nodes["demo.Service.hint"])
+                self.assertEqual((signature.first, signature.last), (3, 4))
+                self.assertEqual(
+                    signature.text,
+                    "    @staticmethod\n    def hint(π: str = '):') -> str:",
+                )
+                self.assertEqual(
+                    Source(source).signature(nodes["demo.Service"]).text,
+                    "class Service:",
+                )
+        invalid = PythonProvider().extract({"demo.py": b"def hint(): return '\xff'"})
+        self.assertFalse(invalid.nodes)
+        self.assertIn("demo.py", invalid.file_issues)
+
     def test_python_and_typescript_calls(self):
         python = GraphifyProvider().extract(inputs("python"))
         self.assertEqual(

@@ -1,6 +1,7 @@
 """Python analysis implemented behind the language-adapter boundary."""
 
 import ast
+import io
 import re
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -27,7 +28,12 @@ class _VisitedSymbol:
 
 class _SymbolVisitor(ast.NodeVisitor):
     def __init__(self, source: str) -> None:
-        self.lines = source.splitlines(keepends=True)
+        # AST columns are UTF-8 byte offsets. Preserve CRLF and don't count
+        # Unicode line separators inside a string as source line breaks.
+        self.lines = list(io.StringIO(source, newline=""))
+        self.offsets = [0]
+        for line in self.lines:
+            self.offsets.append(self.offsets[-1] + len(line.encode("utf-8")))
         self.scope: list[tuple[str, Literal["class", "function"]]] = []
         self.visited_symbols: list[_VisitedSymbol] = []
 
@@ -65,6 +71,11 @@ class _SymbolVisitor(ast.NodeVisitor):
     ) -> None:
         start_line = _node_start_line(node)
         end_line = node.end_lineno or node.lineno
+        body = node.body[0]
+        body_line = _node_start_line(body)
+        signature_end = self.offsets[body_line - 1]
+        if body_line == body.lineno:
+            signature_end += body.col_offset
         qualified_name = ".".join([*(name for name, _ in self.scope), node.name])
         parsed = ParsedSymbol(
             name=node.name,
@@ -73,6 +84,9 @@ class _SymbolVisitor(ast.NodeVisitor):
             start_line=start_line,
             end_line=end_line,
             source_snippet="".join(self.lines[start_line - 1 : end_line]),
+            start_byte=self.offsets[start_line - 1] + node.col_offset,
+            end_byte=self.offsets[end_line - 1] + (node.end_col_offset or 0),
+            signature_end=signature_end,
         )
         self.visited_symbols.append(_VisitedSymbol(parsed, node))
 
@@ -86,14 +100,14 @@ class PythonAdapter:
     def analyze(self, source_file: SourceFile) -> ParsedDocument:
         try:
             tree = ast.parse(source_file.text)
-        except SyntaxError as error:
+        except (SyntaxError, RecursionError) as error:
             return ParsedDocument(
                 source_file=source_file,
                 diagnostics=(
                     AnalysisDiagnostic(
                         stage="parse",
                         message=str(error),
-                        line=error.lineno,
+                        line=getattr(error, "lineno", None),
                     ),
                 ),
             )
@@ -130,7 +144,7 @@ class PythonAdapter:
         symbol_visitor: _SymbolVisitor,
     ) -> tuple[list[GraphNodeDefinition], list[UnresolvedGraphFact]]:
         module_name = _python_module_name(source_file.relative_path)
-        line_count = max(1, len(source_file.text.splitlines()))
+        line_count = max(1, len(symbol_visitor.lines))
         is_test_file = _is_test_file(source_file.relative_path)
         file_kind = "test_file" if is_test_file else "file"
         path_name = PurePosixPath(source_file.relative_path).name

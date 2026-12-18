@@ -47,15 +47,17 @@ class Source:
         if node.end is None or node.kind in {"file", "block"}:
             return None
         if node.signature_end and node.start_byte is not None:
-            text = self.content[node.start_byte : node.signature_end].decode(
-                "utf-8", "replace"
-            )
+            start = node.start_byte
+            line = self.content.rfind(b"\n", 0, start) + 1
+            if not self.content[line:start].strip():
+                start = line
+            text = self.content[start : node.signature_end].decode("utf-8", "replace")
             text = text.replace("\r\n", "\n").rstrip()
             return Slice(node.start, node.start + text.count("\n"), safe_text(text))
-        first = self.lines[node.start - 1].strip()
-        if node.language == "python" and "):" in first:
-            first = first.split("):", 1)[0] + "):"
-        elif "{" in first:
+        if node.language == "python":
+            return None
+        first = self.lines[node.start - 1].rstrip()
+        if "{" in first:
             first = first.partition("{")[0].rstrip()
         return Slice(node.start, node.start, safe_text(first))
 

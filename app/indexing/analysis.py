@@ -36,6 +36,9 @@ class ParsedSymbol:
     start_line: int
     end_line: int
     source_snippet: str
+    start_byte: int
+    end_byte: int
+    signature_end: int
 
     def __post_init__(self) -> None:
         if not self.name or not self.qualified_name:

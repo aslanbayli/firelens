@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -71,14 +72,24 @@ def _label(value: object, limit: int = 8192) -> bool:
 def _line(value: object, maximum: int) -> int | None:
     if not isinstance(value, str):
         return None
-    match = re.fullmatch(r"L([1-9]\d{0,7})(?:-L?\d{1,8})?", value)
-    if match and int(match[1]) <= maximum:
-        return int(match[1])
+    match = re.fullmatch(r"L([1-9][0-9]{0,7})(?:-L?([1-9][0-9]{0,7}))?", value)
+    if match:
+        start = int(match[1])
+        if start <= int(match[2] or match[1]) <= maximum:
+            return start
     return None
+
+
+def _boundary(content: bytes, offset: int) -> bool:
+    # Staged files are valid UTF-8. No source slice may split a code point.
+    return offset == len(content) or content[offset] & 0xC0 != 0x80
 
 
 def _span_index(facts: dict, content: bytes, lines: int) -> dict:
     index = defaultdict(list)
+    if not facts.get("spans"):
+        return index
+    starts = [0, *(match.end() for match in re.finditer(b"\n", content))]
     for span in facts.get("spans", []):
         if not isinstance(span, dict):
             continue
@@ -87,7 +98,14 @@ def _span_index(facts: dict, content: bytes, lines: int) -> dict:
             continue
         if not 1 <= span["start"] <= span["at"] <= span["end"] <= lines:
             continue
-        if not 0 <= span["start_byte"] < span["end_byte"] <= len(content):
+        first, last = span["start_byte"], span["end_byte"]
+        if (
+            not 0 <= first < last <= len(content)
+            or not _boundary(content, first)
+            or not _boundary(content, last)
+            or bisect_right(starts, first) != span["start"]
+            or bisect_right(starts, last - 1) != span["end"]
+        ):
             continue
         if not _label(span.get("name")) or span.get("kind") not in (
             "class",
@@ -107,9 +125,11 @@ def _span_index(facts: dict, content: bytes, lines: int) -> dict:
         signature = span.get("signature_end")
         if (
             type(signature) is not int
-            or not span["start_byte"] < signature <= span["end_byte"]
+            or not first < signature <= last
+            or not _boundary(content, signature)
+            or bisect_right(starts, signature) < span["at"]
         ):
-            span["signature_end"] = None
+            span = dict(span, signature_end=None)
         index[span["name"]].append(span)
     return index
 
@@ -119,23 +139,29 @@ def _declarations(raw, sources, batch, lines, facts):
         path: _span_index(facts.get(path, {}), body, lines[path])
         for path, body in sources.items()
     }
-    parents = {}
-    labels = {}
+    parents = defaultdict(set)
+    labels = defaultdict(set)
+    parent_ids = set()
     nodes = defaultdict(list)
     counts = Counter()
     rejected = 0
     for item in raw["edges"]:
         if not isinstance(item, dict) or item.get("relation") != "method":
             continue
-        if _label(item.get("target")) and _label(item.get("source")):
-            parents[item["target"]] = item["source"]
+        if keys := _edge_keys(item):
+            source, target = keys
+            parents[target].add(source)
+            parent_ids.add(source)
     for item in raw["nodes"]:
         if (
             isinstance(item, dict)
             and _label(item.get("id"))
             and _label(item.get("label"))
+            and _label(item.get("source_file"), 4096)
+            and item["source_file"] in sources
         ):
-            labels[item["id"]] = item["label"].removeprefix(".").removesuffix("()")
+            name = item["label"].removeprefix(".").removesuffix("()")
+            labels[item["source_file"], item["id"]].add(name)
     for item in raw["nodes"]:
         if not isinstance(item, dict):
             rejected += 1
@@ -145,22 +171,27 @@ def _declarations(raw, sources, batch, lines, facts):
             not _label(path, 4096)
             or path not in sources
             or not _label(key)
-            or key not in labels
+            or not _label(item.get("label"))
         ):
             rejected += 1
             continue
         if item.get("file_type") != "code":
             continue
         location = _line(item.get("source_location"), lines[path])
-        if location is None or not _label(item.get("label")):
+        if location is None:
             rejected += 1
             continue
-        name = labels[key]
+        name = item["label"].removeprefix(".").removesuffix("()")
         language = language_for(path)
         if not name or not language or language in TEXT_ONLY:
             continue
         file_node = item["label"] in {path, PurePosixPath(path).name}
-        owner = labels.get(parents.get(key))
+        owner = None
+        if len(parents.get(key, ())) == 1:
+            parent = next(iter(parents[key]))
+            owners = labels.get((path, parent), ())
+            if len(owners) == 1:
+                owner = next(iter(owners))
         matches = [
             span
             for span in spans[path].get(name, ())
@@ -175,7 +206,7 @@ def _declarations(raw, sources, batch, lines, facts):
             matches
             or key in parents
             or item.get("_callable")
-            or key in parents.values()
+            or key in parent_ids
             or item.get("metadata")
             or item["label"].endswith("()")
         ):

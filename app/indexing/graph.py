@@ -18,7 +18,7 @@ from app.indexing.python_adapter import PythonAdapter
 
 
 class PythonProvider:
-    name = "python_ast@2"
+    name = "python_ast@3"
 
     def extract(
         self, sources: Sources, cancel: CancellationCallback | None = None
@@ -35,18 +35,25 @@ class PythonProvider:
                 if language:
                     batch.capabilities[language] = "lexical"
                 continue
-            doc = adapter.analyze(
-                SourceFile(path, "python", data.decode("utf-8", "replace"))
-            )
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                batch.issue(path, "invalid UTF-8, lexical evidence only")
+                continue
+            doc = adapter.analyze(SourceFile(path, "python", text))
             if doc.diagnostics:
                 batch.issue(path, "parse failed, lexical evidence only")
                 continue
             batch.capabilities["python"] = "structural"
-            kinds = {symbol.qualified_name: symbol.kind for symbol in doc.symbols}
+            symbols = {
+                (symbol.qualified_name, symbol.start_line): symbol
+                for symbol in doc.symbols
+            }
             for item in doc.graph_nodes:
                 if item.node_kind in {"file", "test_file"}:
                     continue
-                kind = kinds.get(item.symbol_qualified_name, "file")
+                symbol = symbols.get((item.symbol_qualified_name, item.start_line))
+                kind = symbol.kind if symbol else "file"
                 name = item.qualified_name
                 key = declaration_id(path, "python", kind, name, counts[name])
                 counts[name] += 1
@@ -61,6 +68,9 @@ class PythonProvider:
                     item.start_line,
                     item.end_line,
                     test_declaration(path, item.name),
+                    symbol.start_byte if symbol else None,
+                    symbol.end_byte if symbol else None,
+                    symbol.signature_end if symbol else None,
                 )
                 batch.nodes.append(node)
                 by_name[name].append(node)
