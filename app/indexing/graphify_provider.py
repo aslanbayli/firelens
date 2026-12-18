@@ -197,6 +197,8 @@ def _declarations(raw, sources, batch, lines, facts):
                 scope = [*scope, prefix]
             if language == "erlang":
                 name = re.sub(r"/\d+$", "", name)
+            if language == "objc" and kind == "method":
+                name = name.lstrip("+-") or name
             qualified = ".".join((module_name(path), *scope, name))
             start, end = span.get("start", location), span.get("end")
         identity = (path, language, kind, qualified)
@@ -306,7 +308,9 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
             batch.unresolved.append(Unresolved(caller.id, kind, line, target, reason))
             continue
         callee = nodes[target][0]
-        if callee.id in bindings.ambiguous or not compatible(caller, callee, kind):
+        if (
+            caller.path != callee.path and callee.id in bindings.ambiguous
+        ) or not compatible(caller, callee, kind):
             batch.unresolved.append(
                 Unresolved(
                     caller.id, kind, line, target, "ambiguous or unbound language"

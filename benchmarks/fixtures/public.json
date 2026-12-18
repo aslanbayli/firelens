@@ -1,0 +1,323 @@
+{
+  "python": {
+    "repo": "exercism/python",
+    "commit": "6a37e9ad0a1b7ceeb2b54a5df28fe54c6fdc4be0",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.py": "425d236d252dd9350225ffa8a51064ba5958c496",
+      "two_fer.py": "680c26b277ab449dbbe59ac1efb50531a96e7ad4",
+      "two_fer_test.py": "fa032f08e3fca01bebcfac39a58423140890cd23"
+    }
+  },
+  "javascript": {
+    "repo": "exercism/javascript",
+    "commit": "ed04d5958be1d57da167bd978e271ed5895e89d5",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/proof.ci.js": "ac908cf32ee26a93f92659f7ce06a551c563cc98",
+      "two-fer.js": "3276c9b234bb0865017eed63dd8840bf648f19d0",
+      "two-fer.spec.js": "06c70cb29485c4d6fdc5e9ae7b266fcccbc36626"
+    }
+  },
+  "jsx": {
+    "repo": "vitejs/vite",
+    "commit": "e89f649086e1fe3b5a8fa73185bffafdae01ed41",
+    "prefix": "packages/create-vite/template-react/",
+    "blobs": {
+      "src/App.jsx": "174b3f1dc0bb2db2b7e2581ce35d5bf440f617cc",
+      "src/main.jsx": "b9a1a6deac8775b5598874b2bc3c7971d82cf211"
+    }
+  },
+  "typescript": {
+    "repo": "exercism/typescript",
+    "commit": "73ab2c1b210431092f5a45683a96e2d3fb3012d1",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/proof.ci.ts": "1f9632fd62cc3ce805c82a922e5c2aa4d3dc76ab",
+      "two-fer.test.ts": "bbf74a5ef77d0a774bc131b1891f8d85b422b15d",
+      "two-fer.ts": "60a2e7facc81d1f8fa84e6e8e2a3c54e01085bca"
+    }
+  },
+  "tsx": {
+    "repo": "vitejs/vite",
+    "commit": "e89f649086e1fe3b5a8fa73185bffafdae01ed41",
+    "prefix": "packages/create-vite/template-react-ts/",
+    "blobs": {
+      "src/App.tsx": "9ca8e8d41e0ccaf5a523f33491a5d2672f1051a0",
+      "src/main.tsx": "bef5202a32cbd0632c43de40f6e908532903fd42"
+    }
+  },
+  "go": {
+    "repo": "exercism/go",
+    "commit": "514d499c3d7ea7e9d03fc52fbe6774cbc6a5e0b3",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.go": "84b7e466367f33c62aa2bcc3b3ba7305996b1e55",
+      "cases_test.go": "828713dcf7ca1917d7b706fc9519741bb3b8a239",
+      "two_fer.go": "51a8fe48796890de56e6ff5ed5b5d1711b6a6452",
+      "two_fer_test.go": "28528cc989deda11268acd4d61aeb174659a43d3"
+    }
+  },
+  "rust": {
+    "repo": "exercism/rust",
+    "commit": "6cdd0231a1370dbad4aa90720c28cd9ea68aee48",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.rs": "145b4ad15f1b26c56d5fffef1992f806aff7dd48",
+      "src/lib.rs": "f7993705b063ad15fd8f9d2a226bf1a42815bf0c",
+      "tests/two_fer.rs": "29196cfb08626b1c9aff2a60cefe44f108fe388b"
+    }
+  },
+  "java": {
+    "repo": "exercism/java",
+    "commit": "15f60b96562b37647d9b174fc787acbefda450a2",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/src/reference/java/Twofer.java": "308d7828b2baae8646401fbf6f5b3f7bca921bb7",
+      "src/main/java/Twofer.java": "d04c295ea2cbbb0a0d00075fc7e40ace7b51c9d4",
+      "src/test/java/TwoferTest.java": "3993057d6b83909761b0c92699dde3b62565795d"
+    }
+  },
+  "kotlin": {
+    "repo": "exercism/kotlin",
+    "commit": "fde7f423fc9faf5c71b75a932075554358a9a6c9",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/src/reference/kotlin/TwoFer.kt": "ae13f4b17ede0e6eb2b6dca89cc56812f9af1724",
+      "src/main/kotlin/TwoFer.kt": "b0496de0a09d9986a08ef0a0053b149d5b4194c4",
+      "src/test/kotlin/TwoFerTest.kt": "bbc79ee50f45f89d956a1c6a6112ee78267bb81e"
+    }
+  },
+  "csharp": {
+    "repo": "exercism/csharp",
+    "commit": "81f5789fb8ac6f7e1534fad1a4f63b0d52d8b85b",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/Example.cs": "db7ea9496a0d745c2df859f9f173795b1605c25c",
+      "TwoFer.cs": "7b84bfc44d9a30c5748e3eff0471887e8c201b3e",
+      "TwoFerTests.cs": "45dfb25496227ec4243003c567a280cf52f7a358"
+    }
+  },
+  "c": {
+    "repo": "exercism/c",
+    "commit": "dcd21f6b4e807f077ff4fc206296d339551e48a8",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.c": "e1ab702cd3f6d9749796e05c88402084c752a031",
+      ".meta/example.h": "237811c6b7aacf2ef1d0faf7221fd25861418289",
+      "test_two_fer.c": "ad4a54e290d3c5be956bfb09509905e23736aab2",
+      "two_fer.c": "36445f6c45f7f963667c334741e00edaf8ee1b89",
+      "two_fer.h": "237811c6b7aacf2ef1d0faf7221fd25861418289"
+    }
+  },
+  "cpp": {
+    "repo": "exercism/cpp",
+    "commit": "daca1410382af2bf13c73bb9c9487ef59b78ae96",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.h": "43940b33eca5d82d81654c56c3683e62ea15a676",
+      "two_fer.cpp": "9cbad7c538b700734d75a694e8ea296fc3c13fae",
+      "two_fer.h": "931a101539270fae3e0a72b886fd14105e9ea926",
+      "two_fer_test.cpp": "90be550ceac30472bdef0f5ead3d25f2e78de7c9"
+    }
+  },
+  "objc": {
+    "repo": "exercism/objective-c",
+    "commit": "1d8cadc6a54534ea6747e94d8fcb3271c0c672dd",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/TwoFerExample.h": "81ecd6e0336037293f0737315fff91078057a4a6",
+      ".meta/TwoFerExample.m": "cf65715726c2e541bb113d9a5beff7da82879b55",
+      "TwoFer.h": "915420227d992423f72810ba59f31a1ec76d27ba",
+      "TwoFer.m": "738aa486492490558458336457ec5baf932439a1",
+      "TwoFerTest.m": "3bbd1e1e7c7d1bd32a91c4c9306604eaf4a26fd3"
+    }
+  },
+  "ruby": {
+    "repo": "exercism/ruby",
+    "commit": "3542b60ba9ac7c29f0d3da3c82b0c9037970010a",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.rb": "83a779b2dc1c6d91377d8e738fa7c0861998f132",
+      "two_fer.rb": "fd373a3ef982e3d3f6abc6dec95a63a3e8d6386a",
+      "two_fer_test.rb": "2900106a294f0e431927363e401e3cb853781cbb"
+    }
+  },
+  "php": {
+    "repo": "exercism/php",
+    "commit": "c733250e704e262092df151b73c26d26d418db94",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.php": "6a72f9c64449366718f99d268bfde5cd09aee792",
+      "TwoFer.php": "7205ef1ddd912eb9d9ba9739591e6f237186b828",
+      "TwoFerTest.php": "3aa440625a9e7cff90d454c70866f1685ad0e253"
+    }
+  },
+  "swift": {
+    "repo": "exercism/swift",
+    "commit": "0e5bba8da35d614cf0ee28c23d7edcf28a49262d",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/Sources/TwoFer/TwoFerExample.swift": "67171dd5f6084095ace3cb1bc8e77b721c1fb73f",
+      "Sources/TwoFer/TwoFer.swift": "4468994a50b6e3001c5cfdf44d2a03bb80c3bc58",
+      "Tests/TwoFerTests/TwoFerTests.swift": "d43c49a7c8cca313f7c48d77dd242e15aae9da60"
+    }
+  },
+  "scala": {
+    "repo": "exercism/scala",
+    "commit": "ed8e028c614d8e32f574d1e39ed7949cf6fd4eab",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/Example.scala": "91011f1425d626f170c0a89132162bd13ffd2e41",
+      "src/main/scala/Twofer.scala": "65219d580c3fe877be9ca279417690f8ec6fd052",
+      "src/test/scala/TwoferTest.scala": "5d1acc3bce777354a0b297ed2b0c002f94ecebe7"
+    }
+  },
+  "dart": {
+    "repo": "exercism/dart",
+    "commit": "dd0dae666fc0913c2b33c80c8c938b389e6ebad7",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/lib/example.dart": "f9d706a0cae419faa7d0c4e79df630ba72ddc0ec",
+      "lib/two_fer.dart": "ae6c1d1c9ad8d5670c84e60417caae348fb03c35",
+      "test/two_fer_test.dart": "f9dc4e4f2bd034687effba0c3b45ec4e728fdd6e"
+    }
+  },
+  "bash": {
+    "repo": "exercism/bash",
+    "commit": "ccf4ffe31af467d41f60cd5839b10100dfb655dd",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.sh": "2d6d8040329a2c7bc14829c7e3aedcda671d8d8f",
+      "two_fer.sh": "960869f31f63099d527ac8d1f50de456abf167c0"
+    }
+  },
+  "powershell": {
+    "repo": "exercism/powershell",
+    "commit": "2f53d6d04284a1f8d0ae40452d8a1afeef69b5c5",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/TwoFer.example.ps1": "a91d4f61a4f447c25344fb964224222c13f780d8",
+      "TwoFer.ps1": "f71ad0c779212da8a06892acf0a66c686dd90b5f",
+      "TwoFer.tests.ps1": "599578239239bb9c689bb524921d4df28ce3d638"
+    }
+  },
+  "sql": {
+    "repo": "exercism/sqlite",
+    "commit": "ecb1d1c5ce67c335d12e91773232630f2778b37f",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.sql": "f497d4cb5280912940b6d25c3edc0c639c77e8d3",
+      "create_fixture.sql": "4754c298520514397136703488f9b8145ffcbd6b",
+      "two-fer.sql": "ea999d9323e9d996c618e77e295d03bd23abe019",
+      "two-fer_test.sql": "260793fc103a89cdf010d25ec55eee0f021862fc"
+    }
+  },
+  "r": {
+    "repo": "exercism/r",
+    "commit": "6d52aff3d67ff6ff5fb3152d58712dfac9d8b986",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.R": "fab4af99adb65edf31bf444256d4607351e82713",
+      "test_two-fer.R": "5a38f4a7d627cb8e936ff2e42d0b0de126f37971",
+      "two-fer.R": "b99d253fcaa0bfc24e3a33ade2357a58f9500ac9"
+    }
+  },
+  "lua": {
+    "repo": "exercism/lua",
+    "commit": "9a5c63e452a33b3a3a20fbeeea0def0c25ff3ff1",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.lua": "abd06abfa7beab6561ac13f03989f6d4947ee57b",
+      "two-fer.lua": "246ebfde2aeabfacea297462514d6b38136d9fa7",
+      "two-fer_spec.lua": "cbd71987c9b989c5378fe06a95ed1ab03e304098"
+    }
+  },
+  "elixir": {
+    "repo": "exercism/elixir",
+    "commit": "6b35872e87378f6ce93eb81fbf299cf5f3b7597c",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".formatter.exs": "d2cda26eddc9110057ce9e8002585682217542cc",
+      ".meta/example.ex": "0485a7163a914df3419fe00bf1442f485c0de597",
+      "lib/two_fer.ex": "24ad791ff18d9f8445c928665c2fa34938ef0842",
+      "mix.exs": "d34fb49a654d42a5f2484b7104f067960abbbf60",
+      "test/two_fer_test.exs": "5bf38ccf8e19df92298d5a3098036baaecc95532"
+    }
+  },
+  "julia": {
+    "repo": "exercism/julia",
+    "commit": "e9d7e8258b794330167a31dc2e49084d8bf7bc69",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.jl": "2f8b4aeab06a9621af76148fdb6f657aae177305",
+      "runtests.jl": "ca14f9478d6279fe5628280fdb48167c69467fdc",
+      "two-fer.jl": "5711b52981b94c4fa108ce02ea3bd6e4f1ce1fad"
+    }
+  },
+  "groovy": {
+    "repo": "exercism/groovy",
+    "commit": "77d2a8e1aeee41f8e6737c10dc0e695c6ed0aa2d",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/src/reference/groovy/TwoFer.groovy": "6f2ba36067babbb22f9ecc1303843c1ebca9c8e3",
+      "src/main/groovy/TwoFer.groovy": "e2b71053eba7b8514319a41481abd304bc981ef9",
+      "src/test/groovy/TwoFerSpec.groovy": "454f2d5985a50b21ff516a3ae24ffd15acc1b121"
+    }
+  },
+  "zig": {
+    "repo": "exercism/zig",
+    "commit": "8064d67599d751d2e16ee8b6c7d62612ac73f1b1",
+    "prefix": "exercises/practice/two-fer/",
+    "blobs": {
+      ".meta/example.zig": "4ca5606fd4e089d67f8e89ee3ba6907d89f8654d",
+      "test_two_fer.zig": "cba8ad17bb16b93b4b662c0b31978136223d9dd6",
+      "two_fer.zig": "be52578ea954b34c7428d4107157faeb25f099e1"
+    }
+  },
+  "vue": {
+    "repo": "vitejs/vite",
+    "commit": "e89f649086e1fe3b5a8fa73185bffafdae01ed41",
+    "prefix": "packages/create-vite/template-vue/",
+    "blobs": {
+      "src/App.vue": "62ebe1b47351655b0dae1db8e6e018a8d02b9be6",
+      "src/components/HelloWorld.vue": "ce9c48d9c1876034a21000926a121d232c1a7b75"
+    }
+  },
+  "svelte": {
+    "repo": "vitejs/vite",
+    "commit": "e89f649086e1fe3b5a8fa73185bffafdae01ed41",
+    "prefix": "packages/create-vite/template-svelte/",
+    "blobs": {
+      "src/App.svelte": "dafc575f3f517fd86522af51ed791ad92dd04e83",
+      "src/lib/Counter.svelte": "20bf4c97a6b08d09e9c20d1783f51cab4845d9aa"
+    }
+  },
+  "astro": {
+    "repo": "withastro/astro",
+    "commit": "ab4ce0857a2926c9f703b86831f73c04d70fb752",
+    "prefix": "examples/basics/src/",
+    "blobs": {
+      "components/Welcome.astro": "596cc9e67272fd42dd27c3fefc52020654b1aa0f",
+      "layouts/Layout.astro": "21bfe5945591ccb1d3212a4e9eff15ef2316b334",
+      "pages/index.astro": "c04f3602b5521c56580c70dd0846b2c559be7193"
+    }
+  },
+  "html": {
+    "repo": "vitejs/vite",
+    "commit": "e89f649086e1fe3b5a8fa73185bffafdae01ed41",
+    "prefix": "packages/create-vite/template-react/",
+    "blobs": {
+      "index.html": "594488ac3aaab1a7e2b54736d063275b2bcfbe31"
+    }
+  },
+  "css": {
+    "repo": "vitejs/vite",
+    "commit": "e89f649086e1fe3b5a8fa73185bffafdae01ed41",
+    "prefix": "packages/create-vite/template-react/",
+    "blobs": {
+      "src/App.css": "f90339d8f765fa2c69d9a341959a8ddb9fff5720",
+      "src/index.css": "2c84af069a9d5a22b28df0a263fcc7b4f4b5a5b9"
+    }
+  }
+}
