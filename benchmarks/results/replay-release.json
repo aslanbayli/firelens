@@ -271,19 +271,19 @@
         "frame": 3,
         "indirect-test": 3
       },
-      "payload_tokens": 12466
+      "payload_tokens": 12463
     },
     "C": {
       "scenarios": 45,
       "with_all_expected_evidence": 45,
       "missing": {},
-      "payload_tokens": 15827
+      "payload_tokens": 15817
     },
     "D": {
       "scenarios": 45,
       "with_all_expected_evidence": 45,
       "missing": {},
-      "payload_tokens": 14774
+      "payload_tokens": 14769
     },
     "G": {
       "scenarios": 45,
@@ -314,7 +314,7 @@
           "payload_tokens": 47,
           "estimated_tokens": 42,
           "contains_expected_evidence": true,
-          "elapsed_ms": 483.39,
+          "elapsed_ms": 328.08,
           "status": "ok"
         }
       ]
@@ -329,7 +329,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 140.85,
+          "elapsed_ms": 99.99,
           "status": null
         }
       ]
@@ -344,7 +344,7 @@
           "payload_tokens": 89,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 371.57,
+          "elapsed_ms": 289.0,
           "status": "ok"
         }
       ]
@@ -359,7 +359,7 @@
           "payload_tokens": 64,
           "estimated_tokens": 53,
           "contains_expected_evidence": true,
-          "elapsed_ms": 463.49,
+          "elapsed_ms": 319.47,
           "status": "ok"
         }
       ]
@@ -374,7 +374,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.92,
+          "elapsed_ms": 0.6,
           "status": null
         }
       ]
@@ -389,7 +389,7 @@
           "payload_tokens": 74,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 398.64,
+          "elapsed_ms": 284.7,
           "status": "ambiguous"
         }
       ]
@@ -401,10 +401,10 @@
       "requests": [
         {
           "bytes": 190,
-          "payload_tokens": 72,
+          "payload_tokens": 74,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 353.59,
+          "elapsed_ms": 294.5,
           "status": "ambiguous"
         }
       ]
@@ -416,10 +416,10 @@
       "requests": [
         {
           "bytes": 190,
-          "payload_tokens": 74,
+          "payload_tokens": 73,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 422.81,
+          "elapsed_ms": 355.57,
           "status": "ambiguous"
         }
       ]
@@ -434,7 +434,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 11.32,
+          "elapsed_ms": 10.17,
           "status": null
         }
       ]
@@ -449,7 +449,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.72,
+          "elapsed_ms": 0.61,
           "status": null
         }
       ]
@@ -461,10 +461,10 @@
       "requests": [
         {
           "bytes": 488,
-          "payload_tokens": 162,
+          "payload_tokens": 161,
           "estimated_tokens": 163,
           "contains_expected_evidence": true,
-          "elapsed_ms": 407.66,
+          "elapsed_ms": 374.48,
           "status": "ok"
         }
       ]
@@ -479,7 +479,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.75,
+          "elapsed_ms": 0.64,
           "status": null
         }
       ]
@@ -491,10 +491,10 @@
       "requests": [
         {
           "bytes": 455,
-          "payload_tokens": 143,
+          "payload_tokens": 142,
           "estimated_tokens": 152,
           "contains_expected_evidence": true,
-          "elapsed_ms": 339.56,
+          "elapsed_ms": 327.74,
           "status": "ok"
         }
       ]
@@ -506,10 +506,10 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 90,
+          "payload_tokens": 92,
           "estimated_tokens": 87,
           "contains_expected_evidence": false,
-          "elapsed_ms": 366.83,
+          "elapsed_ms": 334.53,
           "status": "ok"
         }
       ]
@@ -524,7 +524,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 9.23,
+          "elapsed_ms": 7.68,
           "status": null
         }
       ]
@@ -536,10 +536,10 @@
       "requests": [
         {
           "bytes": 533,
-          "payload_tokens": 177,
+          "payload_tokens": 175,
           "estimated_tokens": 178,
           "contains_expected_evidence": true,
-          "elapsed_ms": 404.28,
+          "elapsed_ms": 380.59,
           "status": "ok"
         }
       ]
@@ -554,7 +554,7 @@
           "payload_tokens": 9,
           "estimated_tokens": 14,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.8,
+          "elapsed_ms": 0.63,
           "status": null
         }
       ]
@@ -569,7 +569,7 @@
           "payload_tokens": 9,
           "estimated_tokens": 14,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.78,
+          "elapsed_ms": 0.63,
           "status": null
         }
       ]
@@ -581,10 +581,10 @@
       "requests": [
         {
           "bytes": 500,
-          "payload_tokens": 158,
+          "payload_tokens": 156,
           "estimated_tokens": 167,
           "contains_expected_evidence": true,
-          "elapsed_ms": 318.09,
+          "elapsed_ms": 312.25,
           "status": "ok"
         }
       ]
@@ -596,10 +596,10 @@
       "requests": [
         {
           "bytes": 302,
-          "payload_tokens": 94,
+          "payload_tokens": 96,
           "estimated_tokens": 101,
           "contains_expected_evidence": false,
-          "elapsed_ms": 312.03,
+          "elapsed_ms": 334.62,
           "status": "ok"
         }
       ]
@@ -614,7 +614,7 @@
           "payload_tokens": 48,
           "estimated_tokens": 77,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.43,
+          "elapsed_ms": 0.5,
           "status": null
         }
       ]
@@ -629,7 +629,7 @@
           "payload_tokens": 47,
           "estimated_tokens": 63,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.42,
+          "elapsed_ms": 7.69,
           "status": null
         }
       ]
@@ -641,10 +641,10 @@
       "requests": [
         {
           "bytes": 268,
-          "payload_tokens": 87,
+          "payload_tokens": 85,
           "estimated_tokens": 90,
           "contains_expected_evidence": true,
-          "elapsed_ms": 346.56,
+          "elapsed_ms": 320.28,
           "status": "ok"
         }
       ]
@@ -656,10 +656,10 @@
       "requests": [
         {
           "bytes": 301,
-          "payload_tokens": 101,
+          "payload_tokens": 102,
           "estimated_tokens": 101,
           "contains_expected_evidence": true,
-          "elapsed_ms": 386.07,
+          "elapsed_ms": 348.51,
           "status": "ok"
         }
       ]
@@ -671,10 +671,10 @@
       "requests": [
         {
           "bytes": 327,
-          "payload_tokens": 101,
+          "payload_tokens": 100,
           "estimated_tokens": 109,
           "contains_expected_evidence": true,
-          "elapsed_ms": 330.05,
+          "elapsed_ms": 310.42,
           "status": "ok"
         }
       ]
@@ -689,7 +689,7 @@
           "payload_tokens": 101,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 347.83,
+          "elapsed_ms": 332.05,
           "status": "ok"
         }
       ]
@@ -704,7 +704,7 @@
           "payload_tokens": 49,
           "estimated_tokens": 63,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.56,
+          "elapsed_ms": 0.58,
           "status": null
         }
       ]
@@ -716,10 +716,10 @@
       "requests": [
         {
           "bytes": 226,
-          "payload_tokens": 83,
+          "payload_tokens": 84,
           "estimated_tokens": 76,
           "contains_expected_evidence": true,
-          "elapsed_ms": 284.46,
+          "elapsed_ms": 280.32,
           "status": "ok"
         }
       ]
@@ -734,7 +734,7 @@
           "payload_tokens": 66,
           "estimated_tokens": 81,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.03,
+          "elapsed_ms": 6.24,
           "status": null
         }
       ]
@@ -746,10 +746,10 @@
       "requests": [
         {
           "bytes": 296,
-          "payload_tokens": 101,
+          "payload_tokens": 102,
           "estimated_tokens": 99,
           "contains_expected_evidence": true,
-          "elapsed_ms": 303.3,
+          "elapsed_ms": 287.26,
           "status": "ok"
         }
       ]
@@ -764,7 +764,7 @@
           "payload_tokens": 40,
           "estimated_tokens": 37,
           "contains_expected_evidence": true,
-          "elapsed_ms": 119.81,
+          "elapsed_ms": 107.27,
           "status": null
         }
       ]
@@ -779,7 +779,7 @@
           "payload_tokens": 7,
           "estimated_tokens": 7,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.44,
+          "elapsed_ms": 0.47,
           "status": null
         }
       ]
@@ -791,10 +791,10 @@
       "requests": [
         {
           "bytes": 275,
-          "payload_tokens": 107,
+          "payload_tokens": 105,
           "estimated_tokens": 92,
           "contains_expected_evidence": true,
-          "elapsed_ms": 538.24,
+          "elapsed_ms": 551.72,
           "status": "partial"
         }
       ]
@@ -809,7 +809,7 @@
           "payload_tokens": 86,
           "estimated_tokens": 81,
           "contains_expected_evidence": true,
-          "elapsed_ms": 472.99,
+          "elapsed_ms": 484.55,
           "status": "partial"
         }
       ]
@@ -824,7 +824,7 @@
           "payload_tokens": 87,
           "estimated_tokens": 81,
           "contains_expected_evidence": true,
-          "elapsed_ms": 519.63,
+          "elapsed_ms": 489.91,
           "status": "partial"
         }
       ]
@@ -839,7 +839,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 16.86,
+          "elapsed_ms": 14.38,
           "status": null
         },
         {
@@ -847,7 +847,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.88,
+          "elapsed_ms": 14.76,
           "status": null
         }
       ]
@@ -862,7 +862,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 16.62,
+          "elapsed_ms": 17.26,
           "status": null
         },
         {
@@ -870,7 +870,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.97,
+          "elapsed_ms": 19.49,
           "status": null
         }
       ]
@@ -882,18 +882,18 @@
       "requests": [
         {
           "bytes": 673,
-          "payload_tokens": 218,
+          "payload_tokens": 220,
           "estimated_tokens": 225,
           "contains_expected_evidence": true,
-          "elapsed_ms": 906.12,
+          "elapsed_ms": 1005.51,
           "status": "ok"
         },
         {
           "bytes": 679,
-          "payload_tokens": 216,
+          "payload_tokens": 217,
           "estimated_tokens": 227,
           "contains_expected_evidence": true,
-          "elapsed_ms": 530.03,
+          "elapsed_ms": 647.35,
           "status": "ok"
         }
       ]
@@ -908,7 +908,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.19,
+          "elapsed_ms": 15.79,
           "status": null
         },
         {
@@ -916,7 +916,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.25,
+          "elapsed_ms": 17.93,
           "status": null
         }
       ]
@@ -931,15 +931,15 @@
           "payload_tokens": 199,
           "estimated_tokens": 214,
           "contains_expected_evidence": true,
-          "elapsed_ms": 852.05,
+          "elapsed_ms": 866.86,
           "status": "ok"
         },
         {
           "bytes": 646,
-          "payload_tokens": 202,
+          "payload_tokens": 198,
           "estimated_tokens": 216,
           "contains_expected_evidence": true,
-          "elapsed_ms": 492.14,
+          "elapsed_ms": 474.26,
           "status": "ok"
         }
       ]
@@ -954,7 +954,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 16.08,
+          "elapsed_ms": 16.81,
           "status": null
         }
       ]
@@ -969,7 +969,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 16.57,
+          "elapsed_ms": 15.28,
           "status": null
         }
       ]
@@ -981,10 +981,10 @@
       "requests": [
         {
           "bytes": 516,
-          "payload_tokens": 165,
+          "payload_tokens": 169,
           "estimated_tokens": 172,
           "contains_expected_evidence": true,
-          "elapsed_ms": 839.32,
+          "elapsed_ms": 846.6,
           "status": "ok"
         }
       ]
@@ -996,10 +996,10 @@
       "requests": [
         {
           "bytes": 483,
-          "payload_tokens": 149,
+          "payload_tokens": 150,
           "estimated_tokens": 161,
           "contains_expected_evidence": true,
-          "elapsed_ms": 851.92,
+          "elapsed_ms": 797.96,
           "status": "ok"
         }
       ]
@@ -1014,7 +1014,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 16.41,
+          "elapsed_ms": 18.01,
           "status": null
         }
       ]
@@ -1029,7 +1029,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 311.15,
+          "elapsed_ms": 300.5,
           "status": "no_match"
         }
       ]
@@ -1044,7 +1044,7 @@
           "payload_tokens": 1,
           "estimated_tokens": 1,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.6,
+          "elapsed_ms": 0.63,
           "status": null
         }
       ]
@@ -1059,7 +1059,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 302.04,
+          "elapsed_ms": 307.65,
           "status": "no_match"
         }
       ]
@@ -1074,7 +1074,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 349.67,
+          "elapsed_ms": 344.51,
           "status": "no_match"
         }
       ]
@@ -1089,7 +1089,7 @@
           "payload_tokens": 5,
           "estimated_tokens": 9,
           "contains_expected_evidence": true,
-          "elapsed_ms": 9.58,
+          "elapsed_ms": 7.71,
           "status": null
         }
       ]
@@ -1104,7 +1104,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.65,
+          "elapsed_ms": 8.58,
           "status": null
         },
         {
@@ -1112,7 +1112,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 7.43,
+          "elapsed_ms": 7.82,
           "status": null
         },
         {
@@ -1120,7 +1120,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.68,
+          "elapsed_ms": 0.72,
           "status": null
         },
         {
@@ -1128,7 +1128,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.18,
+          "elapsed_ms": 8.1,
           "status": null
         }
       ]
@@ -1140,34 +1140,34 @@
       "requests": [
         {
           "bytes": 592,
-          "payload_tokens": 173,
+          "payload_tokens": 176,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 312.0,
+          "elapsed_ms": 298.99,
           "status": "ok"
         },
         {
           "bytes": 592,
-          "payload_tokens": 173,
+          "payload_tokens": 176,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.8,
+          "elapsed_ms": 2.3,
           "status": "ok"
         },
         {
           "bytes": 137,
-          "payload_tokens": 46,
+          "payload_tokens": 48,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.78,
+          "elapsed_ms": 1.68,
           "status": "ok"
         },
         {
           "bytes": 592,
-          "payload_tokens": 173,
+          "payload_tokens": 176,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 309.34,
+          "elapsed_ms": 293.33,
           "status": "ok"
         }
       ]
@@ -1182,7 +1182,7 @@
           "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 301.89,
+          "elapsed_ms": 301.63,
           "status": "ok"
         },
         {
@@ -1190,15 +1190,15 @@
           "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.38,
+          "elapsed_ms": 1.36,
           "status": "ok"
         },
         {
           "bytes": 137,
-          "payload_tokens": 48,
+          "payload_tokens": 47,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.09,
+          "elapsed_ms": 2.3,
           "status": "ok"
         },
         {
@@ -1206,7 +1206,7 @@
           "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 297.17,
+          "elapsed_ms": 308.33,
           "status": "ok"
         }
       ]
@@ -1218,18 +1218,18 @@
       "requests": [
         {
           "bytes": 625,
-          "payload_tokens": 195,
+          "payload_tokens": 190,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 355.52,
+          "elapsed_ms": 373.49,
           "status": "ok"
         },
         {
           "bytes": 484,
-          "payload_tokens": 159,
+          "payload_tokens": 156,
           "estimated_tokens": 162,
           "contains_expected_evidence": true,
-          "elapsed_ms": 51.48,
+          "elapsed_ms": 49.22,
           "status": "ok"
         },
         {
@@ -1237,15 +1237,15 @@
           "payload_tokens": 66,
           "estimated_tokens": 57,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.97,
+          "elapsed_ms": 45.56,
           "status": "ok"
         },
         {
           "bytes": 521,
-          "payload_tokens": 166,
+          "payload_tokens": 163,
           "estimated_tokens": 174,
           "contains_expected_evidence": true,
-          "elapsed_ms": 356.53,
+          "elapsed_ms": 351.39,
           "status": "ok"
         }
       ]
@@ -1260,7 +1260,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.69,
+          "elapsed_ms": 0.62,
           "status": null
         },
         {
@@ -1268,7 +1268,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.61,
+          "elapsed_ms": 0.43,
           "status": null
         },
         {
@@ -1276,7 +1276,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.5,
+          "elapsed_ms": 0.41,
           "status": null
         },
         {
@@ -1284,7 +1284,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.58,
+          "elapsed_ms": 0.38,
           "status": null
         }
       ]
@@ -1296,18 +1296,18 @@
       "requests": [
         {
           "bytes": 488,
-          "payload_tokens": 159,
+          "payload_tokens": 158,
           "estimated_tokens": 163,
           "contains_expected_evidence": true,
-          "elapsed_ms": 356.66,
+          "elapsed_ms": 357.26,
           "status": "ok"
         },
         {
           "bytes": 583,
-          "payload_tokens": 194,
+          "payload_tokens": 196,
           "estimated_tokens": 195,
           "contains_expected_evidence": true,
-          "elapsed_ms": 356.97,
+          "elapsed_ms": 354.84,
           "status": "ok"
         }
       ]
@@ -1319,18 +1319,18 @@
       "requests": [
         {
           "bytes": 455,
-          "payload_tokens": 143,
+          "payload_tokens": 139,
           "estimated_tokens": 152,
           "contains_expected_evidence": true,
-          "elapsed_ms": 291.99,
+          "elapsed_ms": 315.29,
           "status": "ok"
         },
         {
           "bytes": 576,
-          "payload_tokens": 183,
+          "payload_tokens": 182,
           "estimated_tokens": 192,
           "contains_expected_evidence": true,
-          "elapsed_ms": 302.79,
+          "elapsed_ms": 303.32,
           "status": "ok"
         }
       ]
@@ -1345,7 +1345,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 9.26,
+          "elapsed_ms": 8.05,
           "status": null
         },
         {
@@ -1353,7 +1353,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 8.95,
+          "elapsed_ms": 8.01,
           "status": null
         }
       ]
@@ -1365,18 +1365,18 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 89,
+          "payload_tokens": 91,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 315.39,
+          "elapsed_ms": 287.47,
           "status": "ok"
         },
         {
           "bytes": 382,
-          "payload_tokens": 129,
+          "payload_tokens": 133,
           "estimated_tokens": 128,
           "contains_expected_evidence": true,
-          "elapsed_ms": 306.42,
+          "elapsed_ms": 296.56,
           "status": "ok"
         }
       ]
@@ -1391,7 +1391,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.65,
+          "elapsed_ms": 0.59,
           "status": null
         },
         {
@@ -1399,7 +1399,7 @@
           "payload_tokens": 52,
           "estimated_tokens": 76,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.54,
+          "elapsed_ms": 0.64,
           "status": null
         }
       ]
@@ -1414,7 +1414,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.65,
+          "elapsed_ms": 0.6,
           "status": null
         },
         {
@@ -1422,7 +1422,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.72,
+          "elapsed_ms": 0.42,
           "status": null
         }
       ]
@@ -1434,18 +1434,18 @@
       "requests": [
         {
           "bytes": 625,
-          "payload_tokens": 196,
+          "payload_tokens": 191,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 358.56,
+          "elapsed_ms": 327.04,
           "status": "ok"
         },
         {
           "bytes": 625,
-          "payload_tokens": 195,
+          "payload_tokens": 193,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 48.02,
+          "elapsed_ms": 46.34,
           "status": "ok"
         }
       ]
@@ -1460,7 +1460,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 8.91,
+          "elapsed_ms": 7.71,
           "status": null
         },
         {
@@ -1468,7 +1468,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 20.87,
+          "elapsed_ms": 7.45,
           "status": null
         }
       ]
@@ -1480,18 +1480,18 @@
       "requests": [
         {
           "bytes": 344,
-          "payload_tokens": 110,
+          "payload_tokens": 108,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 313.15,
+          "elapsed_ms": 293.36,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 110,
+          "payload_tokens": 108,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.97,
+          "elapsed_ms": 1.31,
           "status": "ok"
         }
       ]
@@ -1503,18 +1503,18 @@
       "requests": [
         {
           "bytes": 592,
-          "payload_tokens": 175,
+          "payload_tokens": 174,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 318.38,
+          "elapsed_ms": 283.22,
           "status": "ok"
         },
         {
           "bytes": 592,
-          "payload_tokens": 175,
+          "payload_tokens": 174,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.7,
+          "elapsed_ms": 1.51,
           "status": "ok"
         }
       ]
@@ -1529,7 +1529,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 8.52,
+          "elapsed_ms": 8.0,
           "status": null
         },
         {
@@ -1537,7 +1537,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 8.9,
+          "elapsed_ms": 6.9,
           "status": null
         }
       ]
@@ -1549,18 +1549,18 @@
       "requests": [
         {
           "bytes": 126,
-          "payload_tokens": 48,
+          "payload_tokens": 45,
           "estimated_tokens": 42,
           "contains_expected_evidence": true,
-          "elapsed_ms": 308.92,
+          "elapsed_ms": 293.14,
           "status": "ok"
         },
         {
           "bytes": 137,
-          "payload_tokens": 49,
+          "payload_tokens": 46,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.5,
+          "elapsed_ms": 1.16,
           "status": "ok"
         }
       ]
@@ -1575,7 +1575,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.66,
+          "elapsed_ms": 0.68,
           "status": null
         },
         {
@@ -1583,7 +1583,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.49,
+          "elapsed_ms": 0.53,
           "status": null
         }
       ]
@@ -1595,18 +1595,18 @@
       "requests": [
         {
           "bytes": 299,
-          "payload_tokens": 99,
+          "payload_tokens": 97,
           "estimated_tokens": 100,
           "contains_expected_evidence": true,
-          "elapsed_ms": 317.05,
+          "elapsed_ms": 285.76,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 107,
+          "payload_tokens": 105,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.42,
+          "elapsed_ms": 1.97,
           "status": "ok"
         }
       ]
@@ -1621,15 +1621,15 @@
           "payload_tokens": 65,
           "estimated_tokens": 53,
           "contains_expected_evidence": true,
-          "elapsed_ms": 353.01,
+          "elapsed_ms": 353.22,
           "status": "ok"
         },
         {
           "bytes": 170,
-          "payload_tokens": 67,
+          "payload_tokens": 66,
           "estimated_tokens": 57,
           "contains_expected_evidence": true,
-          "elapsed_ms": 48.84,
+          "elapsed_ms": 45.29,
           "status": "ok"
         }
       ]
@@ -1641,58 +1641,58 @@
       "requests": [
         {
           "bytes": 1413,
-          "payload_tokens": 371,
+          "payload_tokens": 370,
           "estimated_tokens": 471,
           "contains_expected_evidence": true,
-          "elapsed_ms": 297.29,
+          "elapsed_ms": 303.52,
           "status": "ok"
         },
         {
           "bytes": 1413,
-          "payload_tokens": 371,
+          "payload_tokens": 370,
           "estimated_tokens": 471,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.21,
+          "elapsed_ms": 1.75,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 430,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 312.51,
+          "elapsed_ms": 292.46,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 430,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 326.04,
+          "elapsed_ms": 293.4,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 430,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.21,
+          "elapsed_ms": 2.32,
           "status": "ok"
         },
         {
           "bytes": 958,
-          "payload_tokens": 243,
+          "payload_tokens": 242,
           "estimated_tokens": 320,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.63,
+          "elapsed_ms": 1.56,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 430,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.35,
+          "elapsed_ms": 2.17,
           "status": "ok"
         }
       ]
@@ -1704,58 +1704,58 @@
       "requests": [
         {
           "bytes": 1165,
-          "payload_tokens": 302,
+          "payload_tokens": 301,
           "estimated_tokens": 389,
           "contains_expected_evidence": true,
-          "elapsed_ms": 306.38,
+          "elapsed_ms": 328.87,
           "status": "ok"
         },
         {
           "bytes": 1165,
-          "payload_tokens": 302,
+          "payload_tokens": 301,
           "estimated_tokens": 389,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.45,
+          "elapsed_ms": 4.31,
           "status": "ok"
         },
         {
           "bytes": 1344,
-          "payload_tokens": 360,
+          "payload_tokens": 361,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 310.84,
+          "elapsed_ms": 329.53,
           "status": "ok"
         },
         {
           "bytes": 1344,
-          "payload_tokens": 360,
+          "payload_tokens": 361,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 317.56,
+          "elapsed_ms": 293.09,
           "status": "ok"
         },
         {
           "bytes": 1344,
-          "payload_tokens": 360,
+          "payload_tokens": 361,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.02,
+          "elapsed_ms": 1.78,
           "status": "ok"
         },
         {
           "bytes": 958,
-          "payload_tokens": 242,
+          "payload_tokens": 243,
           "estimated_tokens": 320,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.77,
+          "elapsed_ms": 1.52,
           "status": "ok"
         },
         {
           "bytes": 1344,
-          "payload_tokens": 360,
+          "payload_tokens": 361,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.74,
+          "elapsed_ms": 1.84,
           "status": "ok"
         }
       ]
@@ -1770,7 +1770,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 10.86,
+          "elapsed_ms": 9.67,
           "status": null
         },
         {
@@ -1778,7 +1778,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 9.53,
+          "elapsed_ms": 8.8,
           "status": null
         },
         {
@@ -1786,7 +1786,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 11.65,
+          "elapsed_ms": 9.55,
           "status": null
         },
         {
@@ -1794,7 +1794,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 10.41,
+          "elapsed_ms": 9.93,
           "status": null
         },
         {
@@ -1802,7 +1802,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 10.82,
+          "elapsed_ms": 9.64,
           "status": null
         },
         {
@@ -1810,7 +1810,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.8,
+          "elapsed_ms": 0.64,
           "status": null
         },
         {
@@ -1818,7 +1818,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 11.25,
+          "elapsed_ms": 8.93,
           "status": null
         }
       ]
@@ -1833,7 +1833,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.64,
+          "elapsed_ms": 0.53,
           "status": null
         },
         {
@@ -1841,7 +1841,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.48,
+          "elapsed_ms": 0.57,
           "status": null
         },
         {
@@ -1849,7 +1849,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.75,
+          "elapsed_ms": 0.44,
           "status": null
         },
         {
@@ -1857,7 +1857,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.69,
+          "elapsed_ms": 0.5,
           "status": null
         },
         {
@@ -1865,7 +1865,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.68,
+          "elapsed_ms": 0.49,
           "status": null
         },
         {
@@ -1873,7 +1873,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.65,
+          "elapsed_ms": 0.57,
           "status": null
         },
         {
@@ -1881,7 +1881,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.52,
+          "elapsed_ms": 0.56,
           "status": null
         }
       ]
@@ -1893,26 +1893,26 @@
       "requests": [
         {
           "bytes": 1446,
-          "payload_tokens": 390,
+          "payload_tokens": 389,
           "estimated_tokens": 482,
           "contains_expected_evidence": true,
-          "elapsed_ms": 358.51,
+          "elapsed_ms": 320.92,
           "status": "ok"
         },
         {
           "bytes": 485,
-          "payload_tokens": 160,
+          "payload_tokens": 156,
           "estimated_tokens": 162,
           "contains_expected_evidence": true,
-          "elapsed_ms": 50.34,
+          "elapsed_ms": 46.61,
           "status": "ok"
         },
         {
           "bytes": 664,
-          "payload_tokens": 214,
+          "payload_tokens": 215,
           "estimated_tokens": 222,
           "contains_expected_evidence": true,
-          "elapsed_ms": 385.58,
+          "elapsed_ms": 325.7,
           "status": "ok"
         },
         {
@@ -1920,31 +1920,31 @@
           "payload_tokens": 405,
           "estimated_tokens": 490,
           "contains_expected_evidence": true,
-          "elapsed_ms": 387.92,
+          "elapsed_ms": 325.28,
           "status": "ok"
         },
         {
           "bytes": 611,
-          "payload_tokens": 197,
+          "payload_tokens": 202,
           "estimated_tokens": 204,
           "contains_expected_evidence": true,
-          "elapsed_ms": 51.16,
+          "elapsed_ms": 43.73,
           "status": "ok"
         },
         {
           "bytes": 991,
-          "payload_tokens": 264,
+          "payload_tokens": 260,
           "estimated_tokens": 331,
           "contains_expected_evidence": true,
-          "elapsed_ms": 49.94,
+          "elapsed_ms": 41.84,
           "status": "ok"
         },
         {
           "bytes": 1625,
-          "payload_tokens": 447,
+          "payload_tokens": 445,
           "estimated_tokens": 542,
           "contains_expected_evidence": true,
-          "elapsed_ms": 50.94,
+          "elapsed_ms": 43.04,
           "status": "ok"
         }
       ]
@@ -1956,10 +1956,10 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 89,
+          "payload_tokens": 91,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 307.64,
+          "elapsed_ms": 283.87,
           "status": "ok"
         }
       ]
@@ -1974,7 +1974,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.77,
+          "elapsed_ms": 0.62,
           "status": null
         }
       ]
@@ -1986,10 +1986,10 @@
       "requests": [
         {
           "bytes": 126,
-          "payload_tokens": 46,
+          "payload_tokens": 48,
           "estimated_tokens": 42,
           "contains_expected_evidence": true,
-          "elapsed_ms": 307.25,
+          "elapsed_ms": 274.7,
           "status": "ok"
         }
       ]
@@ -2001,10 +2001,10 @@
       "requests": [
         {
           "bytes": 159,
-          "payload_tokens": 63,
+          "payload_tokens": 65,
           "estimated_tokens": 53,
           "contains_expected_evidence": true,
-          "elapsed_ms": 352.55,
+          "elapsed_ms": 328.42,
           "status": "ok"
         }
       ]
@@ -2019,7 +2019,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 8.08,
+          "elapsed_ms": 7.5,
           "status": null
         }
       ]
@@ -2031,10 +2031,10 @@
       "requests": [
         {
           "bytes": 190,
-          "payload_tokens": 73,
+          "payload_tokens": 71,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 353.85,
+          "elapsed_ms": 322.83,
           "status": "ambiguous"
         }
       ]
@@ -2049,7 +2049,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 8.68,
+          "elapsed_ms": 8.23,
           "status": null
         }
       ]
@@ -2064,7 +2064,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.59,
+          "elapsed_ms": 0.61,
           "status": null
         }
       ]
@@ -2079,7 +2079,7 @@
           "payload_tokens": 73,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 305.96,
+          "elapsed_ms": 282.24,
           "status": "ambiguous"
         }
       ]
@@ -2094,7 +2094,7 @@
           "payload_tokens": 75,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 315.52,
+          "elapsed_ms": 285.24,
           "status": "ambiguous"
         }
       ]
@@ -2109,7 +2109,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.64,
+          "elapsed_ms": 8.99,
           "status": null
         }
       ]
@@ -2124,7 +2124,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.84,
+          "elapsed_ms": 0.58,
           "status": null
         }
       ]
@@ -2136,10 +2136,10 @@
       "requests": [
         {
           "bytes": 488,
-          "payload_tokens": 156,
+          "payload_tokens": 161,
           "estimated_tokens": 163,
           "contains_expected_evidence": true,
-          "elapsed_ms": 349.13,
+          "elapsed_ms": 327.39,
           "status": "ok"
         }
       ]
@@ -2151,10 +2151,10 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 91,
+          "payload_tokens": 87,
           "estimated_tokens": 87,
           "contains_expected_evidence": false,
-          "elapsed_ms": 296.95,
+          "elapsed_ms": 283.66,
           "status": "ok"
         }
       ]
@@ -2166,10 +2166,10 @@
       "requests": [
         {
           "bytes": 455,
-          "payload_tokens": 146,
+          "payload_tokens": 138,
           "estimated_tokens": 152,
           "contains_expected_evidence": true,
-          "elapsed_ms": 302.95,
+          "elapsed_ms": 277.01,
           "status": "ok"
         }
       ]
@@ -2184,7 +2184,7 @@
           "payload_tokens": 94,
           "estimated_tokens": 101,
           "contains_expected_evidence": false,
-          "elapsed_ms": 309.49,
+          "elapsed_ms": 291.8,
           "status": "ok"
         }
       ]
@@ -2199,7 +2199,7 @@
           "payload_tokens": 155,
           "estimated_tokens": 167,
           "contains_expected_evidence": true,
-          "elapsed_ms": 321.95,
+          "elapsed_ms": 321.17,
           "status": "ok"
         }
       ]
@@ -2214,7 +2214,7 @@
           "payload_tokens": 9,
           "estimated_tokens": 14,
           "contains_expected_evidence": false,
-          "elapsed_ms": 1.05,
+          "elapsed_ms": 0.68,
           "status": null
         }
       ]
@@ -2229,7 +2229,7 @@
           "payload_tokens": 9,
           "estimated_tokens": 14,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.94,
+          "elapsed_ms": 0.68,
           "status": null
         }
       ]
@@ -2244,7 +2244,7 @@
           "payload_tokens": 172,
           "estimated_tokens": 178,
           "contains_expected_evidence": true,
-          "elapsed_ms": 352.22,
+          "elapsed_ms": 328.31,
           "status": "ok"
         }
       ]
@@ -2259,7 +2259,7 @@
           "payload_tokens": 47,
           "estimated_tokens": 63,
           "contains_expected_evidence": false,
-          "elapsed_ms": 6.37,
+          "elapsed_ms": 22.88,
           "status": null
         }
       ]
@@ -2274,7 +2274,7 @@
           "payload_tokens": 98,
           "estimated_tokens": 109,
           "contains_expected_evidence": true,
-          "elapsed_ms": 284.63,
+          "elapsed_ms": 274.46,
           "status": "ok"
         }
       ]
@@ -2289,7 +2289,7 @@
           "payload_tokens": 48,
           "estimated_tokens": 77,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.41,
+          "elapsed_ms": 0.35,
           "status": null
         }
       ]
@@ -2301,10 +2301,10 @@
       "requests": [
         {
           "bytes": 301,
-          "payload_tokens": 103,
+          "payload_tokens": 102,
           "estimated_tokens": 101,
           "contains_expected_evidence": true,
-          "elapsed_ms": 333.84,
+          "elapsed_ms": 343.93,
           "status": "ok"
         }
       ]
@@ -2316,10 +2316,10 @@
       "requests": [
         {
           "bytes": 268,
-          "payload_tokens": 83,
+          "payload_tokens": 84,
           "estimated_tokens": 90,
           "contains_expected_evidence": true,
-          "elapsed_ms": 286.52,
+          "elapsed_ms": 289.06,
           "status": "ok"
         }
       ]
@@ -2331,10 +2331,10 @@
       "requests": [
         {
           "bytes": 226,
-          "payload_tokens": 86,
+          "payload_tokens": 83,
           "estimated_tokens": 76,
           "contains_expected_evidence": true,
-          "elapsed_ms": 276.9,
+          "elapsed_ms": 283.78,
           "status": "ok"
         }
       ]
@@ -2349,7 +2349,7 @@
           "payload_tokens": 49,
           "estimated_tokens": 63,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.63,
+          "elapsed_ms": 0.61,
           "status": null
         }
       ]
@@ -2361,10 +2361,10 @@
       "requests": [
         {
           "bytes": 296,
-          "payload_tokens": 101,
+          "payload_tokens": 98,
           "estimated_tokens": 99,
           "contains_expected_evidence": true,
-          "elapsed_ms": 254.9,
+          "elapsed_ms": 274.07,
           "status": "ok"
         }
       ]
@@ -2379,7 +2379,7 @@
           "payload_tokens": 66,
           "estimated_tokens": 81,
           "contains_expected_evidence": false,
-          "elapsed_ms": 4.51,
+          "elapsed_ms": 4.91,
           "status": null
         }
       ]
@@ -2391,10 +2391,10 @@
       "requests": [
         {
           "bytes": 259,
-          "payload_tokens": 104,
+          "payload_tokens": 101,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 287.19,
+          "elapsed_ms": 326.71,
           "status": "ok"
         }
       ]
@@ -2409,7 +2409,7 @@
           "payload_tokens": 40,
           "estimated_tokens": 37,
           "contains_expected_evidence": true,
-          "elapsed_ms": 88.84,
+          "elapsed_ms": 93.69,
           "status": null
         }
       ]
@@ -2421,10 +2421,10 @@
       "requests": [
         {
           "bytes": 275,
-          "payload_tokens": 103,
+          "payload_tokens": 106,
           "estimated_tokens": 92,
           "contains_expected_evidence": true,
-          "elapsed_ms": 474.26,
+          "elapsed_ms": 506.2,
           "status": "partial"
         }
       ]
@@ -2439,7 +2439,7 @@
           "payload_tokens": 7,
           "estimated_tokens": 7,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.46,
+          "elapsed_ms": 0.56,
           "status": null
         }
       ]
@@ -2454,7 +2454,7 @@
           "payload_tokens": 88,
           "estimated_tokens": 81,
           "contains_expected_evidence": true,
-          "elapsed_ms": 460.84,
+          "elapsed_ms": 528.55,
           "status": "partial"
         }
       ]
@@ -2466,10 +2466,10 @@
       "requests": [
         {
           "bytes": 242,
-          "payload_tokens": 87,
+          "payload_tokens": 88,
           "estimated_tokens": 81,
           "contains_expected_evidence": true,
-          "elapsed_ms": 435.37,
+          "elapsed_ms": 469.71,
           "status": "partial"
         }
       ]
@@ -2481,18 +2481,18 @@
       "requests": [
         {
           "bytes": 673,
-          "payload_tokens": 219,
+          "payload_tokens": 217,
           "estimated_tokens": 225,
           "contains_expected_evidence": true,
-          "elapsed_ms": 870.75,
+          "elapsed_ms": 832.93,
           "status": "ok"
         },
         {
           "bytes": 679,
-          "payload_tokens": 216,
+          "payload_tokens": 215,
           "estimated_tokens": 227,
           "contains_expected_evidence": true,
-          "elapsed_ms": 543.13,
+          "elapsed_ms": 491.5,
           "status": "ok"
         }
       ]
@@ -2507,7 +2507,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.5,
+          "elapsed_ms": 14.52,
           "status": null
         },
         {
@@ -2515,7 +2515,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.2,
+          "elapsed_ms": 14.21,
           "status": null
         }
       ]
@@ -2527,18 +2527,18 @@
       "requests": [
         {
           "bytes": 640,
-          "payload_tokens": 198,
+          "payload_tokens": 199,
           "estimated_tokens": 214,
           "contains_expected_evidence": true,
-          "elapsed_ms": 840.07,
+          "elapsed_ms": 806.17,
           "status": "ok"
         },
         {
           "bytes": 646,
-          "payload_tokens": 200,
+          "payload_tokens": 198,
           "estimated_tokens": 216,
           "contains_expected_evidence": true,
-          "elapsed_ms": 476.98,
+          "elapsed_ms": 501.5,
           "status": "ok"
         }
       ]
@@ -2553,7 +2553,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.31,
+          "elapsed_ms": 15.08,
           "status": null
         },
         {
@@ -2561,7 +2561,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.63,
+          "elapsed_ms": 16.36,
           "status": null
         }
       ]
@@ -2576,7 +2576,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.3,
+          "elapsed_ms": 17.72,
           "status": null
         },
         {
@@ -2584,7 +2584,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 14.84,
+          "elapsed_ms": 14.97,
           "status": null
         }
       ]
@@ -2596,10 +2596,10 @@
       "requests": [
         {
           "bytes": 483,
-          "payload_tokens": 148,
+          "payload_tokens": 151,
           "estimated_tokens": 161,
           "contains_expected_evidence": true,
-          "elapsed_ms": 783.62,
+          "elapsed_ms": 801.52,
           "status": "ok"
         }
       ]
@@ -2614,7 +2614,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 15.8,
+          "elapsed_ms": 15.3,
           "status": null
         }
       ]
@@ -2629,7 +2629,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 15.93,
+          "elapsed_ms": 15.76,
           "status": null
         }
       ]
@@ -2641,10 +2641,10 @@
       "requests": [
         {
           "bytes": 516,
-          "payload_tokens": 169,
+          "payload_tokens": 167,
           "estimated_tokens": 172,
           "contains_expected_evidence": true,
-          "elapsed_ms": 787.99,
+          "elapsed_ms": 843.59,
           "status": "ok"
         }
       ]
@@ -2659,7 +2659,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 16.56,
+          "elapsed_ms": 15.19,
           "status": null
         }
       ]
@@ -2674,7 +2674,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 323.65,
+          "elapsed_ms": 344.71,
           "status": "no_match"
         }
       ]
@@ -2689,7 +2689,7 @@
           "payload_tokens": 5,
           "estimated_tokens": 9,
           "contains_expected_evidence": true,
-          "elapsed_ms": 7.63,
+          "elapsed_ms": 8.39,
           "status": null
         }
       ]
@@ -2704,7 +2704,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 293.99,
+          "elapsed_ms": 310.67,
           "status": "no_match"
         }
       ]
@@ -2719,7 +2719,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 290.67,
+          "elapsed_ms": 293.32,
           "status": "no_match"
         }
       ]
@@ -2734,7 +2734,7 @@
           "payload_tokens": 1,
           "estimated_tokens": 1,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.61,
+          "elapsed_ms": 0.6,
           "status": null
         }
       ]
@@ -2746,18 +2746,18 @@
       "requests": [
         {
           "bytes": 625,
-          "payload_tokens": 199,
+          "payload_tokens": 196,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 373.23,
+          "elapsed_ms": 356.68,
           "status": "ok"
         },
         {
           "bytes": 484,
-          "payload_tokens": 163,
+          "payload_tokens": 160,
           "estimated_tokens": 162,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.92,
+          "elapsed_ms": 84.02,
           "status": "ok"
         },
         {
@@ -2765,15 +2765,15 @@
           "payload_tokens": 67,
           "estimated_tokens": 57,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.82,
+          "elapsed_ms": 77.26,
           "status": "ok"
         },
         {
           "bytes": 521,
-          "payload_tokens": 168,
+          "payload_tokens": 171,
           "estimated_tokens": 174,
           "contains_expected_evidence": true,
-          "elapsed_ms": 337.52,
+          "elapsed_ms": 340.77,
           "status": "ok"
         }
       ]
@@ -2788,7 +2788,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.78,
+          "elapsed_ms": 0.64,
           "status": null
         },
         {
@@ -2796,7 +2796,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.49,
+          "elapsed_ms": 0.74,
           "status": null
         },
         {
@@ -2804,7 +2804,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.44,
+          "elapsed_ms": 0.54,
           "status": null
         },
         {
@@ -2812,7 +2812,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.56,
+          "elapsed_ms": 0.83,
           "status": null
         }
       ]
@@ -2824,18 +2824,18 @@
       "requests": [
         {
           "bytes": 344,
-          "payload_tokens": 108,
+          "payload_tokens": 110,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 305.48,
+          "elapsed_ms": 304.04,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 108,
+          "payload_tokens": 110,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.6,
+          "elapsed_ms": 1.28,
           "status": "ok"
         },
         {
@@ -2843,21 +2843,145 @@
           "payload_tokens": 48,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.61,
+          "elapsed_ms": 1.35,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 108,
+          "payload_tokens": 110,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 291.04,
+          "elapsed_ms": 302.86,
           "status": "ok"
         }
       ]
     },
     {
       "task": "delta",
+      "arm": "G",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 234,
+          "payload_tokens": 60,
+          "estimated_tokens": 78,
+          "contains_expected_evidence": false,
+          "elapsed_ms": 7.64,
+          "status": null
+        },
+        {
+          "bytes": 234,
+          "payload_tokens": 60,
+          "estimated_tokens": 78,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 6.16,
+          "status": null
+        },
+        {
+          "bytes": 56,
+          "payload_tokens": 16,
+          "estimated_tokens": 19,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.51,
+          "status": null
+        },
+        {
+          "bytes": 234,
+          "payload_tokens": 60,
+          "estimated_tokens": 78,
+          "contains_expected_evidence": false,
+          "elapsed_ms": 6.86,
+          "status": null
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 178,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 281.27,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 178,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.87,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 49,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.2,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 178,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 270.16,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 144,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 281.38,
+          "status": "ok"
+        },
+        {
+          "bytes": 576,
+          "payload_tokens": 185,
+          "estimated_tokens": 192,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 292.82,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 159,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 370.06,
+          "status": "ok"
+        },
+        {
+          "bytes": 583,
+          "payload_tokens": 192,
+          "estimated_tokens": 195,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 355.06,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
       "arm": "G",
       "repeat": 1,
       "requests": [
@@ -2873,132 +2997,8 @@
           "bytes": 234,
           "payload_tokens": 60,
           "estimated_tokens": 78,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 7.41,
-          "status": null
-        },
-        {
-          "bytes": 56,
-          "payload_tokens": 16,
-          "estimated_tokens": 19,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 0.89,
-          "status": null
-        },
-        {
-          "bytes": 234,
-          "payload_tokens": 60,
-          "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 8.47,
-          "status": null
-        }
-      ]
-    },
-    {
-      "task": "delta",
-      "arm": "C",
-      "repeat": 1,
-      "requests": [
-        {
-          "bytes": 592,
-          "payload_tokens": 176,
-          "estimated_tokens": 198,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 290.39,
-          "status": "ok"
-        },
-        {
-          "bytes": 592,
-          "payload_tokens": 176,
-          "estimated_tokens": 198,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 1.7,
-          "status": "ok"
-        },
-        {
-          "bytes": 137,
-          "payload_tokens": 48,
-          "estimated_tokens": 46,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 1.49,
-          "status": "ok"
-        },
-        {
-          "bytes": 592,
-          "payload_tokens": 176,
-          "estimated_tokens": 198,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 287.01,
-          "status": "ok"
-        }
-      ]
-    },
-    {
-      "task": "new-edge",
-      "arm": "C",
-      "repeat": 1,
-      "requests": [
-        {
-          "bytes": 455,
-          "payload_tokens": 144,
-          "estimated_tokens": 152,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 272.29,
-          "status": "ok"
-        },
-        {
-          "bytes": 576,
-          "payload_tokens": 186,
-          "estimated_tokens": 192,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 272.72,
-          "status": "ok"
-        }
-      ]
-    },
-    {
-      "task": "new-edge",
-      "arm": "D",
-      "repeat": 1,
-      "requests": [
-        {
-          "bytes": 488,
-          "payload_tokens": 161,
-          "estimated_tokens": 163,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 323.6,
-          "status": "ok"
-        },
-        {
-          "bytes": 583,
-          "payload_tokens": 193,
-          "estimated_tokens": 195,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 330.86,
-          "status": "ok"
-        }
-      ]
-    },
-    {
-      "task": "new-edge",
-      "arm": "G",
-      "repeat": 1,
-      "requests": [
-        {
-          "bytes": 234,
-          "payload_tokens": 60,
-          "estimated_tokens": 78,
-          "contains_expected_evidence": false,
-          "elapsed_ms": 8.54,
-          "status": null
-        },
-        {
-          "bytes": 234,
-          "payload_tokens": 60,
-          "estimated_tokens": 78,
-          "contains_expected_evidence": false,
-          "elapsed_ms": 9.4,
+          "elapsed_ms": 8.06,
           "status": null
         }
       ]
@@ -3013,7 +3013,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.86,
+          "elapsed_ms": 0.74,
           "status": null
         },
         {
@@ -3021,7 +3021,7 @@
           "payload_tokens": 52,
           "estimated_tokens": 76,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.68,
+          "elapsed_ms": 0.63,
           "status": null
         }
       ]
@@ -3033,18 +3033,18 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 88,
+          "payload_tokens": 89,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 313.54,
+          "elapsed_ms": 294.86,
           "status": "ok"
         },
         {
           "bytes": 382,
-          "payload_tokens": 131,
+          "payload_tokens": 130,
           "estimated_tokens": 128,
           "contains_expected_evidence": true,
-          "elapsed_ms": 291.31,
+          "elapsed_ms": 299.57,
           "status": "ok"
         }
       ]
@@ -3056,18 +3056,18 @@
       "requests": [
         {
           "bytes": 344,
-          "payload_tokens": 112,
+          "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 304.41,
+          "elapsed_ms": 315.13,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 112,
+          "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.38,
+          "elapsed_ms": 1.58,
           "status": "ok"
         }
       ]
@@ -3079,18 +3079,18 @@
       "requests": [
         {
           "bytes": 625,
-          "payload_tokens": 190,
+          "payload_tokens": 196,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 339.61,
+          "elapsed_ms": 347.33,
           "status": "ok"
         },
         {
           "bytes": 625,
-          "payload_tokens": 191,
+          "payload_tokens": 196,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.74,
+          "elapsed_ms": 46.89,
           "status": "ok"
         }
       ]
@@ -3105,7 +3105,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.96,
+          "elapsed_ms": 8.09,
           "status": null
         },
         {
@@ -3113,7 +3113,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 6.79,
+          "elapsed_ms": 7.13,
           "status": null
         }
       ]
@@ -3128,7 +3128,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.65,
+          "elapsed_ms": 0.58,
           "status": null
         },
         {
@@ -3136,7 +3136,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.48,
+          "elapsed_ms": 0.53,
           "status": null
         }
       ]
@@ -3148,18 +3148,18 @@
       "requests": [
         {
           "bytes": 592,
-          "payload_tokens": 174,
+          "payload_tokens": 175,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 285.94,
+          "elapsed_ms": 296.45,
           "status": "ok"
         },
         {
           "bytes": 592,
-          "payload_tokens": 174,
+          "payload_tokens": 175,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.57,
+          "elapsed_ms": 1.68,
           "status": "ok"
         }
       ]
@@ -3174,7 +3174,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.61,
+          "elapsed_ms": 0.65,
           "status": null
         },
         {
@@ -3182,7 +3182,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.42,
+          "elapsed_ms": 0.51,
           "status": null
         }
       ]
@@ -3194,18 +3194,18 @@
       "requests": [
         {
           "bytes": 159,
-          "payload_tokens": 66,
+          "payload_tokens": 64,
           "estimated_tokens": 53,
           "contains_expected_evidence": true,
-          "elapsed_ms": 347.55,
+          "elapsed_ms": 323.95,
           "status": "ok"
         },
         {
           "bytes": 170,
-          "payload_tokens": 66,
+          "payload_tokens": 64,
           "estimated_tokens": 57,
           "contains_expected_evidence": true,
-          "elapsed_ms": 44.43,
+          "elapsed_ms": 43.88,
           "status": "ok"
         }
       ]
@@ -3220,7 +3220,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 7.37,
+          "elapsed_ms": 8.17,
           "status": null
         },
         {
@@ -3228,7 +3228,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 6.99,
+          "elapsed_ms": 8.78,
           "status": null
         }
       ]
@@ -3240,18 +3240,18 @@
       "requests": [
         {
           "bytes": 299,
-          "payload_tokens": 98,
+          "payload_tokens": 102,
           "estimated_tokens": 100,
           "contains_expected_evidence": true,
-          "elapsed_ms": 272.43,
+          "elapsed_ms": 286.96,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 106,
+          "payload_tokens": 110,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.3,
+          "elapsed_ms": 1.57,
           "status": "ok"
         }
       ]
@@ -3263,18 +3263,18 @@
       "requests": [
         {
           "bytes": 126,
-          "payload_tokens": 46,
+          "payload_tokens": 49,
           "estimated_tokens": 42,
           "contains_expected_evidence": true,
-          "elapsed_ms": 277.75,
+          "elapsed_ms": 279.04,
           "status": "ok"
         },
         {
           "bytes": 137,
-          "payload_tokens": 47,
+          "payload_tokens": 50,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.16,
+          "elapsed_ms": 1.32,
           "status": "ok"
         }
       ]
@@ -3286,58 +3286,58 @@
       "requests": [
         {
           "bytes": 1446,
-          "payload_tokens": 386,
+          "payload_tokens": 390,
           "estimated_tokens": 482,
           "contains_expected_evidence": true,
-          "elapsed_ms": 335.77,
+          "elapsed_ms": 339.16,
           "status": "ok"
         },
         {
           "bytes": 485,
-          "payload_tokens": 153,
+          "payload_tokens": 160,
           "estimated_tokens": 162,
           "contains_expected_evidence": true,
-          "elapsed_ms": 47.27,
+          "elapsed_ms": 44.53,
           "status": "ok"
         },
         {
           "bytes": 664,
-          "payload_tokens": 216,
+          "payload_tokens": 219,
           "estimated_tokens": 222,
           "contains_expected_evidence": true,
-          "elapsed_ms": 348.15,
+          "elapsed_ms": 326.12,
           "status": "ok"
         },
         {
           "bytes": 1468,
-          "payload_tokens": 403,
+          "payload_tokens": 406,
           "estimated_tokens": 490,
           "contains_expected_evidence": true,
-          "elapsed_ms": 338.95,
+          "elapsed_ms": 322.3,
           "status": "ok"
         },
         {
           "bytes": 611,
-          "payload_tokens": 199,
+          "payload_tokens": 200,
           "estimated_tokens": 204,
           "contains_expected_evidence": true,
-          "elapsed_ms": 47.67,
+          "elapsed_ms": 49.35,
           "status": "ok"
         },
         {
           "bytes": 991,
-          "payload_tokens": 256,
+          "payload_tokens": 260,
           "estimated_tokens": 331,
           "contains_expected_evidence": true,
-          "elapsed_ms": 45.08,
+          "elapsed_ms": 45.28,
           "status": "ok"
         },
         {
           "bytes": 1625,
-          "payload_tokens": 447,
+          "payload_tokens": 448,
           "estimated_tokens": 542,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.55,
+          "elapsed_ms": 43.85,
           "status": "ok"
         }
       ]
@@ -3352,7 +3352,7 @@
           "payload_tokens": 301,
           "estimated_tokens": 389,
           "contains_expected_evidence": true,
-          "elapsed_ms": 293.22,
+          "elapsed_ms": 298.33,
           "status": "ok"
         },
         {
@@ -3360,7 +3360,7 @@
           "payload_tokens": 301,
           "estimated_tokens": 389,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.42,
+          "elapsed_ms": 2.03,
           "status": "ok"
         },
         {
@@ -3368,7 +3368,7 @@
           "payload_tokens": 360,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 288.23,
+          "elapsed_ms": 290.51,
           "status": "ok"
         },
         {
@@ -3376,7 +3376,7 @@
           "payload_tokens": 360,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 286.49,
+          "elapsed_ms": 311.89,
           "status": "ok"
         },
         {
@@ -3384,7 +3384,7 @@
           "payload_tokens": 360,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.85,
+          "elapsed_ms": 1.6,
           "status": "ok"
         },
         {
@@ -3392,7 +3392,7 @@
           "payload_tokens": 242,
           "estimated_tokens": 320,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.15,
+          "elapsed_ms": 1.6,
           "status": "ok"
         },
         {
@@ -3400,7 +3400,7 @@
           "payload_tokens": 360,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.96,
+          "elapsed_ms": 2.01,
           "status": "ok"
         }
       ]
@@ -3415,7 +3415,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.62,
+          "elapsed_ms": 0.68,
           "status": null
         },
         {
@@ -3423,7 +3423,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.4,
+          "elapsed_ms": 0.69,
           "status": null
         },
         {
@@ -3431,7 +3431,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.45,
+          "elapsed_ms": 0.57,
           "status": null
         },
         {
@@ -3439,7 +3439,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.58,
+          "elapsed_ms": 0.55,
           "status": null
         },
         {
@@ -3447,7 +3447,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.43,
+          "elapsed_ms": 0.46,
           "status": null
         },
         {
@@ -3455,7 +3455,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.47,
+          "elapsed_ms": 0.51,
           "status": null
         },
         {
@@ -3463,7 +3463,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.42,
+          "elapsed_ms": 0.53,
           "status": null
         }
       ]
@@ -3478,7 +3478,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 10.85,
+          "elapsed_ms": 10.31,
           "status": null
         },
         {
@@ -3486,7 +3486,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 9.26,
+          "elapsed_ms": 9.34,
           "status": null
         },
         {
@@ -3494,7 +3494,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 10.56,
+          "elapsed_ms": 10.07,
           "status": null
         },
         {
@@ -3502,7 +3502,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 10.73,
+          "elapsed_ms": 10.58,
           "status": null
         },
         {
@@ -3510,7 +3510,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 11.12,
+          "elapsed_ms": 10.76,
           "status": null
         },
         {
@@ -3518,7 +3518,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.83,
+          "elapsed_ms": 0.88,
           "status": null
         },
         {
@@ -3526,7 +3526,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 18.43,
+          "elapsed_ms": 17.67,
           "status": null
         }
       ]
@@ -3538,18 +3538,18 @@
       "requests": [
         {
           "bytes": 1413,
-          "payload_tokens": 371,
+          "payload_tokens": 370,
           "estimated_tokens": 471,
           "contains_expected_evidence": true,
-          "elapsed_ms": 311.92,
+          "elapsed_ms": 307.56,
           "status": "ok"
         },
         {
           "bytes": 1413,
-          "payload_tokens": 371,
+          "payload_tokens": 370,
           "estimated_tokens": 471,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.93,
+          "elapsed_ms": 2.28,
           "status": "ok"
         },
         {
@@ -3557,7 +3557,7 @@
           "payload_tokens": 429,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 296.77,
+          "elapsed_ms": 313.33,
           "status": "ok"
         },
         {
@@ -3565,7 +3565,7 @@
           "payload_tokens": 429,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 296.07,
+          "elapsed_ms": 318.52,
           "status": "ok"
         },
         {
@@ -3573,7 +3573,7 @@
           "payload_tokens": 429,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.1,
+          "elapsed_ms": 2.97,
           "status": "ok"
         },
         {
@@ -3581,7 +3581,7 @@
           "payload_tokens": 242,
           "estimated_tokens": 320,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.65,
+          "elapsed_ms": 1.59,
           "status": "ok"
         },
         {
@@ -3589,7 +3589,7 @@
           "payload_tokens": 429,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.02,
+          "elapsed_ms": 2.61,
           "status": "ok"
         }
       ]
@@ -3604,7 +3604,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.79,
+          "elapsed_ms": 0.88,
           "status": null
         }
       ]
@@ -3616,10 +3616,10 @@
       "requests": [
         {
           "bytes": 126,
-          "payload_tokens": 47,
+          "payload_tokens": 46,
           "estimated_tokens": 42,
           "contains_expected_evidence": true,
-          "elapsed_ms": 329.06,
+          "elapsed_ms": 301.75,
           "status": "ok"
         }
       ]
@@ -3631,10 +3631,10 @@
       "requests": [
         {
           "bytes": 159,
-          "payload_tokens": 63,
+          "payload_tokens": 64,
           "estimated_tokens": 53,
           "contains_expected_evidence": true,
-          "elapsed_ms": 330.73,
+          "elapsed_ms": 362.62,
           "status": "ok"
         }
       ]
@@ -3646,10 +3646,10 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 88,
+          "payload_tokens": 87,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 291.72,
+          "elapsed_ms": 307.73,
           "status": "ok"
         }
       ]
@@ -3664,7 +3664,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 8.04,
+          "elapsed_ms": 8.1,
           "status": null
         }
       ]
@@ -3676,10 +3676,10 @@
       "requests": [
         {
           "bytes": 190,
-          "payload_tokens": 70,
+          "payload_tokens": 71,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 316.68,
+          "elapsed_ms": 353.74,
           "status": "ambiguous"
         }
       ]
@@ -3691,10 +3691,10 @@
       "requests": [
         {
           "bytes": 190,
-          "payload_tokens": 72,
+          "payload_tokens": 75,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 257.59,
+          "elapsed_ms": 307.75,
           "status": "ambiguous"
         }
       ]
@@ -3706,10 +3706,10 @@
       "requests": [
         {
           "bytes": 190,
-          "payload_tokens": 72,
+          "payload_tokens": 73,
           "estimated_tokens": 64,
           "contains_expected_evidence": true,
-          "elapsed_ms": 253.02,
+          "elapsed_ms": 299.17,
           "status": "ambiguous"
         }
       ]
@@ -3724,7 +3724,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 7.29,
+          "elapsed_ms": 8.63,
           "status": null
         }
       ]
@@ -3739,7 +3739,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.49,
+          "elapsed_ms": 0.77,
           "status": null
         }
       ]
@@ -3754,7 +3754,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 6.61,
+          "elapsed_ms": 8.11,
           "status": null
         }
       ]
@@ -3766,10 +3766,10 @@
       "requests": [
         {
           "bytes": 261,
-          "payload_tokens": 90,
+          "payload_tokens": 88,
           "estimated_tokens": 87,
           "contains_expected_evidence": false,
-          "elapsed_ms": 244.52,
+          "elapsed_ms": 305.61,
           "status": "ok"
         }
       ]
@@ -3781,10 +3781,10 @@
       "requests": [
         {
           "bytes": 488,
-          "payload_tokens": 165,
+          "payload_tokens": 162,
           "estimated_tokens": 163,
           "contains_expected_evidence": true,
-          "elapsed_ms": 288.33,
+          "elapsed_ms": 356.82,
           "status": "ok"
         }
       ]
@@ -3799,7 +3799,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.52,
+          "elapsed_ms": 1.01,
           "status": null
         }
       ]
@@ -3811,10 +3811,10 @@
       "requests": [
         {
           "bytes": 455,
-          "payload_tokens": 146,
+          "payload_tokens": 143,
           "estimated_tokens": 152,
           "contains_expected_evidence": true,
-          "elapsed_ms": 276.7,
+          "elapsed_ms": 306.64,
           "status": "ok"
         }
       ]
@@ -3826,10 +3826,10 @@
       "requests": [
         {
           "bytes": 302,
-          "payload_tokens": 96,
+          "payload_tokens": 98,
           "estimated_tokens": 101,
           "contains_expected_evidence": false,
-          "elapsed_ms": 285.46,
+          "elapsed_ms": 314.96,
           "status": "ok"
         }
       ]
@@ -3844,7 +3844,7 @@
           "payload_tokens": 9,
           "estimated_tokens": 14,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.55,
+          "elapsed_ms": 0.66,
           "status": null
         }
       ]
@@ -3856,10 +3856,10 @@
       "requests": [
         {
           "bytes": 500,
-          "payload_tokens": 157,
+          "payload_tokens": 155,
           "estimated_tokens": 167,
           "contains_expected_evidence": true,
-          "elapsed_ms": 286.5,
+          "elapsed_ms": 307.37,
           "status": "ok"
         }
       ]
@@ -3874,7 +3874,7 @@
           "payload_tokens": 9,
           "estimated_tokens": 14,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.63,
+          "elapsed_ms": 0.68,
           "status": null
         }
       ]
@@ -3886,10 +3886,10 @@
       "requests": [
         {
           "bytes": 533,
-          "payload_tokens": 175,
+          "payload_tokens": 173,
           "estimated_tokens": 178,
           "contains_expected_evidence": true,
-          "elapsed_ms": 325.6,
+          "elapsed_ms": 354.72,
           "status": "ok"
         }
       ]
@@ -3904,7 +3904,7 @@
           "payload_tokens": 47,
           "estimated_tokens": 63,
           "contains_expected_evidence": false,
-          "elapsed_ms": 5.91,
+          "elapsed_ms": 7.13,
           "status": null
         }
       ]
@@ -3916,10 +3916,10 @@
       "requests": [
         {
           "bytes": 301,
-          "payload_tokens": 106,
+          "payload_tokens": 102,
           "estimated_tokens": 101,
           "contains_expected_evidence": true,
-          "elapsed_ms": 299.99,
+          "elapsed_ms": 383.36,
           "status": "ok"
         }
       ]
@@ -3934,7 +3934,7 @@
           "payload_tokens": 48,
           "estimated_tokens": 77,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.37,
+          "elapsed_ms": 0.39,
           "status": null
         }
       ]
@@ -3949,7 +3949,7 @@
           "payload_tokens": 98,
           "estimated_tokens": 109,
           "contains_expected_evidence": true,
-          "elapsed_ms": 279.94,
+          "elapsed_ms": 321.28,
           "status": "ok"
         }
       ]
@@ -3961,10 +3961,10 @@
       "requests": [
         {
           "bytes": 268,
-          "payload_tokens": 85,
+          "payload_tokens": 84,
           "estimated_tokens": 90,
           "contains_expected_evidence": true,
-          "elapsed_ms": 287.34,
+          "elapsed_ms": 308.46,
           "status": "ok"
         }
       ]
@@ -3976,10 +3976,10 @@
       "requests": [
         {
           "bytes": 296,
-          "payload_tokens": 98,
+          "payload_tokens": 100,
           "estimated_tokens": 99,
           "contains_expected_evidence": true,
-          "elapsed_ms": 295.2,
+          "elapsed_ms": 272.82,
           "status": "ok"
         }
       ]
@@ -3994,7 +3994,7 @@
           "payload_tokens": 66,
           "estimated_tokens": 81,
           "contains_expected_evidence": false,
-          "elapsed_ms": 5.06,
+          "elapsed_ms": 4.82,
           "status": null
         }
       ]
@@ -4009,7 +4009,7 @@
           "payload_tokens": 49,
           "estimated_tokens": 63,
           "contains_expected_evidence": false,
-          "elapsed_ms": 0.67,
+          "elapsed_ms": 0.63,
           "status": null
         }
       ]
@@ -4021,10 +4021,10 @@
       "requests": [
         {
           "bytes": 226,
-          "payload_tokens": 83,
+          "payload_tokens": 85,
           "estimated_tokens": 76,
           "contains_expected_evidence": true,
-          "elapsed_ms": 264.64,
+          "elapsed_ms": 276.29,
           "status": "ok"
         }
       ]
@@ -4036,10 +4036,10 @@
       "requests": [
         {
           "bytes": 259,
-          "payload_tokens": 99,
+          "payload_tokens": 103,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 294.62,
+          "elapsed_ms": 319.42,
           "status": "ok"
         }
       ]
@@ -4054,7 +4054,7 @@
           "payload_tokens": 7,
           "estimated_tokens": 7,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.43,
+          "elapsed_ms": 0.5,
           "status": null
         }
       ]
@@ -4066,10 +4066,10 @@
       "requests": [
         {
           "bytes": 242,
-          "payload_tokens": 88,
+          "payload_tokens": 89,
           "estimated_tokens": 81,
           "contains_expected_evidence": true,
-          "elapsed_ms": 447.31,
+          "elapsed_ms": 489.49,
           "status": "partial"
         }
       ]
@@ -4081,10 +4081,10 @@
       "requests": [
         {
           "bytes": 275,
-          "payload_tokens": 104,
+          "payload_tokens": 107,
           "estimated_tokens": 92,
           "contains_expected_evidence": true,
-          "elapsed_ms": 515.72,
+          "elapsed_ms": 522.82,
           "status": "partial"
         }
       ]
@@ -4099,7 +4099,7 @@
           "payload_tokens": 40,
           "estimated_tokens": 37,
           "contains_expected_evidence": true,
-          "elapsed_ms": 112.31,
+          "elapsed_ms": 110.06,
           "status": null
         }
       ]
@@ -4114,7 +4114,7 @@
           "payload_tokens": 88,
           "estimated_tokens": 81,
           "contains_expected_evidence": true,
-          "elapsed_ms": 446.83,
+          "elapsed_ms": 472.84,
           "status": "partial"
         }
       ]
@@ -4129,7 +4129,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 14.25,
+          "elapsed_ms": 17.59,
           "status": null
         },
         {
@@ -4137,7 +4137,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.56,
+          "elapsed_ms": 23.67,
           "status": null
         }
       ]
@@ -4149,18 +4149,18 @@
       "requests": [
         {
           "bytes": 673,
-          "payload_tokens": 217,
+          "payload_tokens": 215,
           "estimated_tokens": 225,
           "contains_expected_evidence": true,
-          "elapsed_ms": 837.0,
+          "elapsed_ms": 896.95,
           "status": "ok"
         },
         {
           "bytes": 679,
-          "payload_tokens": 219,
+          "payload_tokens": 217,
           "estimated_tokens": 227,
           "contains_expected_evidence": true,
-          "elapsed_ms": 506.16,
+          "elapsed_ms": 539.06,
           "status": "ok"
         }
       ]
@@ -4175,7 +4175,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 14.27,
+          "elapsed_ms": 15.73,
           "status": null
         },
         {
@@ -4183,7 +4183,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 14.28,
+          "elapsed_ms": 15.98,
           "status": null
         }
       ]
@@ -4195,10 +4195,10 @@
       "requests": [
         {
           "bytes": 640,
-          "payload_tokens": 201,
+          "payload_tokens": 198,
           "estimated_tokens": 214,
           "contains_expected_evidence": true,
-          "elapsed_ms": 775.59,
+          "elapsed_ms": 877.69,
           "status": "ok"
         },
         {
@@ -4206,7 +4206,7 @@
           "payload_tokens": 200,
           "estimated_tokens": 216,
           "contains_expected_evidence": true,
-          "elapsed_ms": 455.54,
+          "elapsed_ms": 492.82,
           "status": "ok"
         }
       ]
@@ -4221,7 +4221,7 @@
           "payload_tokens": 69,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 16.21,
+          "elapsed_ms": 15.42,
           "status": null
         },
         {
@@ -4229,7 +4229,7 @@
           "payload_tokens": 70,
           "estimated_tokens": 61,
           "contains_expected_evidence": true,
-          "elapsed_ms": 15.97,
+          "elapsed_ms": 16.42,
           "status": null
         }
       ]
@@ -4244,7 +4244,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 15.82,
+          "elapsed_ms": 16.53,
           "status": null
         }
       ]
@@ -4259,7 +4259,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 16.06,
+          "elapsed_ms": 16.57,
           "status": null
         }
       ]
@@ -4271,10 +4271,10 @@
       "requests": [
         {
           "bytes": 516,
-          "payload_tokens": 165,
+          "payload_tokens": 169,
           "estimated_tokens": 172,
           "contains_expected_evidence": true,
-          "elapsed_ms": 781.16,
+          "elapsed_ms": 846.88,
           "status": "ok"
         }
       ]
@@ -4289,7 +4289,7 @@
           "payload_tokens": 63,
           "estimated_tokens": 59,
           "contains_expected_evidence": false,
-          "elapsed_ms": 15.16,
+          "elapsed_ms": 17.14,
           "status": null
         }
       ]
@@ -4304,7 +4304,7 @@
           "payload_tokens": 149,
           "estimated_tokens": 161,
           "contains_expected_evidence": true,
-          "elapsed_ms": 765.67,
+          "elapsed_ms": 789.7,
           "status": "ok"
         }
       ]
@@ -4319,7 +4319,7 @@
           "payload_tokens": 5,
           "estimated_tokens": 9,
           "contains_expected_evidence": true,
-          "elapsed_ms": 9.27,
+          "elapsed_ms": 9.71,
           "status": null
         }
       ]
@@ -4334,7 +4334,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 345.77,
+          "elapsed_ms": 361.94,
           "status": "no_match"
         }
       ]
@@ -4349,7 +4349,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 285.76,
+          "elapsed_ms": 301.41,
           "status": "no_match"
         }
       ]
@@ -4364,7 +4364,7 @@
           "payload_tokens": 11,
           "estimated_tokens": 17,
           "contains_expected_evidence": true,
-          "elapsed_ms": 294.63,
+          "elapsed_ms": 310.76,
           "status": "no_match"
         }
       ]
@@ -4379,7 +4379,7 @@
           "payload_tokens": 1,
           "estimated_tokens": 1,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.7,
+          "elapsed_ms": 0.64,
           "status": null
         }
       ]
@@ -4391,18 +4391,18 @@
       "requests": [
         {
           "bytes": 344,
-          "payload_tokens": 107,
+          "payload_tokens": 109,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 292.34,
+          "elapsed_ms": 315.43,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 107,
+          "payload_tokens": 109,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.42,
+          "elapsed_ms": 1.67,
           "status": "ok"
         },
         {
@@ -4410,15 +4410,15 @@
           "payload_tokens": 48,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.08,
+          "elapsed_ms": 1.64,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 107,
+          "payload_tokens": 109,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 290.43,
+          "elapsed_ms": 306.83,
           "status": "ok"
         }
       ]
@@ -4433,7 +4433,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.65,
+          "elapsed_ms": 0.7,
           "status": null
         },
         {
@@ -4441,7 +4441,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.38,
+          "elapsed_ms": 0.55,
           "status": null
         },
         {
@@ -4449,7 +4449,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.51,
+          "elapsed_ms": 0.54,
           "status": null
         },
         {
@@ -4457,7 +4457,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.4,
+          "elapsed_ms": 0.73,
           "status": null
         }
       ]
@@ -4472,7 +4472,7 @@
           "payload_tokens": 174,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 279.74,
+          "elapsed_ms": 333.38,
           "status": "ok"
         },
         {
@@ -4480,7 +4480,7 @@
           "payload_tokens": 174,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.68,
+          "elapsed_ms": 2.47,
           "status": "ok"
         },
         {
@@ -4488,7 +4488,7 @@
           "payload_tokens": 47,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.09,
+          "elapsed_ms": 1.66,
           "status": "ok"
         },
         {
@@ -4496,7 +4496,7 @@
           "payload_tokens": 174,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 300.84,
+          "elapsed_ms": 340.14,
           "status": "ok"
         }
       ]
@@ -4511,7 +4511,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 8.84,
+          "elapsed_ms": 8.7,
           "status": null
         },
         {
@@ -4519,7 +4519,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 8.16,
+          "elapsed_ms": 9.83,
           "status": null
         },
         {
@@ -4527,7 +4527,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.75,
+          "elapsed_ms": 1.51,
           "status": null
         },
         {
@@ -4535,7 +4535,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.33,
+          "elapsed_ms": 13.32,
           "status": null
         }
       ]
@@ -4550,15 +4550,15 @@
           "payload_tokens": 193,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 332.02,
+          "elapsed_ms": 356.87,
           "status": "ok"
         },
         {
           "bytes": 484,
-          "payload_tokens": 157,
+          "payload_tokens": 158,
           "estimated_tokens": 162,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.78,
+          "elapsed_ms": 48.5,
           "status": "ok"
         },
         {
@@ -4566,7 +4566,7 @@
           "payload_tokens": 65,
           "estimated_tokens": 57,
           "contains_expected_evidence": true,
-          "elapsed_ms": 47.16,
+          "elapsed_ms": 47.54,
           "status": "ok"
         },
         {
@@ -4574,7 +4574,7 @@
           "payload_tokens": 166,
           "estimated_tokens": 174,
           "contains_expected_evidence": true,
-          "elapsed_ms": 340.87,
+          "elapsed_ms": 366.65,
           "status": "ok"
         }
       ]
@@ -4589,15 +4589,15 @@
           "payload_tokens": 92,
           "estimated_tokens": 87,
           "contains_expected_evidence": true,
-          "elapsed_ms": 268.28,
+          "elapsed_ms": 322.64,
           "status": "ok"
         },
         {
           "bytes": 382,
-          "payload_tokens": 132,
+          "payload_tokens": 133,
           "estimated_tokens": 128,
           "contains_expected_evidence": true,
-          "elapsed_ms": 253.61,
+          "elapsed_ms": 312.91,
           "status": "ok"
         }
       ]
@@ -4609,18 +4609,18 @@
       "requests": [
         {
           "bytes": 488,
-          "payload_tokens": 161,
+          "payload_tokens": 160,
           "estimated_tokens": 163,
           "contains_expected_evidence": true,
-          "elapsed_ms": 305.69,
+          "elapsed_ms": 363.66,
           "status": "ok"
         },
         {
           "bytes": 583,
-          "payload_tokens": 195,
+          "payload_tokens": 200,
           "estimated_tokens": 195,
           "contains_expected_evidence": true,
-          "elapsed_ms": 336.96,
+          "elapsed_ms": 346.22,
           "status": "ok"
         }
       ]
@@ -4632,18 +4632,18 @@
       "requests": [
         {
           "bytes": 455,
-          "payload_tokens": 145,
+          "payload_tokens": 147,
           "estimated_tokens": 152,
           "contains_expected_evidence": true,
-          "elapsed_ms": 274.18,
+          "elapsed_ms": 317.18,
           "status": "ok"
         },
         {
           "bytes": 576,
-          "payload_tokens": 189,
+          "payload_tokens": 188,
           "estimated_tokens": 192,
           "contains_expected_evidence": true,
-          "elapsed_ms": 289.81,
+          "elapsed_ms": 309.32,
           "status": "ok"
         }
       ]
@@ -4658,7 +4658,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.64,
+          "elapsed_ms": 0.69,
           "status": null
         },
         {
@@ -4681,7 +4681,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.13,
+          "elapsed_ms": 9.17,
           "status": null
         },
         {
@@ -4689,7 +4689,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.54,
+          "elapsed_ms": 9.15,
           "status": null
         }
       ]
@@ -4704,7 +4704,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 7.67,
+          "elapsed_ms": 8.32,
           "status": null
         },
         {
@@ -4712,7 +4712,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 6.51,
+          "elapsed_ms": 7.77,
           "status": null
         }
       ]
@@ -4727,7 +4727,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.66,
+          "elapsed_ms": 0.65,
           "status": null
         },
         {
@@ -4735,7 +4735,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.55,
+          "elapsed_ms": 0.51,
           "status": null
         }
       ]
@@ -4747,18 +4747,18 @@
       "requests": [
         {
           "bytes": 625,
-          "payload_tokens": 193,
+          "payload_tokens": 191,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 328.41,
+          "elapsed_ms": 364.18,
           "status": "ok"
         },
         {
           "bytes": 625,
-          "payload_tokens": 191,
+          "payload_tokens": 196,
           "estimated_tokens": 209,
           "contains_expected_evidence": true,
-          "elapsed_ms": 47.21,
+          "elapsed_ms": 48.07,
           "status": "ok"
         }
       ]
@@ -4770,18 +4770,18 @@
       "requests": [
         {
           "bytes": 592,
-          "payload_tokens": 175,
+          "payload_tokens": 179,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 298.77,
+          "elapsed_ms": 318.51,
           "status": "ok"
         },
         {
           "bytes": 592,
-          "payload_tokens": 175,
+          "payload_tokens": 179,
           "estimated_tokens": 198,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.79,
+          "elapsed_ms": 1.64,
           "status": "ok"
         }
       ]
@@ -4793,18 +4793,18 @@
       "requests": [
         {
           "bytes": 344,
-          "payload_tokens": 109,
+          "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 292.98,
+          "elapsed_ms": 326.85,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 109,
+          "payload_tokens": 107,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.6,
+          "elapsed_ms": 2.34,
           "status": "ok"
         }
       ]
@@ -4816,18 +4816,18 @@
       "requests": [
         {
           "bytes": 159,
-          "payload_tokens": 65,
+          "payload_tokens": 64,
           "estimated_tokens": 53,
           "contains_expected_evidence": true,
-          "elapsed_ms": 350.69,
+          "elapsed_ms": 366.42,
           "status": "ok"
         },
         {
           "bytes": 170,
-          "payload_tokens": 66,
+          "payload_tokens": 65,
           "estimated_tokens": 57,
           "contains_expected_evidence": true,
-          "elapsed_ms": 44.82,
+          "elapsed_ms": 50.79,
           "status": "ok"
         }
       ]
@@ -4839,18 +4839,18 @@
       "requests": [
         {
           "bytes": 126,
-          "payload_tokens": 47,
+          "payload_tokens": 45,
           "estimated_tokens": 42,
           "contains_expected_evidence": true,
-          "elapsed_ms": 292.43,
+          "elapsed_ms": 313.6,
           "status": "ok"
         },
         {
           "bytes": 137,
-          "payload_tokens": 48,
+          "payload_tokens": 46,
           "estimated_tokens": 46,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.25,
+          "elapsed_ms": 1.27,
           "status": "ok"
         }
       ]
@@ -4865,7 +4865,7 @@
           "payload_tokens": 34,
           "estimated_tokens": 51,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.6,
+          "elapsed_ms": 0.69,
           "status": null
         },
         {
@@ -4873,7 +4873,7 @@
           "payload_tokens": 16,
           "estimated_tokens": 19,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.42,
+          "elapsed_ms": 0.46,
           "status": null
         }
       ]
@@ -4885,18 +4885,18 @@
       "requests": [
         {
           "bytes": 299,
-          "payload_tokens": 100,
+          "payload_tokens": 97,
           "estimated_tokens": 100,
           "contains_expected_evidence": true,
-          "elapsed_ms": 299.94,
+          "elapsed_ms": 322.02,
           "status": "ok"
         },
         {
           "bytes": 344,
-          "payload_tokens": 108,
+          "payload_tokens": 105,
           "estimated_tokens": 115,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.61,
+          "elapsed_ms": 1.99,
           "status": "ok"
         }
       ]
@@ -4911,7 +4911,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 7.75,
+          "elapsed_ms": 8.79,
           "status": null
         },
         {
@@ -4919,7 +4919,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 6.41,
+          "elapsed_ms": 7.39,
           "status": null
         }
       ]
@@ -4934,7 +4934,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.81,
+          "elapsed_ms": 0.74,
           "status": null
         },
         {
@@ -4942,7 +4942,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.53,
+          "elapsed_ms": 0.62,
           "status": null
         },
         {
@@ -4950,6 +4950,14 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": false,
+          "elapsed_ms": 0.74,
+          "status": null
+        },
+        {
+          "bytes": 876,
+          "payload_tokens": 211,
+          "estimated_tokens": 292,
+          "contains_expected_evidence": true,
           "elapsed_ms": 0.62,
           "status": null
         },
@@ -4958,7 +4966,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.51,
+          "elapsed_ms": 0.63,
           "status": null
         },
         {
@@ -4966,7 +4974,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.6,
+          "elapsed_ms": 0.59,
           "status": null
         },
         {
@@ -4974,15 +4982,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.47,
-          "status": null
-        },
-        {
-          "bytes": 876,
-          "payload_tokens": 211,
-          "estimated_tokens": 292,
-          "contains_expected_evidence": true,
-          "elapsed_ms": 0.48,
+          "elapsed_ms": 0.65,
           "status": null
         }
       ]
@@ -4994,42 +4994,42 @@
       "requests": [
         {
           "bytes": 1413,
-          "payload_tokens": 369,
+          "payload_tokens": 368,
           "estimated_tokens": 471,
           "contains_expected_evidence": true,
-          "elapsed_ms": 307.38,
+          "elapsed_ms": 309.24,
           "status": "ok"
         },
         {
           "bytes": 1413,
-          "payload_tokens": 369,
+          "payload_tokens": 368,
           "estimated_tokens": 471,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.16,
+          "elapsed_ms": 2.44,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 425,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 298.41,
+          "elapsed_ms": 313.49,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 425,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 286.09,
+          "elapsed_ms": 306.81,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 425,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.0,
+          "elapsed_ms": 2.37,
           "status": "ok"
         },
         {
@@ -5037,15 +5037,15 @@
           "payload_tokens": 241,
           "estimated_tokens": 320,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.49,
+          "elapsed_ms": 1.66,
           "status": "ok"
         },
         {
           "bytes": 1592,
-          "payload_tokens": 425,
+          "payload_tokens": 427,
           "estimated_tokens": 531,
           "contains_expected_evidence": true,
-          "elapsed_ms": 2.5,
+          "elapsed_ms": 2.07,
           "status": "ok"
         }
       ]
@@ -5060,55 +5060,55 @@
           "payload_tokens": 389,
           "estimated_tokens": 482,
           "contains_expected_evidence": true,
-          "elapsed_ms": 348.15,
+          "elapsed_ms": 348.82,
           "status": "ok"
         },
         {
           "bytes": 485,
-          "payload_tokens": 156,
+          "payload_tokens": 159,
           "estimated_tokens": 162,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.73,
+          "elapsed_ms": 46.4,
           "status": "ok"
         },
         {
           "bytes": 664,
-          "payload_tokens": 219,
+          "payload_tokens": 213,
           "estimated_tokens": 222,
           "contains_expected_evidence": true,
-          "elapsed_ms": 340.85,
+          "elapsed_ms": 334.27,
           "status": "ok"
         },
         {
           "bytes": 1468,
-          "payload_tokens": 407,
+          "payload_tokens": 401,
           "estimated_tokens": 490,
           "contains_expected_evidence": true,
-          "elapsed_ms": 386.67,
+          "elapsed_ms": 343.82,
           "status": "ok"
         },
         {
           "bytes": 611,
-          "payload_tokens": 202,
+          "payload_tokens": 199,
           "estimated_tokens": 204,
           "contains_expected_evidence": true,
-          "elapsed_ms": 50.42,
+          "elapsed_ms": 46.95,
           "status": "ok"
         },
         {
           "bytes": 991,
-          "payload_tokens": 258,
+          "payload_tokens": 259,
           "estimated_tokens": 331,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.46,
+          "elapsed_ms": 46.04,
           "status": "ok"
         },
         {
           "bytes": 1625,
-          "payload_tokens": 449,
+          "payload_tokens": 447,
           "estimated_tokens": 542,
           "contains_expected_evidence": true,
-          "elapsed_ms": 46.76,
+          "elapsed_ms": 44.96,
           "status": "ok"
         }
       ]
@@ -5123,7 +5123,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 9.73,
+          "elapsed_ms": 11.9,
           "status": null
         },
         {
@@ -5131,7 +5131,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 8.05,
+          "elapsed_ms": 10.47,
           "status": null
         },
         {
@@ -5139,7 +5139,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 9.96,
+          "elapsed_ms": 12.13,
           "status": null
         },
         {
@@ -5147,7 +5147,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 9.47,
+          "elapsed_ms": 13.15,
           "status": null
         },
         {
@@ -5155,7 +5155,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": true,
-          "elapsed_ms": 9.88,
+          "elapsed_ms": 12.35,
           "status": null
         },
         {
@@ -5163,7 +5163,7 @@
           "payload_tokens": 211,
           "estimated_tokens": 292,
           "contains_expected_evidence": true,
-          "elapsed_ms": 0.63,
+          "elapsed_ms": 0.89,
           "status": null
         },
         {
@@ -5171,7 +5171,7 @@
           "payload_tokens": 60,
           "estimated_tokens": 78,
           "contains_expected_evidence": false,
-          "elapsed_ms": 9.1,
+          "elapsed_ms": 14.36,
           "status": null
         }
       ]
@@ -5183,18 +5183,18 @@
       "requests": [
         {
           "bytes": 1165,
-          "payload_tokens": 305,
+          "payload_tokens": 302,
           "estimated_tokens": 389,
           "contains_expected_evidence": true,
-          "elapsed_ms": 283.83,
+          "elapsed_ms": 333.56,
           "status": "ok"
         },
         {
           "bytes": 1165,
-          "payload_tokens": 305,
+          "payload_tokens": 302,
           "estimated_tokens": 389,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.3,
+          "elapsed_ms": 1.84,
           "status": "ok"
         },
         {
@@ -5202,7 +5202,7 @@
           "payload_tokens": 363,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 282.96,
+          "elapsed_ms": 305.09,
           "status": "ok"
         },
         {
@@ -5210,7 +5210,7 @@
           "payload_tokens": 363,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 293.74,
+          "elapsed_ms": 317.76,
           "status": "ok"
         },
         {
@@ -5218,15 +5218,15 @@
           "payload_tokens": 363,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.51,
+          "elapsed_ms": 1.52,
           "status": "ok"
         },
         {
           "bytes": 958,
-          "payload_tokens": 243,
+          "payload_tokens": 242,
           "estimated_tokens": 320,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.44,
+          "elapsed_ms": 1.58,
           "status": "ok"
         },
         {
@@ -5234,7 +5234,7 @@
           "payload_tokens": 363,
           "estimated_tokens": 448,
           "contains_expected_evidence": true,
-          "elapsed_ms": 1.89,
+          "elapsed_ms": 1.59,
           "status": "ok"
         }
       ]

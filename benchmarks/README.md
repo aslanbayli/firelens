@@ -114,7 +114,8 @@ The counter measures visible payloads using `js-tiktoken` 1.0.21 and `o200k_base
 "$py" -m benchmarks.arb --cache "$run/arb" --meter "$run/meter" \
   --v4-archive "$run/v4" --v4-python "$oldpy" \
   --max-files 1000 --jobs 3 --output "$run/results"
-"$py" -m benchmarks.arb.abstention --cache "$run/arb" --results "$run/results"
+"$py" -m benchmarks.arb.abstention --cache "$run/arb" --results "$run/results" \
+  > "$run/results/abstention.json"
 ```
 
 The runner streams base file records into temporary trees, keeps answers and future changes outside, and never runs project tests. To omit the historical Python comparison, omit both v4 options. Use `--families code2test` for a smaller run. A checkpoint resumes only with a matching revision and protocol. Start a new output directory for a different comparison.
