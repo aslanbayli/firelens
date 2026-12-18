@@ -39,24 +39,29 @@ class Navigation:
         self.page_scope = self.scope + "\0" + meta["generation"] + "\0" + query
 
     def reference(self, node: Declaration) -> str:
+        scope = self.scope
         if node.kind == "block":
-            content = self.reader.source(node.path)
-            identity = digest(node.path + hashlib.sha256(content).hexdigest())
+            identity = digest(node.path + self.reader.file_digest(node.path))
             key = f"b{identity}-{node.start}-{node.end}"
         else:
             key = "r" + base64.urlsafe_b64encode(
                 bytes.fromhex(node.id)
             ).decode().rstrip("=")
-        return self.view + key + "." + digest(self.scope + key, 7)
+            # The ordinal that distinguishes overloads can change when an
+            # earlier declaration is added, reordered or deleted.
+            if self.reader.has_overloads(node):
+                scope += "\0" + self.reader.file_digest(node.path)
+        return self.view + key + "." + digest(scope + key, 7)
 
     def resolve(self, ref: str) -> Declaration | None:
         if not ref.startswith(self.view):
             return None
         key, _, stamp = ref.removeprefix(self.view).partition(".")
+        if re.fullmatch(r"r[\w-]{22}", key, re.ASCII):
+            node = self.reader.get(base64.urlsafe_b64decode(key[1:] + "==").hex())
+            return node if node and self.reference(node) == ref else None
         if stamp != digest(self.scope + key, 7):
             return None
-        if re.fullmatch(r"r[\w-]{22}", key, re.ASCII):
-            return self.reader.get(base64.urlsafe_b64decode(key[1:] + "==").hex())
         match = re.fullmatch(r"b([\w-]{14})-(\d{1,9})-(\d{1,9})", key, re.ASCII)
         if match:
             for path, checksum in self.reader.manifest().items():

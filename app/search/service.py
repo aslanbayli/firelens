@@ -34,7 +34,11 @@ class SearchService:
             raise ValueError("Fuzzy queries must be at most 256 characters")
         with self.indexes.current(repo, cancellation_callback, refresh=False) as reader:
             warnings = warnings_for(reader.metadata)
-            nodes = [] if mode == "fuzzy" else reader.exact(query, path, limit)
+            nodes = (
+                reader.exact(query, path, limit)
+                if mode in {"auto", "exact", "graph"}
+                else []
+            )
             evidence = {n.id: "exact" for n in nodes}
             if mode == "auto" and nodes:
                 mode = "exact"

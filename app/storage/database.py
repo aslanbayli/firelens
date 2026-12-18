@@ -197,6 +197,20 @@ class IndexReader:
         ).fetchone()
         return row[0] if row else None
 
+    def file_digest(self, path: str) -> str:
+        return self._db.execute(
+            "SELECT digest FROM files WHERE path=?", (path,)
+        ).fetchone()[0]
+
+    def has_overloads(self, node: Declaration) -> bool:
+        return (
+            self._db.execute(
+                "SELECT 1 FROM symbols WHERE qualified_name=? AND path=? AND id<>? LIMIT 1",
+                (node.qualified_name, node.path, node.id),
+            ).fetchone()
+            is not None
+        )
+
     def file_info(self, path: str) -> tuple[str, int] | None:
         row = self._db.execute(
             "SELECT language,lines FROM files WHERE path=?", (path,)
@@ -228,7 +242,12 @@ class IndexReader:
               ORDER BY qualified_name=? DESC, path, start, id LIMIT ?""",
             [name, short, name, -len(name) - 1, "." + name, *args, name, limit],
         )
-        return [_node(row) for row in rows]
+        matches = [_node(row) for row in rows]
+        # An exact module-qualified identity takes precedence over a suffix
+        # match in a nested package. Keep all genuine overloads available.
+        if matches and matches[0].qualified_name == name:
+            return [node for node in matches if node.qualified_name == name]
+        return matches
 
     def at(self, path: str, line: int) -> Declaration | None:
         row = self._db.execute(

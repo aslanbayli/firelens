@@ -142,6 +142,34 @@ class ContextTests(unittest.TestCase):
         guide.write_text("Different text\n")
         self.assertEqual(self.ask(ref=item["ref"]).status, "stale")
 
+    def test_full_name_wins_over_a_suffix_in_another_package(self):
+        nested = self.root / "other"
+        nested.mkdir()
+        (nested / "pricing.py").write_text("def discount(total): return total - 9\n")
+        answer = self.ask(symbol="pricing.discount", detail="implementation")
+        self.assertEqual(len(answer.items), 1)
+        self.assertIn("return total - 5", answer.render())
+        self.assertEqual(self.ask(symbol="discount").status, "ambiguous")
+
+    def test_old_overload_references_never_follow_a_reassigned_ordinal(self):
+        path = self.root / "pricing.py"
+        first = "def quote(price: int): return 1\n"
+        second = "def quote(price: str): return 2\n"
+        path.write_text(first + second)
+        choices = self.ask(symbol="pricing.quote")
+        self.assertEqual(choices.status, "ambiguous")
+        self.assertEqual(len(choices.items), 2)
+        ref = choices.items[0]["ref"]
+        self.assertIn("return 1", self.ask(ref=ref, detail="implementation").render())
+        path.write_text(second + first)
+        self.assertEqual(self.ask(ref=ref).status, "stale")
+        path.write_text(second)
+        self.assertEqual(self.ask(ref=ref).status, "stale")
+        self.assertIn(
+            "return 2",
+            self.ask(symbol="pricing.quote", detail="implementation").render(),
+        )
+
     def test_minimum_budget_oversize_and_complete_paged_reopen(self):
         root = create(self.base / "large", "large")
         for as_json in [True, False]:

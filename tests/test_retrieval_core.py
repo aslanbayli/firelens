@@ -69,6 +69,15 @@ class RetrievalTests(unittest.TestCase):
                     [],
                 )
 
+    def test_explicit_lexical_search_includes_docs_even_when_a_symbol_matches(self):
+        (self.root / "manual.md").write_text("# Guide\nApply the discount.\n")
+        self.runtime.index_repository(self.root)
+        result = self.runtime.search_code(
+            self.root, "discount", mode="lexical", top_k=20
+        )
+        self.assertIn("manual.md", {hit.file_path for hit in result.ranked_results})
+        self.assertTrue(all(hit.evidence == "lexical" for hit in result.ranked_results))
+
     def test_literal_fts_metacharacters_cannot_change_sql(self):
         for query in ("*?", '" OR 1=1 --', "discount NEAR(*", "🧩"):
             self.runtime.search_code(self.root, query, "lexical")
