@@ -27,6 +27,9 @@ CREATE TABLE files (
     path TEXT PRIMARY KEY, language TEXT NOT NULL, digest TEXT NOT NULL,
     content BLOB NOT NULL, lines INTEGER NOT NULL
 );
+CREATE TABLE file_issues (
+    path TEXT PRIMARY KEY REFERENCES files(path), message TEXT NOT NULL
+);
 CREATE TABLE symbols (
     id TEXT PRIMARY KEY, provider_id TEXT NOT NULL,
     path TEXT NOT NULL REFERENCES files(path), language TEXT NOT NULL,
@@ -122,6 +125,7 @@ class IndexReader:
         """Compare logical content across builds, ignoring row IDs and timestamps."""
         queries = {
             "files": "SELECT path,language,digest,lines FROM files ORDER BY path",
+            "file_issues": "SELECT path,message FROM file_issues ORDER BY path",
             "symbols": """SELECT id,path,language,kind,name,qualified_name,start,end,is_test,
                             start_byte,end_byte,signature_end FROM symbols ORDER BY id""",
             "edges": "SELECT * FROM edges ORDER BY 1,2,3,4,5,6,7,8",
@@ -150,6 +154,12 @@ class IndexReader:
             "SELECT language,lines FROM files WHERE path=?", (path,)
         ).fetchone()
         return (row[0], row[1]) if row else None
+
+    def file_issue(self, path: str) -> str | None:
+        row = self._db.execute(
+            "SELECT message FROM file_issues WHERE path=?", (path,)
+        ).fetchone()
+        return row[0] if row else None
 
     def get(self, identity: str) -> Declaration | None:
         row = self._db.execute(
@@ -348,7 +358,11 @@ class SQLiteIndexStore:
             try:
                 with self.read_connection() as old:
                     reader = IndexReader(old)
-                    if reader.metadata["root"] == str(root) and reader.metadata["fts5"]:
+                    if (
+                        reader.metadata["root"] == str(root)
+                        and reader.metadata["fts5"]
+                        and "issue_count" in reader.metadata
+                    ):
                         old.backup(db)
                         previous = reader.manifest()
                         fts = True
@@ -358,7 +372,8 @@ class SQLiteIndexStore:
                 previous = {}
         if fts:
             db.executescript(
-                "DELETE FROM edges; DELETE FROM unresolved; DELETE FROM symbols; DELETE FROM metadata;"
+                "DELETE FROM edges; DELETE FROM unresolved; DELETE FROM symbols;"
+                "DELETE FROM file_issues; DELETE FROM metadata;"
             )
         else:
             db.executescript(SCHEMA)
@@ -396,6 +411,7 @@ class SQLiteIndexStore:
                         for first, last, text in lexical_blocks(content)
                     ),
                 )
+        db.executemany("INSERT INTO file_issues VALUES(?,?)", batch.file_issues.items())
         db.executemany(
             "INSERT INTO symbols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             map(astuple, batch.nodes),
@@ -418,6 +434,7 @@ class SQLiteIndexStore:
             "capabilities": batch.capabilities,
             "fts5": fts,
             "diagnostics": batch.diagnostics[:20],
+            "issue_count": len(batch.file_issues),
             "files": len(snapshot.sources),
             "symbols": sum(n.kind != "file" for n in batch.nodes),
             "nodes": len(batch.nodes),
@@ -443,6 +460,7 @@ class SQLiteIndexStore:
         if dict(db.execute("SELECT path,digest FROM files")) != snapshot.manifest:
             raise RuntimeError("Index manifest mismatch")
         for table, records in (
+            ("file_issues", batch.file_issues),
             ("symbols", batch.nodes),
             ("edges", batch.edges),
             ("unresolved", batch.unresolved),

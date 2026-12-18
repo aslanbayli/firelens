@@ -26,6 +26,10 @@ from app.storage.locking import DatabaseLockBusyError
 
 def warnings_for(meta: dict) -> list[str]:
     warnings = list(meta["diagnostics"])
+    if meta.get("issue_count", 0) > len(warnings):
+        warnings.append(
+            f"{meta['issue_count']} files with parser warnings. Showing a sample."
+        )
     if not meta["fts5"]:
         warnings.insert(
             0,

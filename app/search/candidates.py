@@ -18,12 +18,28 @@ def block(reader: IndexReader, path: str, first: int, last: int) -> Declaration:
 def lexical(
     reader: IndexReader, query: str, path: str | None, limit: int
 ) -> list[Declaration]:
+    return [node for node, _ in lexical_hits(reader, query, path, limit)]
+
+
+def lexical_hits(
+    reader: IndexReader,
+    query: str,
+    path: str | None,
+    limit: int,
+    *,
+    distinct_files=False,
+) -> list[tuple[Declaration, int]]:
+    """Preserve the actual matching line even inside a long declaration."""
     candidates = {}
+    paths = set()
     for hit in reader.text(query, path, limit * 3):
+        if distinct_files and hit.path in paths:
+            continue
         node = reader.at(hit.path, hit.line)
         if node is None:
             node = block(reader, hit.path, hit.start, hit.end)
-        candidates[node.id] = node
+        candidates.setdefault(node.id, (node, hit.line))
+        paths.add(hit.path)
         if len(candidates) >= limit:
             break
     return list(candidates.values())

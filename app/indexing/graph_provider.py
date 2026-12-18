@@ -70,6 +70,11 @@ class GraphBatch:
     diagnostics: list[str] = field(default_factory=list)
     versions: dict[str, str] = field(default_factory=dict)
     capabilities: dict[str, str] = field(default_factory=dict)
+    file_issues: dict[str, str] = field(default_factory=dict)
+
+    def issue(self, path: str, message: str) -> None:
+        self.file_issues[path] = message
+        self.diagnostics.append(f"{path}: {message}")
 
 
 class GraphProvider(Protocol):

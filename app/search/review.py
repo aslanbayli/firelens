@@ -212,10 +212,7 @@ class ReviewSelection:
                 if c < d:
                     lines.extend(_excerpt(new, start - 1, end, "+"))
                 self.add(node, action, previous, "\n".join(lines), start, end)
-            failed = new_path and any(
-                note.startswith(new_path + ":")
-                for note in self.after.metadata["diagnostics"]
-            )
+            failed = new_path and self.after.file_issue(new_path)
             for key, node in removed.items():
                 if key not in current and not failed:
                     start = max(a + 1, node.start)

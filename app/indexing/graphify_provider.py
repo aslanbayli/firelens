@@ -263,9 +263,7 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
         raise ProviderError("Invalid provider metadata")
     for path, info in facts.items():
         if path in sources and info.get("missing_grammar"):
-            batch.diagnostics.append(
-                f"{path}: optional grammar unavailable, ranges may be missing"
-            )
+            batch.issue(path, "optional grammar unavailable, ranges may be missing")
     failed = {
         path
         for path, info in facts.items()
@@ -275,9 +273,7 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
         if isinstance(path, str) and path in sources:
             failed.add(path)
     for path in sorted(failed):
-        batch.diagnostics.append(
-            f"{path}: parse failed or incomplete, lexical evidence only"
-        )
+        batch.issue(path, "parse failed or incomplete, lexical evidence only")
     eligible = {path: body for path, body in sources.items() if path not in failed}
     nodes = _declarations(raw, eligible, batch, lines, facts)
     bindings = LocalBindings(batch, facts, lines)

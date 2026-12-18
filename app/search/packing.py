@@ -244,6 +244,13 @@ class Packer:
                 )
             accepted.append(entry)
 
+        # A parser warning qualifies the evidence. Give it space before
+        # spending the rest of the budget on longer source excerpts.
+        for message in selection.notes[:5]:
+            result.notes.append(safe_text(message[:240]))
+            if not self.fits(result):
+                result.notes.pop()
+                break
         covered = {}
         for index, entry in enumerate(entries):
             if index >= len(accepted) and not reserve(entry):
@@ -283,11 +290,6 @@ class Packer:
                 result.items[index] = original
                 if self.request.ref and level == "implementation" and len(entries) == 1:
                     return self.page_source(entry, 0, receipt)
-        for message in selection.notes[:5]:
-            result.notes.append(safe_text(message[:240]))
-            if not self.fits(result):
-                result.notes.pop()
-                break
         if status == "ok" and (
             result.truncated
             or result.cursor

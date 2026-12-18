@@ -251,3 +251,26 @@ class ContextTests(unittest.TestCase):
             self.runtime.context(
                 ContextRequest(symbol="x"), cancellation_callback=lambda: True
             )
+
+    def test_weak_queries_focus_real_matching_lines_and_vary_paths(self):
+        (self.root / "first.py").write_text(
+            "def calculate():\n"
+            + "    value = 0\n" * 30
+            + "    return promo_lookup(value)\n\n"
+            + "def again():\n    return promo_lookup(3)\n"
+        )
+        (self.root / "other.py").write_text("cache = promo_lookup(5)\n")
+        result = self.ask(query="promo_lookup", budget=700)
+        self.assertEqual(result.status, "partial")
+        self.assertEqual(len(result.items), 2)
+        self.assertEqual(
+            {r["location"].split(":")[0] for r in result.items},
+            {"first.py", "other.py"},
+        )
+        self.assertTrue(all("promo_lookup" in r["source"] for r in result.items))
+        self.assertFalse(any(r.get("via") for r in result.items))
+
+    def test_unindexed_frame_suggests_text_recovery(self):
+        result = self.ask(at="pricing.py:400")
+        self.assertEqual(result.status, "no_match")
+        self.assertIn("text query", result.render())

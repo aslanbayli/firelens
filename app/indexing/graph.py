@@ -39,7 +39,7 @@ class PythonProvider:
                 SourceFile(path, "python", data.decode("utf-8", "replace"))
             )
             if doc.diagnostics:
-                batch.diagnostics.append(f"{path}: parse failed, lexical evidence only")
+                batch.issue(path, "parse failed, lexical evidence only")
                 continue
             batch.capabilities["python"] = "structural"
             kinds = {symbol.qualified_name: symbol.kind for symbol in doc.symbols}

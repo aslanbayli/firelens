@@ -179,3 +179,26 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("text only", result.render())
         self.assertIn("totally_new", result.render())
         self.assertNotIn("deleted", result.render())
+
+    def test_parser_problem_after_summary_limit_is_not_a_deletion(self):
+        for i in range(25):
+            (self.root / f"bad{i}.py").write_text("def invalid(:\n")
+        git(self.root, "add", "--all")
+        git(self.root, "commit", "-qm", "test: include malformed neighbors")
+        (self.root / "pricing.py").write_text(
+            "def discount(:\n    unusual_identifier = 3\n"
+        )
+        review = self.ask(diff="worktree", path="pricing.py")
+        self.assertIn("text only", review.render())
+        self.assertNotIn("deleted", review.render())
+        for opts in (
+            {"at": "pricing.py:1"},
+            {"query": "unusual_identifier"},
+            {"symbol": "discount", "path": "pricing.py"},
+        ):
+            result = self.ask(**opts)
+            self.assertIn("parse failed", result.render())
+            self.assertNotIn("bad0.py", result.render())
+        (self.root / "pricing.py").write_text("def discount(n): return n + 1\n")
+        repaired = self.ask(symbol="pricing.discount")
+        self.assertNotIn("parse failed", repaired.render())

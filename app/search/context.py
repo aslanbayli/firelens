@@ -12,7 +12,7 @@ from app.indexing.git import GitUnavailable
 from app.indexing.git_snapshot import capture
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService, warnings_for
-from app.search.candidates import block, fuzzy, lexical
+from app.search.candidates import block, fuzzy, lexical_hits
 from app.search.evidence import Evidence, Selection, Traversal
 from app.search.handles import Navigation
 from app.search.packing import Packer
@@ -140,6 +140,7 @@ class ContextService:
                 "stale", notes=["Cursor expired. Repeat without cursor."]
             )
         weak = False
+        focus = {}
         if request.ref:
             node = nav.resolve(request.ref)
             if not node or (
@@ -175,16 +176,37 @@ class ContextService:
             if not nodes:
                 weak = True
                 if request.query:
-                    nodes = lexical(reader, query, path, 20)
+                    hits = lexical_hits(
+                        reader,
+                        query,
+                        path,
+                        20,
+                        distinct_files=not path or not reader.file_info(path),
+                    )
+                    nodes = [node for node, _ in hits]
+                    focus = {node.id: line for node, line in hits}
                 if not nodes and " " not in query:
                     nodes = fuzzy(reader, query, path, self.settings, 10, cancel)
         if not nodes:
             notes = ["Try native search or a source location."]
+            if location:
+                notes = [
+                    "No indexed source at this line. Try a text query or a native read."
+                ]
+            if path and (issue := reader.file_issue(path)):
+                notes.insert(0, issue)
             if not reader.metadata["fts5"] and request.query:
                 notes.insert(0, "FTS5 unavailable.")
             return ContextResult("no_match", notes=notes)
         if weak:
-            selection = Selection([Evidence(n, "match", "candidate") for n in nodes])
+            selection = Selection(
+                [
+                    Evidence(n, "match", "candidate", focus=focus.get(n.id))
+                    for n in nodes
+                ]
+            )
+            if issue := reader.file_issue(nodes[0].path):
+                selection.notes.append(f"{nodes[0].path}: {issue}")
             return packer.pack(selection, "partial")
         if len(nodes) > 1:
             selection = Selection(
@@ -193,7 +215,9 @@ class ContextService:
             )
             return packer.pack(selection, "ambiguous")
         selection = Traversal(reader, cancel).select(nodes[0], request, line)
+        if issue := reader.file_issue(nodes[0].path):
+            selection.notes.append(f"{nodes[0].path}: {issue}")
         for warning in warnings_for(reader.metadata):
-            if warning.startswith((nodes[0].path + ":", "Graphify ", "SQLite ")):
+            if warning.startswith(("Graphify ", "SQLite ")):
                 selection.notes.append(warning)
-        return packer.pack(selection)
+        return packer.pack(selection, "partial" if issue else "ok")
