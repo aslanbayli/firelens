@@ -270,6 +270,7 @@ def main():
     # Isolated mode has no working directory or project on sys.path. Import
     # this trusted sibling, then remove the directory before loading Graphify.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from graphify_cache import PythonCache
     from graphify_syntax import link_facts, supplement
     from graphify_web import WebTests
 
@@ -281,6 +282,9 @@ def main():
     inputs = json.loads((work / "inputs.json").read_bytes())
     paths = [root / name for name in inputs]
     facts = {}
+    cache = (
+        PythonCache(root, inputs, facts) if (work / "prior.jsonl").is_file() else None
+    )
     capture_ranges(upstream, root, facts, inputs, link_facts, WebTests)
     supported = [p for p in paths if p.suffix.casefold() not in {".html", ".htm"}]
     raw = (
@@ -323,6 +327,7 @@ def main():
         "facts": facts,
         "versions": versions,
         "failed": failed,
+        "cache_hits": cache.save(facts) if cache else 0,
     }
     with (work / "result.json").open("xb") as output:
         for chunk in json.JSONEncoder(separators=(",", ":")).iterencode(result):

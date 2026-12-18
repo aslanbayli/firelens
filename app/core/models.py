@@ -65,6 +65,7 @@ class IndexStatusResponse(BaseModel):
     lexical_document_count: int = 0
     graph_node_count: int = 0
     graph_edge_count: int = 0
+    reused_ast_count: int = 0
     unresolved_graph_fact_count: int = 0
     added_file_count: int = 0
     changed_file_count: int = 0

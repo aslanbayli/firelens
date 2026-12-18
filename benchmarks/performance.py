@@ -132,6 +132,7 @@ def subject(root, data, count):
         "first_index_and_context_ms": round(first, 3),
         "repeat_index_ms": round(unchanged, 3),
         "one_file_refresh_ms": round(edit, 3),
+        "reused_ast_count": edited.reused_ast_count,
         "index_bytes": Path(edited.database_path).stat().st_size,
         "context_bytes": len(example.encode()) + 1,
         "budget": request.budget,

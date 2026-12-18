@@ -2,6 +2,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -164,6 +165,30 @@ class GenerationTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.build()
         self.assertEqual(self.db.read_bytes(), old)
+
+    def test_cached_asts_are_bound_to_current_source_hashes_and_ignore_corruption(self):
+        self.batch = GraphifyProvider().extract(self.snapshot.sources, fragments={})
+        self.build()
+        with self.store.reader() as reader:
+            self.assertEqual(
+                reader.reusable_fragments(self.snapshot.manifest), self.batch.fragments
+            )
+            with self.assertRaises(OperationCancelledError):
+                reader.reusable_fragments(self.snapshot.manifest, cancel=lambda: True)
+            with patch("app.storage.database.MAX_CACHE", 1):
+                self.assertEqual(reader.reusable_fragments(self.snapshot.manifest), {})
+            subset = {
+                "checkout.py": self.snapshot.manifest["checkout.py"],
+                "pricing.py": "changed",
+            }
+            self.assertEqual(set(reader.reusable_fragments(subset)), {"checkout.py"})
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            connection.execute(
+                "UPDATE fragments SET data=x'00' WHERE path='checkout.py'"
+            )
+        with self.store.reader() as reader:
+            self.assertEqual(reader.reusable_fragments(subset), {})
+            self.assertTrue(reader.exact("discount"))
 
     def test_empty_generation(self):
         self.batch = GraphBatch("empty")

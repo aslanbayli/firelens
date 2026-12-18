@@ -113,7 +113,9 @@ An unchanged item can shrink to its current location and reference. Changed sour
 
 After installation the retrieval path needs no model, key, GPU, service or network access. A private worker runs [Graphify 0.9.130](https://pypi.org/project/graphifyy/0.9.130/) on a temporary copy of eligible source bytes. FireLens preserves directed relationships and ranges in SQLite, indexes documentation with FTS5, ranks citations, and packs the response. It never needs to run the indexed project's code.
 
-Every context request reconciles the authorized file contents. Unchanged generations reuse the graph. A change currently rebuilds the structural graph and updates lexical blocks for changed files. New generations are verified before atomic replacement. Progress goes to stderr on the CLI. Cancel a long operation with Ctrl-C or MCP cancellation.
+Every context request reconciles the authorized file contents. Unchanged generations reuse the graph. After edits, FireLens updates lexical blocks for changed files and resolves cross-file links across the full current project. When only existing Python files change, the worker can reuse Graphify's AST cache and matching source ranges for unchanged Python files. Added, moved or deleted files and other source or configuration changes trigger a full structural rebuild. The `reused_ast_count` in `status` describes the most recent build.
+
+New generations are verified before atomic replacement. Progress goes to stderr on the CLI. Cancel a long operation with Ctrl-C or MCP cancellation.
 
 ```sh
 firelens status .

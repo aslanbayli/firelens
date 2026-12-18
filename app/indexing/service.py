@@ -67,6 +67,7 @@ def _status(repo: ResolvedRepository, state: str, meta=None, changes=((), (), ()
         symbol_count=meta["symbols"],
         graph_node_count=meta["nodes"],
         graph_edge_count=meta["edges"],
+        reused_ast_count=meta.get("cache_hits", 0),
         lexical_document_count=meta["blocks"],
         unresolved_graph_fact_count=meta["unresolved"],
         warnings=warnings_for(meta),

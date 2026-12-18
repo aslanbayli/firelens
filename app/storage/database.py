@@ -9,6 +9,7 @@ import sqlite3
 import stat
 import tempfile
 import time
+import zlib
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import astuple, dataclass
@@ -17,6 +18,7 @@ from pathlib import Path
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
 from app.indexing.blocks import lexical_blocks, terms
 from app.indexing.graph_provider import Declaration, Direction, GraphBatch, Relationship
+from app.indexing.graphify_cache import MAX_CACHE, MAX_ENTRY
 from app.indexing.languages import language_for
 from app.indexing.snapshot import Snapshot
 from app.indexing.version import INDEX_FORMAT_VERSION as FORMAT
@@ -30,6 +32,9 @@ CREATE TABLE files (
 );
 CREATE TABLE file_issues (
     path TEXT PRIMARY KEY REFERENCES files(path), message TEXT NOT NULL
+);
+CREATE TABLE fragments (
+    path TEXT PRIMARY KEY REFERENCES files(path), checksum BLOB NOT NULL, data BLOB NOT NULL
 );
 CREATE TABLE symbols (
     id TEXT PRIMARY KEY, provider_id TEXT NOT NULL,
@@ -79,7 +84,18 @@ REQUIRED_METADATA = {
     "unresolved",
     "blocks",
 }
-REQUIRED_TABLES = {"files", "file_issues", "symbols", "edges", "unresolved"}
+REQUIRED_TABLES = {
+    "files",
+    "file_issues",
+    "symbols",
+    "edges",
+    "unresolved",
+    "fragments",
+}
+
+
+def _fragment_checksum(path: str, digest: str, data: bytes) -> bytes:
+    return hashlib.sha256(path.encode() + b"\0" + digest.encode() + data).digest()
 
 
 def default_database_path(
@@ -168,6 +184,35 @@ class IndexReader:
 
     def manifest(self) -> dict[str, str]:
         return dict(self._db.execute("SELECT path,digest FROM files"))
+
+    def reusable_fragments(
+        self, manifest: dict[str, str], cancel: CancellationCallback | None = None
+    ) -> dict[str, bytes]:
+        """Only deliver bounded, intact entries for current authorized bytes."""
+        rows = self._db.execute(
+            "SELECT path,checksum,data FROM fragments WHERE length(data)<=? ORDER BY path",
+            (MAX_ENTRY,),
+        )
+        fragments = {}
+        total = 0
+        for path, checksum, data in rows:
+            raise_if_cancelled(cancel)
+            if path not in manifest or not isinstance(data, bytes):
+                continue
+            if checksum != _fragment_checksum(path, manifest[path], data):
+                continue
+            try:
+                decoder = zlib.decompressobj()
+                row = decoder.decompress(data, MAX_ENTRY + 1)
+            except zlib.error:
+                continue
+            if not decoder.eof or len(row) > MAX_ENTRY:
+                continue
+            total += len(row)
+            if total > MAX_CACHE:
+                break
+            fragments[path] = row
+        return fragments
 
     def audit_digests(self) -> dict[str, str]:
         """Compare logical content across builds, ignoring row IDs and timestamps."""
@@ -483,7 +528,7 @@ class SQLiteIndexStore:
         if fts:
             db.executescript(
                 "DELETE FROM edges; DELETE FROM unresolved; DELETE FROM symbols;"
-                "DELETE FROM file_issues; DELETE FROM metadata;"
+                "DELETE FROM file_issues; DELETE FROM fragments; DELETE FROM metadata;"
             )
         else:
             db.executescript(SCHEMA)
@@ -521,6 +566,11 @@ class SQLiteIndexStore:
                         for first, last, text in lexical_blocks(content)
                     ),
                 )
+        for path, row in batch.fragments.items():
+            raise_if_cancelled(cancel)
+            data = zlib.compress(row, level=1)
+            checksum = _fragment_checksum(path, snapshot.manifest[path], data)
+            db.execute("INSERT INTO fragments VALUES(?,?,?)", (path, checksum, data))
         db.executemany("INSERT INTO file_issues VALUES(?,?)", batch.file_issues.items())
         db.executemany(
             "INSERT INTO symbols VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -540,6 +590,7 @@ class SQLiteIndexStore:
             "digest": snapshot.digest,
             "policy": policy,
             "provider": batch.provider,
+            "cache_hits": batch.cache_hits,
             "versions": batch.versions,
             "capabilities": batch.capabilities,
             "fts5": fts,
@@ -570,6 +621,7 @@ class SQLiteIndexStore:
         if dict(db.execute("SELECT path,digest FROM files")) != snapshot.manifest:
             raise RuntimeError("Index manifest mismatch")
         for table, records in (
+            ("fragments", batch.fragments),
             ("file_issues", batch.file_issues),
             ("symbols", batch.nodes),
             ("edges", batch.edges),

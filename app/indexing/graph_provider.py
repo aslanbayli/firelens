@@ -71,6 +71,8 @@ class GraphBatch:
     versions: dict[str, str] = field(default_factory=dict)
     capabilities: dict[str, str] = field(default_factory=dict)
     file_issues: dict[str, str] = field(default_factory=dict)
+    fragments: dict[str, bytes] = field(default_factory=dict, repr=False)
+    cache_hits: int = 0
 
     def issue(self, path: str, message: str) -> None:
         self.file_issues[path] = message
@@ -82,8 +84,14 @@ class GraphProvider(Protocol):
 
     name: str
 
+    def can_reuse(self, previous: dict[str, str], current: dict[str, str]) -> bool: ...
+
     def extract(
-        self, sources: Sources, cancel: CancellationCallback | None = None
+        self,
+        sources: Sources,
+        cancel: CancellationCallback | None = None,
+        *,
+        fragments: dict[str, bytes] | None = None,
     ) -> GraphBatch: ...
 
 

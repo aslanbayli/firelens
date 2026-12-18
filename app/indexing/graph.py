@@ -20,8 +20,15 @@ from app.indexing.python_adapter import PythonAdapter
 class PythonProvider:
     name = "python_ast@3"
 
+    def can_reuse(self, previous, current) -> bool:
+        return False
+
     def extract(
-        self, sources: Sources, cancel: CancellationCallback | None = None
+        self,
+        sources: Sources,
+        cancel: CancellationCallback | None = None,
+        *,
+        fragments: dict[str, bytes] | None = None,
     ) -> GraphBatch:
         batch = GraphBatch(self.name)
         adapter = PythonAdapter()

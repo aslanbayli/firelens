@@ -38,6 +38,8 @@ Add `--deny-network` on macOS to sandbox the measured processes while leaving th
 
 ## Historical and upstream controls
 
+The [incremental parity tests](../tests/test_incremental_parity.py) compare Python edits with clean extraction, including an invalid declaration, changed imports and renamed targets. The worker can restore Graphify's portable Python AST entries and matching source ranges when only existing Python files changed. The private SQLite generation stores compressed entries with checksums tied to each path and source digest. The uncompressed limits are 512 KiB per entry and 16 MiB per generation. Any miss falls back to parsing that file. Cross-file resolution sees every current input on every rebuild. The timing report includes the number of AST hits on a one-file edit.
+
 The original version requires its own environment. It has a much larger dependency set, including ML packages. The [control script](baseline_v4.py) uses the original fake embedder for indexing. It never downloads or runs a model. The historical suite and control should run only on the trusted reference archive.
 
 ```sh

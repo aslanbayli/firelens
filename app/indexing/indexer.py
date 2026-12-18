@@ -44,7 +44,7 @@ def policy_id(settings: Settings, provider: GraphProvider) -> str:
         provider.name,
         getattr(provider, "grammars", ()),
         repr(settings.limits),
-        "source-policy-9",
+        "source-policy-10",
     ]
     return hashlib.sha256(json.dumps(policy).encode()).hexdigest()
 
@@ -81,6 +81,7 @@ def index_to_sqlite(
         report("scan", "Checking authorized files")
         snapshot = frozen if frozen is not None else scan(root, settings.limits, cancel)
         previous = {}
+        fragments = {}
         if store.db_path.is_file():
             try:
                 with store.read_connection() as db:
@@ -89,13 +90,19 @@ def index_to_sqlite(
                         report("ready", "Index is current", 1)
                         return reader.metadata, ([], [], []), False
                     previous = reader.manifest()
+                    if (
+                        reader.metadata["root"] == str(root)
+                        and reader.metadata["policy"] == policy
+                        and provider.can_reuse(previous, snapshot.manifest)
+                    ):
+                        fragments = reader.reusable_fragments(snapshot.manifest, cancel)
             except (sqlite3.DatabaseError, KeyError, ValueError):
                 previous = {}
         changes = snapshot.changes(previous)
         report(
             "graph", f"Extracting {len(snapshot.sources)} files with {provider.name}"
         )
-        batch = provider.extract(snapshot.sources, cancel)
+        batch = provider.extract(snapshot.sources, cancel, fragments=fragments)
         if settings.graph_provider == "graphify" and isinstance(
             provider, PythonProvider
         ):

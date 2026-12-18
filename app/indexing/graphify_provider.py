@@ -26,6 +26,7 @@ from app.indexing.graph_provider import (
     test_path,
 )
 from app.indexing.graphify_bindings import LocalBindings, compatible
+from app.indexing.graphify_cache import MAX_CACHE, MAX_ENTRY, read_entries
 from app.indexing.languages import TEXT_ONLY, language_for
 
 VERSION = "0.9.130"
@@ -475,6 +476,13 @@ def _reconcile_calls(batch, facts, lines, bindings):
 class GraphifyProvider:
     name = f"graphifyy@{VERSION}"
 
+    def can_reuse(self, previous: dict[str, str], current: dict[str, str]) -> bool:
+        """Keep Python ASTs only across Python edits on a fixed project layout."""
+        return previous.keys() == current.keys() and all(
+            path.endswith(".py") or current[path] == digest
+            for path, digest in previous.items()
+        )
+
     def __init__(self, *, timeout: float = 180, python: str = sys.executable):
         self.timeout = timeout
         self.python = python
@@ -488,7 +496,11 @@ class GraphifyProvider:
         )
 
     def extract(
-        self, sources: Sources, cancel: CancellationCallback | None = None
+        self,
+        sources: Sources,
+        cancel: CancellationCallback | None = None,
+        *,
+        fragments: dict[str, bytes] | None = None,
     ) -> GraphBatch:
         raise_if_cancelled(cancel)
         with tempfile.TemporaryDirectory(prefix="firelens-graph-") as temp:
@@ -519,6 +531,16 @@ class GraphifyProvider:
                     inputs[path] = test_path(path)
             if not inputs:
                 return normalize({"nodes": [], "edges": [], "failed": invalid}, sources)
+            if fragments is not None and any(name.endswith(".py") for name in inputs):
+                with (work / "prior.jsonl").open("xb") as cache:
+                    for name, row in fragments.items():
+                        raise_if_cancelled(cancel)
+                        if (
+                            name in inputs
+                            and len(row) <= MAX_ENTRY
+                            and cache.tell() + len(row) <= MAX_CACHE
+                        ):
+                            cache.write(row)
             (work / "inputs.json").write_text(json.dumps(inputs), encoding="utf-8")
             output = self._run(root, cancel)
             raise_if_cancelled(cancel)
@@ -531,7 +553,16 @@ class GraphifyProvider:
             if not isinstance(output.get("failed"), list):
                 raise ProviderError("Invalid failed file list")
             output["failed"].extend(invalid)
-            return normalize(output, sources)
+            batch = normalize(output, sources)
+            if fragments is not None:
+                for name, *_, row in read_entries(work / "next.jsonl"):
+                    raise_if_cancelled(cancel)
+                    if name in inputs and name not in batch.file_issues:
+                        batch.fragments[name] = row
+                hits = output.get("cache_hits")
+                if type(hits) is int and 0 <= hits <= len(fragments):
+                    batch.cache_hits = hits
+            return batch
 
     def _run(self, root, cancel):
         worker = Path(__file__).with_name("graphify_worker.py").resolve()
