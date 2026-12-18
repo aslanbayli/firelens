@@ -114,9 +114,10 @@ def capture_ranges(upstream, root: Path, facts: dict) -> None:
         parser, error = _get_parser(config.ts_module, config.ts_language_fn)
         if error:
             return original(path, config, **options)
+        original_bytes = path.read_bytes()
         source = options.get("source_override")
         if source is None:
-            source = path.read_bytes()
+            source = original_bytes
         if config.ts_module == "tree_sitter_cpp":
             source = source.replace(b"\r\n", b"\n")
         if source and not source.endswith(b"\n"):
@@ -126,7 +127,10 @@ def capture_ranges(upstream, root: Path, facts: dict) -> None:
         options["tree"] = tree
         result = original(path, config, **options)
         relative = path.resolve().relative_to(root).as_posix()
-        facts[relative] = tree_facts(tree, source, config, upstream)
+        info = tree_facts(tree, source, config, upstream)
+        if source != original_bytes:
+            restore_offsets(info, source, original_bytes)
+        facts[relative] = info
         return result
 
     # Graphify's public extract returns locations only. This single pinned
@@ -134,9 +138,37 @@ def capture_ranges(upstream, root: Path, facts: dict) -> None:
     upstream._extract_generic = with_ranges
 
 
+def restore_offsets(info, parsed: bytes, original: bytes):
+    """Undo CRLF normalization and line-preserving masks in embedded scripts."""
+    from bisect import bisect_right
+
+    def starts(data):
+        return [0] + [i + 1 for i, char in enumerate(data) if char == 10]
+
+    parsed_lines = starts(parsed)
+    lines = starts(original)
+    for span in info["spans"]:
+        for field in ("start_byte", "end_byte", "signature_end"):
+            offset = span[field]
+            if offset is None:
+                continue
+            row = bisect_right(parsed_lines, offset) - 1
+            span[field] = (
+                min(len(original), lines[row] + offset - parsed_lines[row])
+                if row < len(lines)
+                else len(original)
+            )
+
+
 def main():
     root = Path.cwd().resolve()
     work = root.parent
+    # Isolated mode has no working directory or project on sys.path. Import
+    # this trusted sibling, then remove the directory before loading Graphify.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from graphify_syntax import supplement
+
+    sys.path.pop(0)
     restrict_io(work)
     import graphify.extract as upstream
     from graphify.build import build_from_json
@@ -144,7 +176,13 @@ def main():
     paths = [root / name for name in json.loads((work / "inputs.json").read_bytes())]
     facts = {}
     capture_ranges(upstream, root, facts)
-    raw = upstream.extract(paths, root=root, cache_root=work, parallel=False)
+    supported = [p for p in paths if p.suffix.casefold() not in {".html", ".htm"}]
+    raw = (
+        upstream.extract(supported, root=root, cache_root=work, parallel=False)
+        if supported
+        else {"nodes": [], "edges": []}
+    )
+    supplement(paths, root, raw, facts)
     # Assembly can coalesce parallel relations. Preserve extraction before
     # passing copies into Graphify's mutating directed assembler.
     nodes = raw["nodes"]
@@ -167,12 +205,18 @@ def main():
         for dist in importlib.metadata.distributions()
         if dist.name.lower().replace("_", "-").startswith(("graphifyy", "tree-sitter"))
     }
+    failed = []
+    for name in raw.get("failed_sources", []) + raw.get("skipped_sources", []):
+        if isinstance(name, str) and Path(name).resolve().is_relative_to(root):
+            relative = Path(name).resolve().relative_to(root).as_posix()
+            if facts.get(relative, {}).get("syntax") != "css":
+                failed.append(relative)
     result = {
         "nodes": nodes,
         "edges": edges,
         "facts": facts,
         "versions": versions,
-        "failed": raw.get("failed_sources", []) + raw.get("skipped_sources", []),
+        "failed": failed,
     }
     with (work / "result.json").open("xb") as output:
         for chunk in json.JSONEncoder(separators=(",", ":")).iterencode(result):

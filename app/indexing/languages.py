@@ -56,7 +56,7 @@ CONFIGURATIONS = frozenset(
         "pyproject.toml",
     }
 )
-TEXT_ONLY = frozenset({"configuration", "markdown", "restructuredtext", "html"})
+TEXT_ONLY = frozenset({"configuration", "markdown", "restructuredtext"})
 
 
 def language_for(path: str) -> str | None:

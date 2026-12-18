@@ -26,6 +26,9 @@ classifiers = [
 ]
 dependencies = [
     "graphifyy[sql]==0.9.130",
+    "tree-sitter-css==0.25.0",
+    "tree-sitter-dart==0.1.0",
+    "tree-sitter-html==0.23.2",
     "mcp>=2,<3",
     "pydantic>=2.12,<3",
     "pydantic-settings>=2.3,<3",

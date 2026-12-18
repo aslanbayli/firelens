@@ -38,9 +38,12 @@ RELATIONS = {
     "uses": "references",
     "references": "references",
     "depends_on": "references",
+    "reads_from": "references",
+    "writes_to": "references",
     "instantiates": "calls",
     "overrides": "overrides",
     "contains": "contains",
+    "defines": "contains",
     "method": "contains",
 }
 
@@ -85,10 +88,13 @@ def _span_index(facts: dict, content: bytes, lines: int) -> dict:
             continue
         if not 0 <= span["start_byte"] < span["end_byte"] <= len(content):
             continue
-        if not _label(span.get("name")) or span.get("kind") not in {
+        if not _label(span.get("name")) or span.get("kind") not in (
             "class",
             "function",
-        }:
+            "element",
+            "selector",
+            "symbol",
+        ):
             continue
         scope = span.get("scope")
         if (
@@ -161,6 +167,9 @@ def _declarations(raw, sources, batch, lines, facts):
         ]
         if owner and len(matches) > 1:
             matches = [span for span in matches if span["scope"][-1:] == [owner]]
+        if language == "dart" and not file_node and not matches:
+            # The upstream regex also matches invocation statements.
+            continue
         if not file_node and not (
             matches
             or key in parents
@@ -176,12 +185,17 @@ def _declarations(raw, sources, batch, lines, facts):
             span = {}
         else:
             span = matches[0] if len(matches) == 1 else {}
-            scope = span.get("scope", [owner] if owner else [])
+            scope = span.get("scope") or ([owner] if owner else [])
             kind = span.get(
                 "kind", "class" if item.get("_callable_class") else "symbol"
             )
-            if owner and kind != "class":
+            if (owner or (scope and language == "objc")) and kind != "class":
                 kind = "method"
+            if language in {"lua", "terraform"} and "." in name:
+                prefix, _, name = name.rpartition(".")
+                scope = [*scope, prefix]
+            if language == "erlang":
+                name = re.sub(r"/\d+$", "", name)
             qualified = ".".join((module_name(path), *scope, name))
             start, end = span.get("start", location), span.get("end")
         identity = (path, language, kind, qualified)
@@ -234,9 +248,21 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
     }
     facts = raw.get("facts", {})
     if not isinstance(facts, dict) or any(
-        not isinstance(value, dict) for value in facts.values()
+        not isinstance(value, dict)
+        or not isinstance(value.get("spans", []), list)
+        or not isinstance(value.get("calls", []), list)
+        for value in facts.values()
     ):
         raise ProviderError("Invalid syntax facts")
+    if not isinstance(raw.get("failed", []), list) or not isinstance(
+        batch.versions, dict
+    ):
+        raise ProviderError("Invalid provider metadata")
+    for path, info in facts.items():
+        if path in sources and info.get("missing_grammar"):
+            batch.diagnostics.append(
+                f"{path}: optional grammar unavailable, ranges may be missing"
+            )
     failed = {
         path
         for path, info in facts.items()
@@ -280,7 +306,8 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
         callee = nodes[target][0]
         confidence = "explicit" if classification == "EXTRACTED" else "inferred"
         locations = [line]
-        for other in item.get("also_seen") or ():
+        repeated = item.get("also_seen")
+        for other in repeated if isinstance(repeated, list) else ():
             if isinstance(other, dict) and other.get("source_file") == caller.path:
                 extra = _line(other.get("source_location"), lines[caller.path])
                 if extra:
@@ -366,6 +393,7 @@ class GraphifyProvider:
             root = work / "repo"
             root.mkdir()
             inputs = []
+            invalid = []
             for path, content in sorted(sources.items()):
                 raise_if_cancelled(cancel)
                 if not _safe_path(path):
@@ -375,6 +403,11 @@ class GraphifyProvider:
                     language in TEXT_ONLY and language != "configuration"
                 ):
                     continue
+                try:
+                    content.decode("utf-8")
+                except UnicodeDecodeError:
+                    invalid.append(path)
+                    continue
                 target = root / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with target.open("xb") as stream:
@@ -382,12 +415,19 @@ class GraphifyProvider:
                 if language != "configuration":
                     inputs.append(path)
             if not inputs:
-                return normalize({"nodes": [], "edges": []}, sources)
+                return normalize({"nodes": [], "edges": [], "failed": invalid}, sources)
             (work / "inputs.json").write_text(json.dumps(inputs), encoding="utf-8")
             output = self._run(root, cancel)
             raise_if_cancelled(cancel)
-            if output.get("versions", {}).get("graphifyy") != VERSION:
+            if (
+                not isinstance(output, dict)
+                or not isinstance(output.get("versions"), dict)
+                or output["versions"].get("graphifyy") != VERSION
+            ):
                 raise ProviderError("Unexpected Graphify version")
+            if not isinstance(output.get("failed"), list):
+                raise ProviderError("Invalid failed file list")
+            output["failed"].extend(invalid)
             return normalize(output, sources)
 
     def _run(self, root, cancel):
