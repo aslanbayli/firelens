@@ -154,6 +154,13 @@ uv pip install --offline --no-index --find-links "$run/wheels" \
 
 The second check uses pip in fresh virtual environments. It can also run as `python -m benchmarks.package_smoke --installer pip` with the same arguments on a CPython 3.14 host that already has pip. Each installer must pass the same retrieval, notice and removal checks for the wheel, source distribution and extracted source directory.
 
+Exercise [concurrent CLI requests](worktree_smoke.py) against two Git worktrees sharing a cache directory. The two copies start with identical code. The check exchanges references and receipts between the copies, edits only one of them and forces an explicit reread in each. Every transient `unavailable` response is counted and must contain no evidence. The check fails after four retries.
+
+```sh
+"$py" -m benchmarks.worktree_smoke --firelens "$run/installed/bin/firelens" \
+  --workers 8 > "$run/worktrees.json"
+```
+
 With the public sample cache from the language matrix and the original Git revision available, verify the installed executables against the [pilot lookups](pilot_smoke.py).
 
 ```sh
