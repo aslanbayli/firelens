@@ -12,7 +12,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from pathlib import Path
+
+from benchmarks.stdio import StdioClient
 
 
 def corpus(root):
@@ -173,15 +176,20 @@ def resident(pid):
     return total
 
 
-def observe(command, home, deny_network, *, cwd=None):
-    """Sample outside the subject so the macOS sandbox can deny process listing."""
+def isolated(command, deny_network):
     if deny_network:
-        command = [
+        return [
             "sandbox-exec",
             "-p",
             "(version 1) (allow default) (deny network*)",
             *command,
         ]
+    return command
+
+
+def observe(command, home, deny_network, *, cwd=None):
+    """Sample outside the subject so the macOS sandbox can deny process listing."""
+    command = isolated(command, deny_network)
     env = {"PATH": os.defpath, "HOME": str(home)}
     peak = 0
     with tempfile.TemporaryFile(mode="w+") as log:
@@ -200,6 +208,58 @@ def observe(command, home, deny_network, *, cwd=None):
         return log.read(), peak, round(duration, 3)
 
 
+def timed_requests(call, expected, count):
+    durations = []
+    for index in range(3 + count):
+        start = time.perf_counter()
+        output = call()
+        duration = elapsed(start)
+        if output != expected:
+            raise AssertionError("Installed transports returned different evidence")
+        if index >= 3:
+            durations.append(duration)
+    return stats(durations)
+
+
+def transports(executable, root, base, count, deny_network):
+    """Reuse one warm index with a fresh CLI process or a persistent stdio server."""
+    request = {"symbol": "pkg_000.pricing.discount", "task": "refactor", "budget": 1600}
+    command = [executable, "context"]
+    for key, value in request.items():
+        command.extend(["--" + key, str(value)])
+    response, peak, cold = observe(command, base, deny_network, cwd=root)
+    if "caller pkg_000/checkout.py:4" not in response or "test_total" not in response:
+        raise AssertionError("Unexpected evidence from the installed command")
+    env = {"PATH": os.defpath, "HOME": str(base)}
+
+    def cli_query():
+        return subprocess.check_output(
+            isolated(command, deny_network), cwd=root, env=env, text=True, timeout=60
+        )
+
+    cli = timed_requests(cli_query, response, count)
+    server = isolated([executable.with_name("firelens-mcp")], deny_network)
+    start = time.perf_counter()
+    with closing(StdioClient(server, env, cwd=root)) as client:
+        initialization = elapsed(start)
+
+        def mcp_query():
+            result = client.mcp(root, request)
+            if result.get("isError") or "structuredContent" in result:
+                raise AssertionError("Unexpected MCP response")
+            (item,) = result["content"]
+            return item["text"] + "\n"
+
+        mcp = timed_requests(mcp_query, response, count)
+    return {
+        "first_usable_result_ms": cold,
+        "sampled_peak_tree_bytes": peak,
+        "warm_index_new_process": cli,
+        "mcp_initialization_ms": round(initialization, 3),
+        "warm_mcp_round_trip": mcp,
+    }
+
+
 def benchmark(count, deny_network, firelens=None):
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp).resolve()
@@ -207,27 +267,7 @@ def benchmark(count, deny_network, firelens=None):
         identity, size = corpus(root)
         cli = None
         if firelens:
-            response, peak, duration = observe(
-                [
-                    firelens.resolve(),
-                    "context",
-                    "--symbol",
-                    "pkg_000.pricing.discount",
-                    "--task",
-                    "refactor",
-                    "--budget",
-                    "1600",
-                ],
-                base,
-                deny_network,
-                cwd=root,
-            )
-            if (
-                "caller pkg_000/checkout.py:4" not in response
-                or "test_total" not in response
-            ):
-                raise AssertionError("Unexpected evidence from the installed command")
-            cli = dict(first_usable_result_ms=duration, sampled_peak_tree_bytes=peak)
+            cli = transports(firelens.resolve(), root, base, count, deny_network)
         command = [
             sys.executable,
             "-m",
@@ -271,7 +311,7 @@ def main():
     parser.add_argument(
         "--firelens",
         type=Path,
-        help="Also time a fresh installed CLI process and cold cache",
+        help="Also time installed CLI processes and persistent MCP requests",
     )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--subject", type=Path, help=argparse.SUPPRESS)

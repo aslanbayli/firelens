@@ -34,7 +34,7 @@ Use a clean shell without existing `FIRELENS_*` settings. Fetch dependencies and
 
 The [timing runner](performance.py) generates 1,000 Python files. It measures import and runtime setup, initial indexing, unchanged and edited refreshes, storage, and full in-process context latency. Each of 40 measured requests follows three initial warmups and includes a content scan. The report breaks out scan time. The outer process samples aggregate RSS roughly every 50 ms using macOS `ps` or Linux procfs. Shared pages may count twice and brief peaks may be missed.
 
-Add `--deny-network` on macOS to sandbox the measured processes while leaving the observer able to sample memory. Add `--firelens "$run/installed/bin/firelens"` after the packaging step for a first-use measurement with a fresh CLI process, home and index. Keep CPU, memory limits, platform, sample count, package versions and corpus digest with the report.
+Add `--deny-network` on macOS to sandbox the measured processes while leaving the observer able to sample memory. Add `--firelens "$run/installed/bin/firelens"` after the packaging step for a first-use measurement with a fresh CLI process, home and index. The runner then measures new CLI processes and persistent MCP round trips on the same warm index. Both transports must return identical evidence. MCP initialization is timed separately. Keep CPU, memory limits, platform, sample count, package versions and corpus digest with the report.
 
 ## Historical and upstream controls
 
