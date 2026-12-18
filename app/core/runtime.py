@@ -4,6 +4,7 @@ from pathlib import Path
 
 from app.core.cancellation import CancellationCallback
 from app.core.config import Settings
+from app.core.context import ContextRequest, ContextResult
 from app.core.coordinator import RepositoryCoordinator
 from app.core.models import (
     IndexRepositoryResponse,
@@ -16,6 +17,7 @@ from app.core.repositories import RepositoryResolver
 from app.indexing.graph_provider import GraphProvider
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService
+from app.search.context import ContextService
 from app.search.service import SearchService
 
 
@@ -29,6 +31,22 @@ class FireLensRuntime:
             self.settings, self.resolver, RepositoryCoordinator(), provider
         )
         self.search_service = SearchService(self.index_service)
+        self.context_service = ContextService(self.index_service)
+
+    def context(
+        self,
+        request: ContextRequest,
+        *,
+        as_json: bool = False,
+        progress_callback: ProgressCallback | None = None,
+        cancellation_callback: CancellationCallback | None = None,
+    ) -> ContextResult:
+        return self.context_service.retrieve(
+            request,
+            as_json=as_json,
+            progress=progress_callback,
+            cancel=cancellation_callback,
+        )
 
     def list_available_indexes(self) -> list[IndexStatusResponse]:
         return self.index_service.list_available_indexes()

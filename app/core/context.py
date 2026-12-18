@@ -1,0 +1,153 @@
+"""Validated, shared CLI/MCP request and one visible rendering per response."""
+
+import json
+import re
+from dataclasses import dataclass, field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Task = Literal[
+    "locate", "refactor", "test", "review", "debug", "implement", "understand"
+]
+Group = Literal[
+    "definition",
+    "callers",
+    "callees",
+    "references",
+    "tests",
+    "imports",
+    "bases",
+    "changes",
+]
+Detail = Literal[
+    "auto", "location", "signature", "outline", "excerpt", "implementation"
+]
+Status = Literal[
+    "ok",
+    "no_match",
+    "ambiguous",
+    "partial",
+    "stale",
+    "unsupported",
+    "unavailable",
+    "overflow",
+]
+
+
+class ContextRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+
+    repository: str | None = Field(default=None, min_length=1, max_length=4096)
+    symbol: str | None = Field(default=None, min_length=1, max_length=2000)
+    at: str | None = Field(default=None, min_length=3, max_length=4110)
+    query: str | None = Field(default=None, min_length=1, max_length=2000)
+    diff: Literal["staged", "worktree"] | None = None
+    ref: str | None = Field(default=None, min_length=1, max_length=256)
+    path: str | None = Field(default=None, min_length=1, max_length=4096)
+    task: Task = "locate"
+    include: list[Group] | None = Field(default=None, min_length=1, max_length=8)
+    detail: Detail = "auto"
+    budget: int = Field(default=1600, ge=128, le=8192)
+    cursor: str | None = Field(default=None, min_length=1, max_length=128)
+    delta_from: str | None = Field(default=None, min_length=1, max_length=128)
+    untracked: bool = False
+
+    @model_validator(mode="after")
+    def validate_anchor(self) -> "ContextRequest":
+        if (
+            sum(
+                value is not None
+                for value in (self.symbol, self.at, self.query, self.diff, self.ref)
+            )
+            != 1
+        ):
+            raise ValueError("Provide exactly one of symbol, at, query, diff or ref")
+        if self.at and not re.fullmatch(r".+:[1-9]\d{0,8}", self.at):
+            raise ValueError(
+                "Use a relative path and a one-based line, e.g. src/file.py:12"
+            )
+        if self.untracked and self.diff != "worktree":
+            raise ValueError("Untracked files require a worktree diff")
+        if self.diff:
+            self.task = "review"
+        if self.include:
+            self.include = list(dict.fromkeys(self.include))
+        return self
+
+
+# A conservative, vocabulary-free output estimate including UTF-8 and framing.
+MAX_BYTES = 65536
+
+
+def estimate(text: str) -> int:
+    return (len(text.encode("utf-8")) + 2) // 3
+
+
+def safe_text(value: str) -> str:
+    return "".join(
+        char if char in "\n\t" or char.isprintable() else f"\\u{ord(char):04x}"
+        for char in value
+    )
+
+
+@dataclass
+class ContextResult:
+    status: Status = "ok"
+    items: list[dict] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    cursor: str | None = None
+    receipt: str | None = None
+    truncated: bool = False
+
+    def render(self, as_json: bool = False) -> str:
+        if as_json:
+            data = {"status": self.status, "items": self.items}
+            for key in ("notes", "cursor", "receipt", "truncated"):
+                if value := getattr(self, key):
+                    data[key] = value
+            data["estimated_tokens"] = 0
+            while True:
+                text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+                count = estimate(text + "\n")
+                if data["estimated_tokens"] == count:
+                    return text
+                data["estimated_tokens"] = count
+        lines = []
+        if self.status != "ok":
+            lines.append(self.status)
+        for item in self.items:
+            location = item.get("location", "")
+            role = item["group"]
+            if item.get("site") and role in ("caller", "reference"):
+                location = item["site"]
+            line = f"{role} {location} {item.get('name', '')}"
+            if item.get("site") and location != item["site"]:
+                line += f" at {item['site']}"
+            if item.get("confidence"):
+                line += f" {item['confidence']}"
+            detail = item["detail"]
+            if item.get("reduced"):
+                detail += ", reduced"
+            if item.get("unchanged"):
+                detail += ", unchanged"
+            line += f" [{detail} {item['ref']}]"
+            lines.append(line)
+            if item.get("via"):
+                lines.append("  " + " → ".join(item["via"]))
+            if item.get("source"):
+                if item.get("range") and item["range"] != location:
+                    lines.append("  " + item["range"])
+                lines.append(item["source"])
+        lines.extend(self.notes)
+        if self.truncated:
+            lines.append("Traversal capped")
+        if self.cursor:
+            lines.append("cursor " + self.cursor)
+        if self.receipt:
+            lines.append("receipt " + self.receipt)
+        return "\n".join(lines)
+
+    def fits(self, budget: int, as_json: bool = False) -> bool:
+        text = self.render(as_json) + "\n"
+        return len(text.encode()) <= MAX_BYTES and estimate(text) <= budget

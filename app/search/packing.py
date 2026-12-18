@@ -1,0 +1,288 @@
+"""Fit whole, cited source evidence under both serialized output limits."""
+
+from dataclasses import dataclass
+
+from app.core.cancellation import CancellationCallback, raise_if_cancelled
+from app.core.context import ContextRequest, ContextResult, Status, safe_text
+from app.indexing.graph_provider import Declaration
+from app.search.evidence import Evidence, Selection
+from app.search.handles import Navigation
+from app.storage.database import IndexReader
+
+LEVELS = {
+    "implementation": ["implementation", "excerpt", "outline", "signature", "location"],
+    "excerpt": ["excerpt", "outline", "signature", "location"],
+    "outline": ["outline", "signature", "location"],
+    "signature": ["signature", "location"],
+    "location": ["location"],
+}
+
+
+@dataclass(frozen=True)
+class Slice:
+    first: int
+    last: int
+    text: str
+
+    def location(self, path):
+        return f"{path}:{self.first}" + (
+            f"-{self.last}" if self.last > self.first else ""
+        )
+
+
+class Source:
+    def __init__(self, content: bytes):
+        self.content = content
+        self.lines = content.decode("utf-8", "replace").split("\n")
+
+    def section(self, first: int, last: int) -> Slice:
+        text = "\n".join(
+            line.removesuffix("\r") for line in self.lines[first - 1 : last]
+        )
+        return Slice(first, last, safe_text(text))
+
+    def signature(self, node: Declaration) -> Slice:
+        if node.signature_end and node.start_byte is not None:
+            text = self.content[node.start_byte : node.signature_end].decode(
+                "utf-8", "replace"
+            )
+            text = text.replace("\r\n", "\n").rstrip()
+            return Slice(node.start, node.start + text.count("\n"), safe_text(text))
+        first = self.lines[node.start - 1].strip()
+        if node.language == "python" and "):" in first:
+            first = first.split("):", 1)[0] + "):"
+        elif "{" in first:
+            first = first.partition("{")[0].rstrip()
+        return Slice(node.start, node.start, safe_text(first))
+
+
+class Packer:
+    def __init__(
+        self,
+        reader: IndexReader,
+        request: ContextRequest,
+        nav: Navigation,
+        as_json: bool,
+        cancel: CancellationCallback | None,
+    ):
+        self.reader = reader
+        self.request = request
+        self.nav = nav
+        self.as_json = as_json
+        self.cancel = cancel
+        self.sources = {}
+
+    def source(self, path: str) -> Source:
+        if path not in self.sources:
+            self.sources[path] = Source(self.reader.source(path))
+        return self.sources[path]
+
+    def desired(self, entry: Evidence) -> str:
+        if entry.anchor_only:
+            return "location"
+        if self.request.detail != "auto":
+            return self.request.detail
+        if entry.role == "definition":
+            if self.request.task == "understand":
+                return "outline"
+            if self.request.task == "debug" or entry.node.kind in ("file", "block"):
+                return "excerpt"
+            return "signature"
+        if entry.role in ("match", "change"):
+            return "excerpt"
+        return "location"
+
+    def material(self, entry: Evidence, level: str) -> Slice | None:
+        node = entry.node
+        source = self.source(node.path)
+        if level == "signature":
+            return source.signature(node)
+        if level == "implementation" and node.end is not None:
+            return source.section(node.start, node.end)
+        if level == "excerpt" and node.end is not None:
+            focus = entry.focus or node.start
+            first = max(node.start, focus - 2)
+            return source.section(first, min(first + 6, node.end))
+        if level == "outline" and node.end is not None:
+            nested = self.reader.declarations(node.path, node.start, node.end, 12)
+            lines = [
+                f"{other.start}  {other.qualified_name}"
+                for other in nested
+                if other.id != node.id
+            ]
+            if lines:
+                return Slice(node.start, node.end, safe_text("\n".join(lines[:10])))
+        return None
+
+    def minimal(self, entry: Evidence) -> dict:
+        node = entry.node
+        item = {
+            "group": entry.role,
+            "location": node.location,
+            "name": node.qualified_name,
+            "detail": "location",
+            "ref": self.nav.reference(node),
+        }
+        if entry.confidence:
+            item["confidence"] = entry.confidence
+        if entry.site:
+            item["site"] = entry.site
+        if entry.via:
+            item["via"] = list(entry.via)
+        if self.desired(entry) != "location":
+            item["reduced"] = True
+        return item
+
+    def fits(self, result: ContextResult) -> bool:
+        return result.fits(self.request.budget, self.as_json)
+
+    def pack(
+        self, selection: Selection, status: Status = "ok", receipt: str | None = None
+    ) -> ContextResult:
+        position = self.nav.position(self.request.cursor)
+        if position is None:
+            return ContextResult(
+                "stale", notes=["Cursor expired. Repeat without cursor."]
+            )
+        mode, start = position
+        if mode == "s" and self.request.ref:
+            return self.page_source(selection.entries[0], start, receipt)
+        entries = selection.entries[start:]
+        if not entries:
+            return ContextResult("stale", notes=["Restart the request without cursor."])
+        result = ContextResult(status, receipt=receipt, truncated=selection.capped)
+        accepted = []
+
+        def reserve(entry):
+            raise_if_cancelled(self.cancel)
+            result.items.append(self.minimal(entry))
+            previous = result.cursor
+            count = len(result.items)
+            result.cursor = (
+                self.nav.cursor(start + count) if count < len(entries) else None
+            )
+            if not self.fits(result):
+                result.items.pop()
+                result.cursor = previous
+                return False
+            accepted.append(entry)
+            return True
+
+        # Give each group a citation before upgrading the primary source.
+        groups = set()
+        for entry in entries:
+            if entry.role in groups or not reserve(entry):
+                break
+            groups.add(entry.role)
+        if not accepted:
+            entry = entries[0]
+            item = self.minimal(entry)
+            item.pop("via", None)
+            item.pop("site", None)
+            item["name"] = entry.node.name[:48]
+            item["reduced"] = True
+            result.items = [item]
+            result.cursor = self.nav.cursor(start + 1) if len(entries) > 1 else None
+            result.status = "partial" if status == "ok" else status
+            if not self.fits(result):
+                return ContextResult(
+                    "overflow",
+                    items=[
+                        {"group": entry.role, "detail": "location", "ref": item["ref"]}
+                    ],
+                    notes=["Path exceeds budget. Reopen with a larger budget."],
+                    receipt=receipt,
+                )
+            accepted.append(entry)
+
+        covered = {}
+        for index, entry in enumerate(entries):
+            if index >= len(accepted) and not reserve(entry):
+                break
+            raise_if_cancelled(self.cancel)
+            wanted = self.desired(entry)
+            original = result.items[index]
+            for level in LEVELS[wanted]:
+                if level == "location":
+                    break
+                piece = self.material(entry, level)
+                if not piece or not piece.text:
+                    continue
+                path = entry.node.path
+                if any(
+                    piece.first <= last and first <= piece.last
+                    for first, last in covered.get(path, [])
+                ):
+                    continue
+                item = dict(
+                    original,
+                    source=piece.text,
+                    detail=level,
+                    range=piece.location(path),
+                )
+                if level == wanted:
+                    item.pop("reduced", None)
+                result.items[index] = item
+                if self.fits(result):
+                    covered.setdefault(path, []).append((piece.first, piece.last))
+                    break
+                result.items[index] = original
+                if self.request.ref and level == "implementation" and len(entries) == 1:
+                    return self.page_source(entry, 0, receipt)
+        for message in selection.notes[:5]:
+            result.notes.append(safe_text(message[:240]))
+            if not self.fits(result):
+                result.notes.pop()
+                break
+        if status == "ok" and (
+            result.truncated
+            or result.cursor
+            or any(i.get("reduced") for i in result.items)
+        ):
+            result.status = "partial"
+            if not self.fits(result):
+                result.status = "ok"
+        return result
+
+    def page_source(
+        self, entry: Evidence, offset: int, receipt: str | None
+    ) -> ContextResult:
+        """Explicit implementation expansion may continue even across one long line."""
+        source = self.material(entry, "implementation")
+        if source is None or offset >= len(source.text):
+            return ContextResult(
+                "stale", notes=["Implementation unavailable. Reopen by location."]
+            )
+        text = source.text
+        first = source.first + text.count("\n", 0, offset)
+        item = self.minimal(entry)
+        item["detail"] = "excerpt"
+        result = ContextResult("partial", [item], receipt=receipt)
+
+        def through(end: int):
+            section = text[offset:end]
+            item["source"] = section
+            item["range"] = Slice(
+                first, first + section.rstrip("\n").count("\n"), section
+            ).location(entry.node.path)
+            result.cursor = self.nav.cursor(end, "s") if end < len(text) else None
+            return self.fits(result)
+
+        low, high = offset, min(len(text), offset + 3 * self.request.budget)
+        while low < high:
+            mid = (low + high + 1) // 2
+            if through(mid):
+                low = mid
+            else:
+                high = mid - 1
+        if low == offset:
+            return ContextResult(
+                "overflow",
+                items=[{"group": entry.role, "detail": "location", "ref": item["ref"]}],
+                notes=["Increase budget to expand."],
+                receipt=receipt,
+            )
+        if low < len(text) and (newline := text.rfind("\n", offset, low)) >= offset:
+            low = newline + 1
+        through(low)
+        return result

@@ -45,7 +45,9 @@ class StructuralCases(unittest.TestCase):
                     shutil.copyfile("app/storage/database.py", root / "big.py")
                 report = self.runtime.index_repository(root)
                 self.assertGreater(report.symbol_count, 0)
-                result = self.runtime.search_code(root, symbol, mode="exact", max_snippet_chars=128)
+                result = self.runtime.search_code(
+                    root, symbol, mode="exact", max_snippet_chars=128
+                )
                 (hit,) = result.ranked_results
                 self.assertTrue(hit.snippet_truncated)
                 self.assertEqual(hit.file_path, "big.py")

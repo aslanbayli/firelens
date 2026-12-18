@@ -59,7 +59,7 @@ def _safe_path(path: str) -> bool:
     )
 
 
-def _label(value: object, limit: int = 512) -> bool:
+def _label(value: object, limit: int = 8192) -> bool:
     return isinstance(value, str) and 0 < len(value) <= limit and value.isprintable()
 
 
