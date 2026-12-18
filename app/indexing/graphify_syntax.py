@@ -255,8 +255,26 @@ def _ranges(root, grammar, kinds, records, path, source, nodes):
 def supplement(paths, root, raw, facts):
     """Use a targeted syntax tree only when no generic tree was handed back."""
     by_file = defaultdict(list)
+    by_id = {}
     for item in raw["nodes"]:
         by_file[item.get("source_file")].append(item)
+        if item.get("id"):
+            by_id[item["id"]] = item
+    # Native source/header pairs can retain both containment edges while
+    # Graphify merges their same-name function nodes. Recover a second
+    # definition only if its own syntax tree confirms it. The shared provider
+    # ID then prevents an incoming call from picking either body arbitrarily.
+    for edge in raw["edges"]:
+        path = edge.get("source_file")
+        if edge.get("relation") != "contains" or path not in facts:
+            continue
+        owner = by_id.get(edge.get("source"))
+        target = by_id.get(edge.get("target"))
+        if not owner or owner.get("source_file") != path or not target:
+            continue
+        other = target.get("source_file")
+        if other in facts and other != path and target.get("file_type") == "code":
+            by_file[path].append(dict(target, source_location=None))
     for file in paths:
         path = file.relative_to(root).as_posix()
         if path in facts:

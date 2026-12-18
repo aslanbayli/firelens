@@ -137,6 +137,33 @@ class GraphifyLanguageTests(unittest.TestCase):
             all(e.source in live and e.target in live for e in cleaned.edges)
         )
 
+    def test_same_stem_native_definitions_keep_their_ranges_and_ambiguous_binding(self):
+        files = {
+            "unit.c": b"// source\nint cost(int n) { return n - 1; }\n",
+            "unit.h": b"int cost(int n) { return n - 2; }\n",
+            "main.c": b'#include "unit.h"\nint entry(void) { return cost(2); }\n',
+        }
+        batch = self.provider.extract(files)
+        definitions = [n for n in batch.nodes if n.name == "cost"]
+        self.assertEqual(
+            sorted((n.path, n.start, n.end) for n in definitions),
+            [("unit.c", 2, 2), ("unit.h", 1, 1)],
+        )
+        self.assertEqual(len({n.id for n in definitions}), 2)
+        self.assertFalse([e for e in batch.edges if e.kind == "calls"])
+        self.assertTrue(
+            any(u.kind == "calls" and u.reason == "ambiguous" for u in batch.unresolved)
+        )
+        files["unit.h"] = b"int cost(int n);\n"
+        unique = self.provider.extract(files)
+        nodes = {n.id: n for n in unique.nodes}
+        calls = [
+            (nodes[e.source].path, nodes[e.target].path, e.line)
+            for e in unique.edges
+            if e.kind == "calls"
+        ]
+        self.assertEqual(calls, [("main.c", "unit.c", 2)])
+
     def test_preserve_shared_provider_ids_without_guessing_targets(self):
         batch = self.provider.extract(
             {

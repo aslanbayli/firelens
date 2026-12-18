@@ -938,6 +938,7 @@
     "with_ranges": [
       ".astro",
       ".bash",
+      ".c",
       ".cc",
       ".cjs",
       ".cpp",

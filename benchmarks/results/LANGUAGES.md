@@ -57,9 +57,9 @@ Diff checks edit each target line and verify that worktree review selects the ch
 
 The same declaration syntax was submitted with alternate file extensions. A returned span only verifies dispatch and range availability on this sample. It says nothing about dialects, cross-file resolution or header ambiguity.
 
-At least one range was returned for `.astro`, `.bash`, `.cc`, `.cjs`, `.cpp`, `.cs`, `.css`, `.cts`, `.cu`, `.cuh`, `.cxx`, `.dart`, `.dpk`, `.dpr`, `.erl`, `.escript`, `.ex`, `.exs`, `.f`, `.f03`, `.f08`, `.f90`, `.f95`, `.go`, `.gradle`, `.groovy`, `.h`, `.hcl`, `.hpp`, `.hrl`, `.htm`, `.html`, `.java`, `.jl`, `.js`, `.jsx`, `.kt`, `.kts`, `.lpr`, `.lua`, `.luau`, `.m`, `.metal`, `.mjs`, `.ml`, `.mm`, `.mts`, `.pas`, `.php`, `.pp`, `.ps1`, `.psm1`, `.py`, `.r`, `.rake`, `.rb`, `.rs`, `.scala`, `.sh`, `.sol`, `.sql`, `.sv`, `.svelte`, `.svh`, `.swift`, `.tf`, `.tfvars`, `.ts`, `.tsx`, `.v`, `.vb`, `.vh`, `.vue`, `.zig`.
+At least one range was returned for `.astro`, `.bash`, `.c`, `.cc`, `.cjs`, `.cpp`, `.cs`, `.css`, `.cts`, `.cu`, `.cuh`, `.cxx`, `.dart`, `.dpk`, `.dpr`, `.erl`, `.escript`, `.ex`, `.exs`, `.f`, `.f03`, `.f08`, `.f90`, `.f95`, `.go`, `.gradle`, `.groovy`, `.h`, `.hcl`, `.hpp`, `.hrl`, `.htm`, `.html`, `.java`, `.jl`, `.js`, `.jsx`, `.kt`, `.kts`, `.lpr`, `.lua`, `.luau`, `.m`, `.metal`, `.mjs`, `.ml`, `.mm`, `.mts`, `.pas`, `.php`, `.pp`, `.ps1`, `.psm1`, `.py`, `.r`, `.rake`, `.rb`, `.rs`, `.scala`, `.sh`, `.sol`, `.sql`, `.sv`, `.svelte`, `.svh`, `.swift`, `.tf`, `.tfvars`, `.ts`, `.tsx`, `.v`, `.vb`, `.vh`, `.vue`, `.zig`.
 
-No range was returned for `.c`, `.mli`, `.psd1`.
+No range was returned for `.mli`, `.psd1`.
 
 Graphify 0.9.130 dispatches 119 suffixes. Its other suffixes are outside the tested registry or restricted to specific configuration files in FireLens. They are `.asd`, `.cbl`, `.cl`, `.cls`, `.cob`, `.cobol`, `.cpy`, `.cshtml`, `.csproj`, `.dfm`, `.dm`, `.dme`, `.dmf`, `.dmi`, `.dmm`, `.ejs`, `.fsproj`, `.inc`, `.json`, `.lfm`, `.liquid`, `.lisp`, `.lpk`, `.lsp`, `.qmd`, `.razor`, `.resource`, `.robot`, `.skill`, `.sln`, `.slnx`, `.toc`, `.trigger`, `.vbproj`, `.xaml`, `.yaml`, `.yml`.
 
