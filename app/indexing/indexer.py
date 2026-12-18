@@ -39,7 +39,12 @@ def choose_provider(settings: Settings) -> GraphProvider:
 
 
 def policy_id(settings: Settings, provider: GraphProvider) -> str:
-    policy = [provider.name, repr(settings.limits), "source-policy-1"]
+    policy = [
+        provider.name,
+        getattr(provider, "grammars", ()),
+        repr(settings.limits),
+        "source-policy-2",
+    ]
     return hashlib.sha256(json.dumps(policy).encode()).hexdigest()
 
 
@@ -61,6 +66,8 @@ def index_to_sqlite(
     provider: GraphProvider,
     progress: ProgressCallback | None = None,
     cancel: CancellationCallback | None = None,
+    *,
+    frozen: Snapshot | None = None,
 ) -> tuple[dict, tuple[list[str], list[str], list[str]], bool]:
     def report(stage, message, current=0, total=1):
         raise_if_cancelled(cancel)
@@ -71,7 +78,7 @@ def index_to_sqlite(
     policy = policy_id(settings, provider)
     with store.writer(cancel):
         report("scan", "Checking authorized files")
-        snapshot = scan(root, settings.limits, cancel)
+        snapshot = frozen if frozen is not None else scan(root, settings.limits, cancel)
         previous = {}
         if store.db_path.is_file():
             try:
@@ -100,7 +107,13 @@ def index_to_sqlite(
             snapshot,
             batch,
             policy,
-            lambda: scan(root, settings.limits, cancel).digest,
+            lambda: (
+                (
+                    Snapshot.from_sources(frozen.sources)
+                    if frozen is not None
+                    else scan(root, settings.limits, cancel)
+                ).digest
+            ),
             cancel,
         )
     if progress:

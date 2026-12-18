@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from app.core.context import estimate
-from benchmarks.fixtures.repository import SCENARIOS, create
+from benchmarks.fixtures.repository import SCENARIOS, create, mutate
 
 
 class Protocols:
@@ -195,3 +195,29 @@ class ContextProtocolTests(unittest.TestCase):
             if "request" in step:
                 answer = self.same_answer(root, step["request"])
                 self.assertEqual(answer.count("return total - 5"), 1)
+
+    def test_review_specification(self):
+        for name in ("staged", "deleted"):
+            scenario = SCENARIOS[name]
+            root = create(self.base / name, scenario["fixture"])
+            for step in scenario["steps"]:
+                if "request" not in step:
+                    mutate(root, step)
+                    continue
+                request = step["request"]
+                with self.subTest(scenario=name, view=request["diff"]):
+                    result = self.same_answer(root, request)
+                    if name == "deleted":
+                        self.assertIn(
+                            "HEAD change pricing.py:1-2 pricing.discount deleted",
+                            result,
+                        )
+                        self.assertIn("HEAD caller checkout.py:4", result)
+                        self.assertNotIn("worktree change", result)
+                    else:
+                        included, excluded = (
+                            (4, 3) if request["diff"] == "staged" else (3, 4)
+                        )
+                        self.assertIn("-    return total - 5", result)
+                        self.assertIn(f"+    return total - {included}", result)
+                        self.assertNotIn(f"total - {excluded}", result)

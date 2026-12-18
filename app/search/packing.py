@@ -64,18 +64,25 @@ class Packer:
         nav: Navigation,
         as_json: bool,
         cancel: CancellationCallback | None,
+        previous: Navigation | None = None,
     ):
         self.reader = reader
         self.request = request
         self.nav = nav
+        self.previous = previous
         self.as_json = as_json
         self.cancel = cancel
         self.sources = {}
 
-    def source(self, path: str) -> Source:
-        if path not in self.sources:
-            self.sources[path] = Source(self.reader.source(path))
-        return self.sources[path]
+    def navigation(self, entry: Evidence) -> Navigation:
+        return self.previous if entry.historical and self.previous else self.nav
+
+    def source(self, entry: Evidence) -> Source:
+        nav = self.navigation(entry)
+        key = nav.view, entry.node.path
+        if key not in self.sources:
+            self.sources[key] = Source(nav.reader.source(entry.node.path))
+        return self.sources[key]
 
     def desired(self, entry: Evidence) -> str:
         if entry.anchor_only:
@@ -94,7 +101,10 @@ class Packer:
 
     def material(self, entry: Evidence, level: str) -> Slice | None:
         node = entry.node
-        source = self.source(node.path)
+        if level == "excerpt" and entry.change and entry.change.text:
+            edit = entry.change
+            return Slice(edit.first, edit.last, safe_text(edit.text))
+        source = self.source(entry)
         if level == "signature":
             return source.signature(node)
         if level == "implementation" and node.end is not None:
@@ -104,7 +114,9 @@ class Packer:
             first = max(node.start, focus - 2)
             return source.section(first, min(first + 6, node.end))
         if level == "outline" and node.end is not None:
-            nested = self.reader.declarations(node.path, node.start, node.end, 12)
+            nested = self.navigation(entry).reader.declarations(
+                node.path, node.start, node.end, 12
+            )
             lines = [
                 f"{other.start}  {other.qualified_name}"
                 for other in nested
@@ -121,8 +133,14 @@ class Packer:
             "location": node.location,
             "name": node.qualified_name,
             "detail": "location",
-            "ref": self.nav.reference(node),
+            "ref": self.navigation(entry).reference(node),
         }
+        if label := self.navigation(entry).label:
+            item["snapshot"] = label
+        if entry.change:
+            item["action"] = entry.change.action
+            if entry.change.previous:
+                item["previous"] = entry.change.previous
         if entry.confidence:
             item["confidence"] = entry.confidence
         if entry.site:
@@ -209,9 +227,10 @@ class Packer:
                 if not piece or not piece.text:
                     continue
                 path = entry.node.path
+                key = self.navigation(entry).view, path
                 if any(
                     piece.first <= last and first <= piece.last
-                    for first, last in covered.get(path, [])
+                    for first, last in covered.get(key, [])
                 ):
                     continue
                 item = dict(
@@ -224,7 +243,7 @@ class Packer:
                     item.pop("reduced", None)
                 result.items[index] = item
                 if self.fits(result):
-                    covered.setdefault(path, []).append((piece.first, piece.last))
+                    covered.setdefault(key, []).append((piece.first, piece.last))
                     break
                 result.items[index] = original
                 if self.request.ref and level == "implementation" and len(entries) == 1:

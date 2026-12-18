@@ -29,6 +29,15 @@ MAX_NODES = 100
 
 
 @dataclass(frozen=True)
+class Change:
+    action: str
+    previous: str
+    text: str
+    first: int
+    last: int
+
+
+@dataclass(frozen=True)
 class Evidence:
     node: Declaration
     role: str
@@ -37,6 +46,8 @@ class Evidence:
     site: str = ""
     focus: int | None = None
     anchor_only: bool = False
+    historical: bool = False
+    change: Change | None = None
 
 
 @dataclass
@@ -47,10 +58,15 @@ class Selection:
 
 
 class Traversal:
-    def __init__(self, reader: IndexReader, cancel: CancellationCallback | None):
+    def __init__(
+        self,
+        reader: IndexReader,
+        cancel: CancellationCallback | None,
+        seen: set | None = None,
+    ):
         self.reader = reader
         self.cancel = cancel
-        self.seen = set()
+        self.seen = set() if seen is None else seen
         self.capped = False
         self.cache = {}
 
@@ -59,10 +75,11 @@ class Traversal:
         key = node.id, kinds, direction
         if key in self.cache:
             return self.cache[key]
-        if len(self.seen) >= MAX_NODES and node.id not in self.seen:
+        identity = self.reader.metadata["generation"], node.id
+        if len(self.seen) >= MAX_NODES and identity not in self.seen:
             self.capped = True
             return []
-        self.seen.add(node.id)
+        self.seen.add(identity)
         rows = self.reader.neighbors(node.id, kinds, direction, MAX_NEIGHBORS + 1)
         if len(rows) > MAX_NEIGHBORS:
             self.capped = True

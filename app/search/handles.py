@@ -19,10 +19,22 @@ def digest(text: str, length: int = 10) -> str:
 
 
 class Navigation:
-    def __init__(self, reader: IndexReader, request: ContextRequest):
+    def __init__(
+        self,
+        reader: IndexReader,
+        request: ContextRequest,
+        view: str = "",
+        revision: str = "",
+    ):
         self.reader = reader
+        self.view = view
+        self.label = {"S": "staged", "W": "worktree", "U": "worktree + untracked"}.get(
+            view, "HEAD" if view else ""
+        )
         meta = reader.metadata
         self.scope = meta["root"] + "\0" + meta["policy"]
+        if view:
+            self.scope += "\0" + view + "\0" + revision + "\0" + meta["digest"]
         query = request.model_dump_json(exclude={"repository", "cursor"})
         self.page_scope = self.scope + "\0" + meta["generation"] + "\0" + query
 
@@ -35,10 +47,12 @@ class Navigation:
             key = "r" + base64.urlsafe_b64encode(
                 bytes.fromhex(node.id)
             ).decode().rstrip("=")
-        return key + "." + digest(self.scope + key, 7)
+        return self.view + key + "." + digest(self.scope + key, 7)
 
     def resolve(self, ref: str) -> Declaration | None:
-        key, _, stamp = ref.partition(".")
+        if not ref.startswith(self.view):
+            return None
+        key, _, stamp = ref.removeprefix(self.view).partition(".")
         if stamp != digest(self.scope + key, 7):
             return None
         if re.fullmatch(r"r[\w-]{22}", key, re.ASCII):
@@ -47,7 +61,9 @@ class Navigation:
         if match:
             for path, checksum in self.reader.manifest().items():
                 if digest(path + checksum) == match[1]:
-                    return block(self.reader, path, int(match[2]), int(match[3]))
+                    first, last = int(match[2]), int(match[3])
+                    if 1 <= first <= last <= self.reader.file_info(path)[1]:
+                        return block(self.reader, path, first, last)
         return None
 
     def cursor(self, offset: int, mode: str = "p") -> str:

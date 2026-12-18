@@ -122,6 +122,12 @@ class ContextResult:
             if item.get("site") and role in ("caller", "reference"):
                 location = item["site"]
             line = f"{role} {location} {item.get('name', '')}"
+            if item.get("snapshot"):
+                line = item["snapshot"] + " " + line
+            if item.get("action"):
+                line += " " + item["action"]
+            if item.get("previous"):
+                line += " from HEAD " + item["previous"]
             if item.get("site") and location != item["site"]:
                 line += f" at {item['site']}"
             if item.get("confidence"):

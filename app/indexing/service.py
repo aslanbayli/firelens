@@ -3,7 +3,7 @@
 import sqlite3
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
@@ -19,7 +19,7 @@ from app.indexing.indexer import (
     is_current,
     policy_id,
 )
-from app.indexing.snapshot import scan
+from app.indexing.snapshot import Snapshot, scan
 from app.storage.database import FORMAT, IndexReader, SQLiteIndexStore
 from app.storage.locking import DatabaseLockBusyError
 
@@ -136,7 +136,7 @@ class IndexService:
                 )
         except DatabaseLockBusyError:
             return _status(repo, "indexing")
-        except (sqlite3.DatabaseError, KeyError):
+        except (sqlite3.DatabaseError, KeyError, ValueError):
             return _status(repo, "stale")
 
     @contextmanager
@@ -149,20 +149,73 @@ class IndexService:
         refresh=True,
     ) -> Iterator[IndexReader]:
         """Never mix live source with a stale graph, including after racing a writer."""
-        store = SQLiteIndexStore(repo.database_path)
+        with self._verified(
+            repo, repo.database_path, None, refresh, cancel, progress
+        ) as reader:
+            yield reader
+
+    @contextmanager
+    def view(
+        self,
+        repo: ResolvedRepository,
+        name: str,
+        snapshot: Snapshot,
+        cancel: CancellationCallback | None,
+        progress: ProgressCallback | None,
+    ) -> Iterator[IndexReader]:
+        if name not in {"H", "S", "W", "U"}:
+            raise ValueError("Unknown snapshot view")
+        path = repo.database_path.parent / "views" / name / "firelens.db"
+        with self._verified(repo, path, snapshot, True, cancel, progress) as reader:
+            yield reader
+
+    @contextmanager
+    def _verified(
+        self,
+        repo: ResolvedRepository,
+        path: Path,
+        frozen: Snapshot | None,
+        refresh: bool,
+        cancel: CancellationCallback | None,
+        progress: ProgressCallback | None,
+    ) -> Iterator[IndexReader]:
+        store = SQLiteIndexStore(path)
+        lease = path if frozen is not None else repo.root
         for attempt in range(2):
             raise_if_cancelled(cancel)
-            if store.db_path.is_file():
-                with self.coordinator.searching(repo.root), store.reader() as reader:
-                    snapshot = scan(repo.root, self.settings.limits, cancel)
-                    if is_current(reader, repo.root, snapshot, self.policy):
-                        yield reader
-                        return
+            if path.is_file():
+                with self.coordinator.searching(lease), ExitStack() as resources:
+                    try:
+                        reader = resources.enter_context(store.reader())
+                    except (sqlite3.DatabaseError, KeyError, ValueError):
+                        # An unreadable cache can be rebuilt from authorized inputs.
+                        reader = None
+                    if reader:
+                        snapshot = frozen or scan(
+                            repo.root, self.settings.limits, cancel
+                        )
+                        if is_current(reader, repo.root, snapshot, self.policy):
+                            yield reader
+                            return
             if not refresh or attempt:
                 raise ValueError(
                     "Missing or stale index. Run firelens index or use native file tools."
                 )
-            self.index_repository(repo.root, progress, cancel)
+            if frozen is None:
+                self.index_repository(repo.root, progress, cancel)
+            else:
+                with self.coordinator.indexing(
+                    lease, lambda: raise_if_cancelled(cancel)
+                ):
+                    index_to_sqlite(
+                        repo.root,
+                        store,
+                        self.settings,
+                        self.provider,
+                        progress,
+                        cancel,
+                        frozen=frozen,
+                    )
 
     def list_available_indexes(self) -> list[IndexStatusResponse]:
         results = []

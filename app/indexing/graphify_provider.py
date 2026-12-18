@@ -1,5 +1,6 @@
 """The single boundary between FireLens and the pinned Graphify distribution."""
 
+import importlib.metadata
 import json
 import os
 import re
@@ -347,6 +348,14 @@ class GraphifyProvider:
     def __init__(self, *, timeout: float = 180, python: str = sys.executable):
         self.timeout = timeout
         self.python = python
+        # Installing a grammar or switching between extras must invalidate
+        # a previously complete but less capable generation.
+        self.grammars = sorted(
+            (dist.name, dist.version)
+            for dist in importlib.metadata.distributions()
+            if dist.name
+            and dist.name.lower().replace("_", "-").startswith("tree-sitter")
+        )
 
     def extract(
         self, sources: Sources, cancel: CancellationCallback | None = None

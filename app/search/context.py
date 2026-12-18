@@ -8,12 +8,15 @@ from app.core.cancellation import (
     raise_if_cancelled,
 )
 from app.core.context import ContextRequest, ContextResult
+from app.indexing.git import GitUnavailable
+from app.indexing.git_snapshot import capture
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService, warnings_for
 from app.search.candidates import block, fuzzy, lexical
 from app.search.evidence import Evidence, Selection, Traversal
 from app.search.handles import Navigation
 from app.search.packing import Packer
+from app.search.review import ReviewSelection
 
 
 class ContextService:
@@ -47,71 +50,21 @@ class ContextService:
                 raise ValueError("Specify a repository under one of the allowed roots")
             repository = self.settings.allowed_roots[0]
         repo = resolver.resolve(repository)
-        if request.diff:
-            return ContextResult("unsupported", notes=["Use local git diff."])
         try:
+            if request.diff or (request.ref and request.ref[0] in "SWUswu"):
+                return self._review(request, repo, path, as_json, progress, cancel)
             with self.indexes.current(repo, cancel, progress) as reader:
                 nav = Navigation(reader, request)
-                packer = Packer(reader, request, nav, as_json, cancel)
-                if nav.position(request.cursor) is None:
-                    return ContextResult(
-                        "stale", notes=["Cursor expired. Repeat without cursor."]
-                    )
-                weak = False
-                if request.ref:
-                    node = nav.resolve(request.ref)
-                    if not node or (
-                        path
-                        and node.path != path
-                        and not node.path.startswith(path + "/")
-                    ):
-                        return ContextResult(
-                            "stale",
-                            notes=["Reference expired. Locate the symbol again."],
-                        )
-                    nodes = [node]
-                elif location:
-                    info = reader.file_info(location)
-                    nodes = []
-                    if info and line <= info[1]:
-                        node = reader.at(location, line) or block(
-                            reader, location, max(1, line - 2), min(info[1], line + 4)
-                        )
-                        nodes = [node]
-                else:
-                    query = request.symbol or request.query
-                    nodes = reader.exact(query, path, 101)
-                    if not nodes:
-                        weak = True
-                        if request.query:
-                            nodes = lexical(reader, query, path, 20)
-                        if not nodes and " " not in query:
-                            nodes = fuzzy(
-                                reader, query, path, self.settings, 10, cancel
-                            )
-                if not nodes:
-                    notes = ["Try native search or a source location."]
-                    if not reader.metadata["fts5"] and request.query:
-                        notes.insert(0, "FTS5 unavailable.")
-                    return ContextResult("no_match", notes=notes)
-                if weak:
-                    selection = Selection(
-                        [Evidence(n, "match", "candidate") for n in nodes]
-                    )
-                    return packer.pack(selection, "partial")
-                if len(nodes) > 1:
-                    selection = Selection(
-                        [Evidence(n, "alternative") for n in nodes[:100]],
-                        capped=len(nodes) > 100,
-                    )
-                    return packer.pack(selection, "ambiguous")
-                selection = Traversal(reader, cancel).select(nodes[0], request, line)
-                for warning in warnings_for(reader.metadata):
-                    if warning.startswith(
-                        (nodes[0].path + ":", "Graphify ", "SQLite ")
-                    ):
-                        selection.notes.append(warning)
-                return packer.pack(selection)
+                return self._resolve(
+                    request, nav, path, location, line, as_json, cancel
+                )
+        except GitUnavailable:
+            return ContextResult(
+                "unsupported",
+                notes=[
+                    "No usable local Git view. Check the worktree root or use native file tools."
+                ],
+            )
         except OperationCancelledError:
             raise
         except (OSError, RuntimeError, sqlite3.Error):
@@ -119,3 +72,109 @@ class ContextService:
                 "unavailable",
                 notes=["Index unavailable. Retry or use native file tools."],
             )
+
+    def _review(self, request, repo, path, as_json, progress, cancel):
+        if request.diff:
+            view = (
+                "S" if request.diff == "staged" else ("U" if request.untracked else "W")
+            )
+        else:
+            view = request.ref[0].upper()
+        review = capture(repo.root, view, self.settings.limits, cancel)
+        revision = "|".join(review.identity)
+        if request.ref:
+            historical = request.ref[0].islower()
+            snapshot = review.before if historical else review.after
+            with self.indexes.view(
+                repo, "H" if historical else view, snapshot, cancel, progress
+            ) as reader:
+                nav = Navigation(reader, request, request.ref[0], revision)
+                if (
+                    review.identity
+                    != capture(repo.root, view, self.settings.limits, cancel).identity
+                ):
+                    return ContextResult(
+                        "stale", notes=["Git view changed. Repeat the review."]
+                    )
+                return self._resolve(request, nav, path, None, None, as_json, cancel)
+        with (
+            self.indexes.view(repo, "H", review.before, cancel, progress) as before,
+            self.indexes.view(repo, view, review.after, cancel, progress) as after,
+        ):
+            nav = Navigation(after, request, view, revision)
+            prior = Navigation(before, request, view.lower(), revision)
+            if nav.position(request.cursor) is None:
+                return ContextResult(
+                    "stale", notes=["Git view changed. Repeat without cursor."]
+                )
+            selection = ReviewSelection(review, before, after, request, cancel).select(
+                path
+            )
+            if (
+                review.identity
+                != capture(repo.root, view, self.settings.limits, cancel).identity
+            ):
+                return ContextResult(
+                    "stale", notes=["Git view changed. Repeat the review."]
+                )
+            if not selection.entries:
+                return ContextResult(
+                    "no_match", notes=["No reviewable changes.", *selection.notes[:1]]
+                )
+            packer = Packer(after, request, nav, as_json, cancel, prior)
+            return packer.pack(selection, "partial" if selection.notes else "ok")
+
+    def _resolve(self, request, nav, path, location, line, as_json, cancel):
+        reader = nav.reader
+        packer = Packer(reader, request, nav, as_json, cancel)
+        if nav.position(request.cursor) is None:
+            return ContextResult(
+                "stale", notes=["Cursor expired. Repeat without cursor."]
+            )
+        weak = False
+        if request.ref:
+            node = nav.resolve(request.ref)
+            if not node or (
+                path and node.path != path and not node.path.startswith(path + "/")
+            ):
+                return ContextResult(
+                    "stale",
+                    notes=["Reference expired. Locate the symbol again."],
+                )
+            nodes = [node]
+        elif location:
+            info = reader.file_info(location)
+            nodes = []
+            if info and line <= info[1]:
+                node = reader.at(location, line) or block(
+                    reader, location, max(1, line - 2), min(info[1], line + 4)
+                )
+                nodes = [node]
+        else:
+            query = request.symbol or request.query
+            nodes = reader.exact(query, path, 101)
+            if not nodes:
+                weak = True
+                if request.query:
+                    nodes = lexical(reader, query, path, 20)
+                if not nodes and " " not in query:
+                    nodes = fuzzy(reader, query, path, self.settings, 10, cancel)
+        if not nodes:
+            notes = ["Try native search or a source location."]
+            if not reader.metadata["fts5"] and request.query:
+                notes.insert(0, "FTS5 unavailable.")
+            return ContextResult("no_match", notes=notes)
+        if weak:
+            selection = Selection([Evidence(n, "match", "candidate") for n in nodes])
+            return packer.pack(selection, "partial")
+        if len(nodes) > 1:
+            selection = Selection(
+                [Evidence(n, "alternative") for n in nodes[:100]],
+                capped=len(nodes) > 100,
+            )
+            return packer.pack(selection, "ambiguous")
+        selection = Traversal(reader, cancel).select(nodes[0], request, line)
+        for warning in warnings_for(reader.metadata):
+            if warning.startswith((nodes[0].path + ":", "Graphify ", "SQLite ")):
+                selection.notes.append(warning)
+        return packer.pack(selection)
