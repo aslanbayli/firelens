@@ -189,6 +189,26 @@ def _at_line(records):
     return by_line
 
 
+def _rust_attributes(node, span):
+    """Rust attributes are siblings of a function, including in inline test modules."""
+    previous = node.prev_named_sibling
+    names = set()
+    while previous:
+        if previous.type == "attribute_item":
+            attr = _child(previous, "attribute")
+            if attr and attr.named_children:
+                names.add(_text(attr.named_children[0]))
+                span["start"] = previous.start_point.row + 1
+                span["start_byte"] = previous.start_byte
+        elif previous.type not in {"line_comment", "block_comment"}:
+            break
+        previous = previous.prev_named_sibling
+    if "ignore" in names:
+        span["test"] = False
+    elif names & {"test", "tokio::test", "async_std::test", "actix_web::test"}:
+        span["test"] = True
+
+
 def _ranges(root, grammar, kinds, records, path, source, nodes):
     spans = []
     by_line = _at_line(records)
@@ -241,7 +261,10 @@ def _ranges(root, grammar, kinds, records, path, source, nodes):
                     )
                     if owner:
                         scope = (_text(owner),)
-            spans.append(_span(node, label, kind, scope))
+            span = _span(node, label, kind, scope)
+            if grammar == "rust" and node.type == "function_item":
+                _rust_attributes(node, span)
+            spans.append(span)
             known.add((name, line))
         for span in _add_declarations(node, grammar, path):
             key = span["name"], line

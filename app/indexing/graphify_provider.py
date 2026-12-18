@@ -233,6 +233,9 @@ def _declarations(raw, sources, batch, lines, facts):
             qualified = ".".join((module_name(path), *scope, name))
             start, end = span.get("start", location), span.get("end")
         identity = (path, language, kind, qualified)
+        is_test = span.get("test")
+        if type(is_test) is not bool:
+            is_test = not file_node and test_declaration(path, name)
         node = Declaration(
             declaration_id(*identity, counts[identity]),
             key,
@@ -243,7 +246,7 @@ def _declarations(raw, sources, batch, lines, facts):
             qualified,
             start,
             end,
-            not file_node and test_declaration(path, name),
+            is_test,
             span.get("start_byte"),
             span.get("end_byte"),
             span.get("signature_end"),

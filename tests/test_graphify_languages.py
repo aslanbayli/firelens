@@ -34,6 +34,64 @@ class GraphifyLanguageTests(unittest.TestCase):
         cls.batch = cls.provider.extract(cls.sources)
         cls.nodes = {item.id: item for item in cls.batch.nodes}
 
+    def test_java_annotated_tests_exclude_disabled_and_ignored_methods(self):
+        batch = self.provider.extract(
+            {
+                "src/test/java/CartTest.java": b"""class CartTest {
+    @org.junit.jupiter.api.Test
+    @DisplayName("sale")
+    void addsDiscount() { checkout(); }
+    @ParameterizedTest void comparesTotals() {}
+    @Disabled("slow") @Test void testLater() {}
+    @Test @Ignore void testIgnored() {}
+    // @Test
+    void helper() {}
+    @Disabled class Archived {
+        @Test void oldBehavior() {}
+    }
+}
+"""
+            }
+        )
+        methods = {n.name: n for n in batch.nodes}
+        self.assertIn("testLater", methods)
+        self.assertIn("oldBehavior", methods)
+        self.assertEqual(
+            {name for name, node in methods.items() if node.is_test},
+            {"addsDiscount", "comparesTotals"},
+        )
+        self.assertEqual(methods["addsDiscount"].start, 2)
+
+    def test_rust_inline_tests_keep_their_attributes_and_exclude_ignored_cases(self):
+        src = b"""#[cfg(test)]
+mod tests {
+    #[test]
+    fn empty_cart() { checkout(); }
+    #[tokio::test]
+    async fn after_login() {}
+    // #[test]
+    fn helper() {}
+}
+"""
+        batch = self.provider.extract(
+            {
+                "src/cart.rs": src,
+                "tests/checkout.rs": b'#[test]\n#[ignore = "manual"]\n// note\nfn test_pending() {}\n',
+            }
+        )
+        methods = {n.name: n for n in batch.nodes}
+        self.assertIn("test_pending", methods)
+        self.assertEqual(
+            {name for name, node in methods.items() if node.is_test},
+            {"empty_cart", "after_login"},
+        )
+        case = methods["empty_cart"]
+        self.assertEqual((case.start, case.end), (3, 4))
+        self.assertEqual(
+            src[case.start_byte : case.end_byte],
+            b"#[test]\n    fn empty_cart() { checkout(); }",
+        )
+
     def test_multifile_declarations_and_original_crlf_byte_offsets(self):
         self.assertEqual(len(EXAMPLES), 40)
         for case in EXAMPLES:

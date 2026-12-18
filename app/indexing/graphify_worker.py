@@ -65,6 +65,41 @@ def local_binding(node, name, language, source, cache):
     return False
 
 
+def java_test(node):
+    """Read JUnit annotations, including a disabled enclosing test class."""
+    if node.type != "method_declaration":
+        return False
+    active = None
+    current = node
+    while current:
+        if current.type in {"method_declaration", "class_declaration"}:
+            modifiers = next(
+                (n for n in current.named_children if n.type == "modifiers"), None
+            )
+            for annotation in modifiers.named_children if modifiers else ():
+                if annotation.type not in {"annotation", "marker_annotation"}:
+                    continue
+                name = annotation.child_by_field_name("name")
+                if not name:
+                    continue
+                label = name.text
+                if b"." in label and not label.startswith(b"org.junit."):
+                    continue
+                short = label.rsplit(b".", 1)[-1]
+                if short in {b"Disabled", b"Ignore"}:
+                    return False
+                if current == node and short in {
+                    b"Test",
+                    b"ParameterizedTest",
+                    b"RepeatedTest",
+                    b"TestFactory",
+                    b"TestTemplate",
+                }:
+                    active = True
+        current = current.parent
+    return active
+
+
 def tree_facts(tree, source, config, upstream):
     """Collect ranges and unresolved call sites from the same syntax tree."""
     spans = []
@@ -133,6 +168,8 @@ def tree_facts(tree, source, config, upstream):
                     "signature_end": body.start_byte if body else None,
                 }
             )
+            if config.ts_module == "tree_sitter_java":
+                spans[-1]["test"] = java_test(node)
             scope = (*scope, name)
         if node.type in config.call_types:
             function = node.child_by_field_name(config.call_function_field)
