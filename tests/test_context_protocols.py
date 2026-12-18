@@ -10,7 +10,7 @@ from pathlib import Path
 
 from app.core.context import estimate
 from benchmarks.fixtures.repository import SCENARIOS, create, mutate
-from benchmarks.stdio import StdioClient
+from benchmarks.stdio import StdioClient, context_flags
 
 
 class Protocols(StdioClient):
@@ -33,12 +33,7 @@ class Protocols(StdioClient):
             "--repository",
             str(root),
         ]
-        for name, value in request.items():
-            command.append("--" + name.replace("_", "-"))
-            if isinstance(value, list):
-                command.append(",".join(value))
-            elif value is not True:
-                command.append(str(value))
+        command.extend(context_flags(request))
         if as_json:
             command.append("--json")
         return subprocess.run(

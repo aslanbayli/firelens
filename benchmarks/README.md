@@ -144,6 +144,15 @@ uv pip install --offline --no-index --find-links "$run/wheels" \
   --python "$run/installed/bin/python" "$run/dist/"*.whl
 ```
 
+With the public sample cache from the language matrix and the original Git revision available, verify the installed executables against the [pilot lookups](pilot_smoke.py).
+
+```sh
+"$py" -m benchmarks.pilot_smoke --public-cache "$run/public" \
+  --firelens "$run/installed/bin/firelens" > "$run/pilot-transport.json"
+```
+
+This checks 15 fixed requests across 12 temporary worktrees, including second reads in new processes. It checks citations, a genuine negative, staged isolation, the output ceiling and byte-for-byte CLI and MCP text parity. The output contains only task identifiers and payload measurements. It does not grade an agent's ability to choose a request, make an edit or solve the tasks.
+
 For [the client discovery check](clients.py), have the selected executables already on PATH and deny network access externally. The script starts each local client with a disposable home, credential-free environment and synthetic project. It verifies preview, installation, repeat installation, discovery and removal. It never submits a prompt. Codex uses trust only for the temporary fixture. Claude Code retains its normal approval gate. To test a subset, append e.g. `--clients codex pi`.
 
 ```sh

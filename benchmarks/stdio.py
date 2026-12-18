@@ -9,6 +9,18 @@ from contextlib import closing
 from pathlib import Path
 
 
+def context_flags(request):
+    """Encode the same context request for the command-line transport."""
+    flags = []
+    for name, value in request.items():
+        if value is None or value is False:
+            continue
+        flags.append("--" + name.replace("_", "-"))
+        if value is not True:
+            flags.append(",".join(value) if isinstance(value, list) else str(value))
+    return flags
+
+
 class StdioClient:
     def __init__(self, command, env, *, cwd=None):
         self.server = subprocess.Popen(
