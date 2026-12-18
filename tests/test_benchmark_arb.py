@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from app.indexing.snapshot import Snapshot
+from benchmarks.arb.abstention import support
 from benchmarks.arb.adapters import Answer, answer, project
 from benchmarks.arb.corpus import sources, stage, verify
 from benchmarks.arb.metrics import score, summary, targets
@@ -91,6 +92,19 @@ class CorpusTests(unittest.TestCase):
 
 
 class MetricTests(unittest.TestCase):
+    def test_abstention_diagnostic_needs_whole_terms_in_the_same_block(self):
+        files = {"src/tool.py": b"billing charge cart_total\n# tax\ncalculateRate()"}
+        self.assertEqual(support("billing tax", files), "short_query")
+        self.assertEqual(support("bill char calc", files), "no_whole_term")
+        self.assertEqual(support("billing tax misc", files), "one_per_block")
+        for query in (
+            "billing charge misc",
+            "cart_total abc xyz",
+            "calculateRate abc xyz",
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(support(query, files), "identifier_or_pair")
+
     def test_targets_follow_published_file_labels(self):
         gold = {
             "related_tests": ["tests.py"],

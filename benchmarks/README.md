@@ -102,11 +102,14 @@ The counter measures visible payloads using `js-tiktoken` 1.0.21 and `o200k_base
 "$py" -m benchmarks.arb --cache "$run/arb" --meter "$run/meter" \
   --v4-archive "$run/v4" --v4-python "$oldpy" \
   --max-files 1000 --jobs 3 --output "$run/results"
+"$py" -m benchmarks.arb.abstention --cache "$run/arb" --results "$run/results"
 ```
 
 The runner streams base file records into temporary trees, keeps answers and future changes outside, and never runs project tests. To omit the historical Python comparison, omit both v4 options. Use `--families code2test` for a smaller run. A checkpoint resumes only with a matching revision and protocol. Start a new output directory for a different comparison.
 
 Review the [manifest](results/arb-manifest.json), [per-question observations](results/arb.jsonl) and [grouped report](results/ARB.md). The file cutoff applies to the original release manifest. Every method gets the same eligible source snapshot and projected terms or allowed location. The scorer clips rendered text to 1,000, 2,000 or 4,000 actual tokens. It counts complete file citations, excludes supplied paths and retains missing targets in the denominator. Negative cases require an abstention. Many files are truncated prefixes. These labels cannot certify edge direction or precision. This development subset has been used to evaluate retrieval changes. Reserve separate repositories for any holdout.
+
+The final command tests a possible filter against the recorded 2,000-token text results. For queries with at least three distinct terms, it looks for a whole snake_case or camelCase identifier or two whole query words in a single block, including its path. The [offline audit](results/abstention.json) reports how many weak responses the filter would suppress and how many good hits that would lose. This filter is disabled in FireLens.
 
 ## Distribution and client checks
 
