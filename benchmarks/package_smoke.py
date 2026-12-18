@@ -74,6 +74,8 @@ def verify_archives(wheel, sdist, base):
         "benchmarks/fixtures/pilot.json",
         "benchmarks/fixtures/twofer_test.go.txt",
         "benchmarks/trials/plan.py",
+        "benchmarks/trials/surface.py",
+        "benchmarks/trials/graph_control.py",
         "benchmarks/tokenizer/count.cjs",
         "benchmarks/tokenizer/package-lock.json",
         "benchmarks/results/arb.jsonl",

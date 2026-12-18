@@ -60,7 +60,8 @@ def original(spec, root):
     ]
 
 
-def upstream(spec, root):
+def graph_query(paths, root):
+    """Build the unmodified local Graphify graph once for this snapshot."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from app.indexing.graphify_worker import restrict_io
 
@@ -70,24 +71,44 @@ def upstream(spec, root):
     from graphify.serve import _query_graph_text
 
     raw = extract(
-        [root / path for path in spec["paths"]],
+        [root / path for path in paths],
         root=root,
         cache_root=root.parent / "upstream",
         parallel=False,
     )
     graph = build_from_json(raw, directed=True, root=root)
+
+    def query(text, budget):
+        return _query_graph_text(
+            graph, text, depth=2, token_budget=budget, seed_root=root
+        ).replace(str(root) + "/", "")
+
+    return query
+
+
+def upstream(spec, root):
+    query = graph_query(spec["paths"], root)
     return [
-        {
-            str(budget): _query_graph_text(
-                graph, query, depth=2, token_budget=budget, seed_root=root
-            ).replace(str(root) + "/", "")
-            for budget in spec["budgets"]
-        }
-        for query in spec["queries"]
+        {str(budget): query(text, budget) for budget in spec["budgets"]}
+        for text in spec["queries"]
     ]
 
 
+def interactive():
+    """A private worker serves one staged snapshot for the paired G arm."""
+    with contextlib.redirect_stdout(sys.stderr):
+        query = graph_query(json.loads(sys.stdin.readline()), Path.cwd())
+    for line in sys.stdin:
+        text, budget = json.loads(line)
+        with contextlib.redirect_stdout(sys.stderr):
+            result = query(text, budget)
+        print(json.dumps(result), flush=True)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--interactive"]:
+        interactive()
+        raise SystemExit
     spec = json.load(sys.stdin)
     with contextlib.redirect_stdout(sys.stderr):
         result = (original if "archive" in spec else upstream)(spec, Path.cwd())
