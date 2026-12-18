@@ -161,11 +161,11 @@ Remove embedding, vector, semantic, hybrid and Mojo settings. The old lexical an
 
 ## Evidence and limits
 
-On one Apple M4 Max, a [1,000-file generated corpus](benchmarks/results/performance.json) had a warm in-process p95 of 49.55 ms, including a full freshness check. Most of that time went to reading and hashing files. This measurement excludes starting a new CLI process. The [development log](benchmarks/results/DEVELOPMENT.md) gives cold times, memory, fixture sizes and known misses.
+On one Apple M4 Max, the first installed CLI query on a [1,000-file generated corpus](benchmarks/results/performance-release.json) took 3.73 s including indexing and reached 213 MiB sampled peak process tree RSS. With a warm index, p95 was 40 ms through persistent MCP, 40 ms in process and 172 ms with a new CLI process. Each request checked all eligible files for changes. See [timings and storage costs](benchmarks/results/DEVELOPMENT.md#release-latency-and-resource-use) for the Linux VM comparison and the tradeoff on edits.
 
 In the [development sample](benchmarks/results/ARB.md), text-first context cited a target in the first three eligible paths on 96 of 202 positive questions under a 2,000-token ceiling. On [eight separate repositories](benchmarks/results/disjoint/ARB.md), the same check found 25 of 68 with text-first context, 20 with lexical search and 7 with standalone Graphify. Two projects account for 57 of those 68 questions. FireLens returned candidates on every negative question in both samples. The benchmark grades file citations and many supplied files are truncated.
 
-[Source and task manifests](benchmarks/fixtures/) · [Runner](benchmarks/arb/) · [Per-question records](benchmarks/results/arb.jsonl) · [Scripted reuse comparison](benchmarks/results/reuse.json) · [Paired pilot and offline HTML report](benchmarks/README.md#paired-agent-trials)
+[Source and task manifests](benchmarks/fixtures/) · [Runner](benchmarks/arb/) · [Per-question records](benchmarks/results/arb.jsonl) · [Scripted reuse comparison](benchmarks/results/replay-release.json) · [Paired pilot and offline HTML report](benchmarks/README.md#paired-agent-trials)
 
 There are no provider-reported agent trials here. Retrieval measurements do not establish total token savings, billing savings or task success. Reuse remains off by default.
 

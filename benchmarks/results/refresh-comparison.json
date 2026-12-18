@@ -1,0 +1,122 @@
+{
+  "scope": "One generated Python symbol body changes. Each entry uses a fresh process, corpus and index. Networking blocked for all timed processes. Three warm service probes after the edit verify the response.",
+  "order": "Five pairs, alternating which revision runs first. Measurements in execution order.",
+  "command": "python -m benchmarks.performance --deny-network --samples 3",
+  "observations": [
+    {
+      "pair": 1,
+      "revision": "dccdc0bc447608676a4814ea50b655a11b4963a8",
+      "reused_ast_count": null,
+      "initial_index_ms": 2274.945,
+      "one_file_refresh_ms": 2241.817,
+      "index_bytes": 2879488,
+      "sampled_peak_tree_bytes": 152862720
+    },
+    {
+      "pair": 1,
+      "revision": "6c4c2b3a2e9c0226b891344618a5b731162f477a",
+      "reused_ast_count": 999,
+      "initial_index_ms": 2467.235,
+      "one_file_refresh_ms": 1707.665,
+      "index_bytes": 3739648,
+      "sampled_peak_tree_bytes": 155353088
+    },
+    {
+      "pair": 2,
+      "revision": "6c4c2b3a2e9c0226b891344618a5b731162f477a",
+      "reused_ast_count": 999,
+      "initial_index_ms": 2353.204,
+      "one_file_refresh_ms": 1671.201,
+      "index_bytes": 3739648,
+      "sampled_peak_tree_bytes": 156516352
+    },
+    {
+      "pair": 2,
+      "revision": "dccdc0bc447608676a4814ea50b655a11b4963a8",
+      "reused_ast_count": null,
+      "initial_index_ms": 2235.592,
+      "one_file_refresh_ms": 2167.262,
+      "index_bytes": 2879488,
+      "sampled_peak_tree_bytes": 150454272
+    },
+    {
+      "pair": 3,
+      "revision": "dccdc0bc447608676a4814ea50b655a11b4963a8",
+      "reused_ast_count": null,
+      "initial_index_ms": 2240.849,
+      "one_file_refresh_ms": 2284.659,
+      "index_bytes": 2879488,
+      "sampled_peak_tree_bytes": 152354816
+    },
+    {
+      "pair": 3,
+      "revision": "6c4c2b3a2e9c0226b891344618a5b731162f477a",
+      "reused_ast_count": 999,
+      "initial_index_ms": 2417.102,
+      "one_file_refresh_ms": 1653.097,
+      "index_bytes": 3739648,
+      "sampled_peak_tree_bytes": 151846912
+    },
+    {
+      "pair": 4,
+      "revision": "6c4c2b3a2e9c0226b891344618a5b731162f477a",
+      "reused_ast_count": 999,
+      "initial_index_ms": 2357.896,
+      "one_file_refresh_ms": 1648.8,
+      "index_bytes": 3739648,
+      "sampled_peak_tree_bytes": 157188096
+    },
+    {
+      "pair": 4,
+      "revision": "dccdc0bc447608676a4814ea50b655a11b4963a8",
+      "reused_ast_count": null,
+      "initial_index_ms": 2237.127,
+      "one_file_refresh_ms": 2207.569,
+      "index_bytes": 2879488,
+      "sampled_peak_tree_bytes": 149061632
+    },
+    {
+      "pair": 5,
+      "revision": "dccdc0bc447608676a4814ea50b655a11b4963a8",
+      "reused_ast_count": null,
+      "initial_index_ms": 2186.852,
+      "one_file_refresh_ms": 2198.007,
+      "index_bytes": 2879488,
+      "sampled_peak_tree_bytes": 149209088
+    },
+    {
+      "pair": 5,
+      "revision": "6c4c2b3a2e9c0226b891344618a5b731162f477a",
+      "reused_ast_count": 999,
+      "initial_index_ms": 2343.179,
+      "one_file_refresh_ms": 1636.544,
+      "index_bytes": 3739648,
+      "sampled_peak_tree_bytes": 153468928
+    }
+  ],
+  "files": 1000,
+  "symbols": 1850,
+  "edges": 3000,
+  "graphifyy": "0.9.130",
+  "cpu": "Apple M4 Max",
+  "python": "3.14.3",
+  "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+  "source_bytes": 236025,
+  "corpus_sha256": "6215568b537b09eb6009dd7213686b64863bd202d4dc15b4efd27f89be28c0f9",
+  "network_disabled": true,
+  "budget": 1600,
+  "medians": {
+    "dccdc0b": {
+      "initial_index_ms": 2237.127,
+      "one_file_refresh_ms": 2207.569,
+      "index_bytes": 2879488,
+      "sampled_peak_tree_bytes": 150454272
+    },
+    "6c4c2b3": {
+      "initial_index_ms": 2357.896,
+      "one_file_refresh_ms": 1653.097,
+      "index_bytes": 3739648,
+      "sampled_peak_tree_bytes": 155353088
+    }
+  }
+}

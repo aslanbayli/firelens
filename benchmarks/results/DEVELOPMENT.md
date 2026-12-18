@@ -118,3 +118,38 @@ The [offline replay](replay-release.json) and [installed pilot lookups](pilot-tr
 C and D delivered 8,084 and 6,217 encoded tokens respectively over three long sessions. On the remaining cases C delivered 7,743 and D delivered 8,557. Receipt overhead makes D a poor default for brief lookups. The discovery figures count one serialization, separate from the payloads. Client formatting, user prompts, receipt arguments, model responses and subsequent native tool use could all change the outcome. The 42 calibration samples also illustrate estimation error. A Ruby sample estimated at 11 tokens encoded to 15.
 
 All 15 requests across the 12 pilot scenarios gave equivalent CLI and MCP evidence and passed the scripted source and relationship checks. The largest response was 1,312 estimated tokens under a 1,600 estimate limit. The [paired pilot](../README.md#paired-agent-trials) needs an authorized harness, model, repositories and budget before any live run. These scripted observations cannot measure model task success or total usage.
+
+## Release latency and resource use
+
+[macOS measurements](performance-release.json) used the installed wheel built at `e52fc56`. The [Linux ARM64 run](performance-linux-arm64.json) used `20831d4`, including the revised check for inactive Linux tunnel devices. Both have the application from `6c4c2b3` and ran on one Apple M4 Max host. macOS denied networking to the timed processes. Linux ran in Docker with `--network none --cpus 2 --memory 1g` and only loopback up before and after the measurement. Other offline checks were running on the host. This is a constrained VM comparison on a single machine.
+
+The [timing runner](../performance.py) generated 1,000 Python files, 236,025 source bytes, 1,850 symbols and 3,000 edges in each environment. The two source digests match. The request for `pkg_000.pricing.discount` used the refactor preset with a 1,600-token estimate limit. Each warm series has 40 samples. The in-process timings follow three warmups. The CLI and MCP checks used one shared warm index and required identical output for every observation. The service ran independently with a separate data directory and a one-line edit. All query timings include reconciliation.
+
+| Measurement | macOS ARM64 | Linux ARM64 |
+| --- | ---: | ---: |
+| First installed CLI result including index | 3,731 ms | 2,874 ms |
+| Sampled peak process tree RSS during first CLI call | 213.2 MiB | 135.8 MiB |
+| MCP initialization on warm index | 1,032 ms | 657 ms |
+| Warm MCP round trip, median / p95 | 36.1 / 40.1 ms | 27.9 / 29.9 ms |
+| Warm index with new CLI process, median / p95 | 161.6 / 172.1 ms | 143.1 / 155.1 ms |
+| In-process query, median / p95 | 37.8 / 40.3 ms | 21.2 / 25.8 ms |
+| Content reconciliation within service, median / p95 | 36.6 / 39.1 ms | 20.0 / 23.7 ms |
+| In-process initial index | 2,396 ms | 2,792 ms |
+| Unchanged index check | 38.0 ms | 21.7 ms |
+| Rebuild after one Python edit | 1,631 ms | 1,976 ms |
+| Sampled peak process tree RSS across the service run | 147.8 MiB | 146.0 MiB |
+
+The service and persistent MCP measurements met the 100 ms p95 target. The fresh CLI process exceeded it on both systems. The 551-byte response is small. Reconciliation reads every eligible file and may cost substantially more on larger trees. Sampling RSS at about 50 ms intervals can miss short peaks and count shared pages twice.
+
+### Edit and storage tradeoff
+
+The [five matched pairs](refresh-comparison.json) used Git archives of `dccdc0b` and `6c4c2b3` with identical locked default dependencies on the same Mac. Run `python -m benchmarks.performance --deny-network --samples 3` once in each archive per pair, alternating the order between pairs and starting with `dccdc0b`. Every run starts with a clean index. The older revision did not report a cache hit counter. The new one reused 999 Python AST entries each time and resolved links against all current files.
+
+| Median or fixed size | Before AST reuse | With AST reuse |
+| --- | ---: | ---: |
+| Initial index | 2,237 ms | 2,358 ms |
+| One-file refresh | 2,208 ms | 1,653 ms |
+| SQLite bytes | 2,879,488 | 3,739,648 |
+| Sampled peak process tree RSS | 143.5 MiB | 148.2 MiB |
+
+On this small-file workload median edit time fell 25.1%, median initial indexing time rose 5.4%, and the database grew 29.9%. These results do not predict the hit rate for mixed-language edits, moves or large files. Reuse of parsing work is independent of the experimental response receipts.

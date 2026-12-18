@@ -18,6 +18,8 @@ Use a clean shell without existing `FIRELENS_*` settings. Fetch dependencies and
 
 ## Local contract and timing
 
+The [measured results](results/DEVELOPMENT.md#release-latency-and-resource-use) include [macOS](results/performance-release.json), a [constrained Linux ARM64 VM](results/performance-linux-arm64.json) and a [paired edit comparison](results/refresh-comparison.json). Use the same corpus digest and distinguish new process startup from repeated service calls.
+
 ```sh
 "$py" -m unittest discover -s tests -v
 "$py" -m benchmarks.fixtures.materialize python "$run/example"
