@@ -104,7 +104,7 @@ def tree_facts(tree, source, config, upstream):
     return {"spans": spans, "calls": calls, "parse_error": tree.root_node.has_error}
 
 
-def capture_ranges(upstream, root: Path, facts: dict) -> None:
+def capture_ranges(upstream, root: Path, facts: dict, link_facts) -> None:
     """Use the pinned generic extractor's tree argument to avoid a second parse."""
     from graphify.extractors.engine import _get_parser
 
@@ -128,6 +128,9 @@ def capture_ranges(upstream, root: Path, facts: dict) -> None:
         result = original(path, config, **options)
         relative = path.resolve().relative_to(root).as_posix()
         info = tree_facts(tree, source, config, upstream)
+        info.update(
+            link_facts(tree.root_node, config.ts_module.removeprefix("tree_sitter_"))
+        )
         if source != original_bytes:
             restore_offsets(info, source, original_bytes)
         facts[relative] = info
@@ -166,7 +169,7 @@ def main():
     # Isolated mode has no working directory or project on sys.path. Import
     # this trusted sibling, then remove the directory before loading Graphify.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from graphify_syntax import supplement
+    from graphify_syntax import link_facts, supplement
 
     sys.path.pop(0)
     restrict_io(work)
@@ -175,7 +178,7 @@ def main():
 
     paths = [root / name for name in json.loads((work / "inputs.json").read_bytes())]
     facts = {}
-    capture_ranges(upstream, root, facts)
+    capture_ranges(upstream, root, facts, link_facts)
     supported = [p for p in paths if p.suffix.casefold() not in {".html", ".htm"}]
     raw = (
         upstream.extract(supported, root=root, cache_root=work, parallel=False)

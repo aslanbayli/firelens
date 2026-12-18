@@ -23,6 +23,7 @@ from app.indexing.graph_provider import (
     module_name,
     test_declaration,
 )
+from app.indexing.graphify_bindings import LocalBindings, compatible
 from app.indexing.languages import TEXT_ONLY, language_for
 
 VERSION = "0.9.130"
@@ -277,6 +278,7 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
         )
     eligible = {path: body for path, body in sources.items() if path not in failed}
     nodes = _declarations(raw, eligible, batch, lines, facts)
+    bindings = LocalBindings(batch, facts, lines)
     seen = set()
     for item in raw["edges"]:
         if not isinstance(item, dict):
@@ -304,6 +306,13 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
             batch.unresolved.append(Unresolved(caller.id, kind, line, target, reason))
             continue
         callee = nodes[target][0]
+        if callee.id in bindings.ambiguous or not compatible(caller, callee, kind):
+            batch.unresolved.append(
+                Unresolved(
+                    caller.id, kind, line, target, "ambiguous or unbound language"
+                )
+            )
+            continue
         confidence = "explicit" if classification == "EXTRACTED" else "inferred"
         locations = [line]
         repeated = item.get("also_seen")
@@ -333,6 +342,7 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
             if edge not in seen:
                 seen.add(edge)
                 batch.edges.append(edge)
+    bindings.apply()
     _unresolved_calls(batch, facts, lines)
     for path in sources:
         language = language_for(path)

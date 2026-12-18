@@ -242,6 +242,9 @@ def supplement(paths, root, raw, facts):
     for file in paths:
         path = file.relative_to(root).as_posix()
         if path in facts:
+            preserve_collisions(
+                path, by_file[path], facts[path].get("spans", []), raw["nodes"]
+            )
             continue
         spec = BY_SUFFIX.get(file.suffix.casefold())
         if not spec:
@@ -267,4 +270,149 @@ def supplement(paths, root, raw, facts):
             "spans": spans,
             "parse_error": tree.root_node.has_error,
             "syntax": grammar,
+            **link_facts(tree.root_node, grammar),
         }
+
+
+def preserve_collisions(path, records, spans, nodes):
+    """Keep coalesced overloads visible and their shared endpoint ambiguous."""
+    by_name = defaultdict(list)
+    for record in records:
+        label = record.get("label")
+        if isinstance(label, str):
+            by_name[label.removeprefix(".").removesuffix("()")].append(record)
+    for span in spans:
+        candidates = by_name.get(span["name"], ())
+        if not candidates or any(
+            record.get("source_location") in {f"L{span['at']}", f"L{span['start']}"}
+            for record in candidates
+        ):
+            continue
+        # An upstream identifier reused by two declarations cannot be the
+        # sole proof of either incoming edge. Retain it for disambiguation.
+        nodes.append(
+            dict(candidates[0], source_file=path, source_location=f"L{span['at']}")
+        )
+
+
+def link_facts(root, grammar):
+    """Read explicit local imports and qualified syntax where upstream lost a link."""
+    if grammar not in {
+        "html",
+        "css",
+        "zig",
+        "dart",
+        "julia",
+        "cpp",
+        "scala",
+        "objc",
+        "java",
+        "kotlin",
+    }:
+        return {}
+    bindings = []
+    calls = []
+    exports = []
+    package = ""
+    excluded = set()
+    for node in _walk(root):
+        kind = node.type
+        line = node.start_point.row + 1
+        if grammar == "html" and kind == "attribute":
+            key, value = _attribute(node)
+            if key in {"src", "href"} and value:
+                bindings.append([line, value, ""])
+        elif grammar == "css" and kind == "import_statement":
+            value = _child(node, "string_value")
+            if value:
+                bindings.append([line, _text(value).strip("'\""), ""])
+        elif grammar == "zig":
+            if kind == "variable_declaration":
+                match = re.fullmatch(
+                    r'\s*const\s+(\w+)\s*=\s*@import\("([^"]+)"\)\s*;', _text(node)
+                )
+                if match:
+                    bindings.append([line, match[2], match[1]])
+            if kind == "call_expression":
+                target = node.child_by_field_name("function")
+                if target and target.type == "field_expression":
+                    calls.append([line, _text(target)])
+        elif grammar == "julia" and kind == "call_expression":
+            if node.parent.type == "signature":
+                continue
+            name = _text(node.named_children[0]) if node.named_child_count else ""
+            if name == "include" and node.parent.type == "source_file":
+                match = re.fullmatch(r'include\("([^"]+)"\)', _text(node))
+                if match:
+                    bindings.append([line, match[1], ""])
+            elif name.isidentifier():
+                calls.append([line, name])
+        elif grammar == "dart":
+            if kind == "import_or_export":
+                match = re.fullmatch(r"""import\s+['"]([^'"]+)['"]\s*;""", _text(node))
+                if match:
+                    bindings.append([line, match[1], ""])
+            if kind == "selector" and _child(node, "argument_part"):
+                name = node.prev_named_sibling
+                if name and name.type == "identifier":
+                    calls.append([line, _text(name)])
+        elif grammar in {"objc", "cpp"}:
+            if kind == "preproc_include":
+                header = _text(node.child_by_field_name("path"))
+                if header.startswith('"') and header.endswith('"'):
+                    bindings.append([line, header[1:-1], ""])
+            elif grammar == "objc" and kind == "message_expression":
+                receiver = _text(node.child_by_field_name("receiver"))
+                method = _text(node.child_by_field_name("method"))
+                if (
+                    receiver[:1].isupper()
+                    and method
+                    and len(node.children_by_field_name("method")) == 1
+                ):
+                    calls.append([line, receiver + "." + method])
+            elif grammar == "cpp" and kind == "call_expression":
+                target = node.child_by_field_name("function")
+                if target and target.type == "qualified_identifier":
+                    calls.append([line, _text(target)])
+            elif grammar == "cpp" and kind == "function_declarator":
+                name = _text(node.child_by_field_name("declarator"))
+                current = node.parent
+                while current:
+                    if current.type == "namespace_definition":
+                        name = _text(current.child_by_field_name("name")) + "::" + name
+                    current = current.parent
+                if "::" in name:
+                    exports.append([line, name])
+        elif grammar in {"scala", "java", "kotlin"}:
+            if kind in {"package_clause", "package_declaration", "package_header"}:
+                package = _text(node).removeprefix("package").strip().removesuffix(";")
+            elif grammar == "scala" and kind == "import_declaration":
+                bindings.append([line, _text(node).removeprefix("import").strip(), ""])
+            elif grammar == "scala" and kind == "call_expression":
+                target = node.child_by_field_name("function")
+                if target and target.type == "field_expression":
+                    calls.append([line, _text(target)])
+        if kind in {
+            "formal_parameter",
+            "parameter",
+            "parameter_declaration",
+            "val_definition",
+            "var_definition",
+            "initialized_variable_definition",
+            "assignment",
+        }:
+            name = (
+                node.child_by_field_name("name")
+                or node.child_by_field_name("pattern")
+                or _child(node, "identifier")
+            )
+            if name:
+                excluded.add(_text(name))
+    return {
+        "package": package,
+        "bindings": bindings,
+        "exports": exports,
+        "uses": [
+            [line, key] for line, key in calls if key.partition(".")[0] not in excluded
+        ],
+    }

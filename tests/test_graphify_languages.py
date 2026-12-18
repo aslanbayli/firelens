@@ -83,3 +83,87 @@ class GraphifyLanguageTests(unittest.TestCase):
                 self.nodes[edge.target].path.split("/")[0],
                 edge,
             )
+
+    def test_calls_references_and_component_imports(self):
+        for case in EXAMPLES:
+            if not available(case) or case.wave == "D":
+                continue
+            with self.subTest(format=case.format):
+                expected = "calls"
+                if case.format in {"sql", "html"}:
+                    expected = "references"
+                if case.format in {"vue", "svelte", "astro", "css"}:
+                    expected = "imports"
+                links = [
+                    edge
+                    for edge in self.batch.edges
+                    if self.nodes[edge.source].path == case.test
+                    and self.nodes[edge.target].path == case.target
+                    and edge.kind == expected
+                ]
+                if expected != "imports":
+                    links = [
+                        edge
+                        for edge in links
+                        if self.nodes[edge.target].name == case.name
+                        and edge.line == case.line
+                    ]
+                self.assertTrue(links)
+                if expected == "calls":
+                    self.assertTrue(
+                        all(self.nodes[edge.source].is_test for edge in links)
+                    )
+                for edge in links:
+                    if edge.original_kind == "syntax_calls":
+                        self.assertEqual(edge.confidence, "inferred")
+
+    def test_shadow_and_deletion_never_bind_an_unrelated_copy(self):
+        decoys = sources(shadow=True)
+        shadow = self.provider.extract(decoys)
+        nodes = {node.id: node for node in shadow.nodes}
+        for edge in shadow.edges:
+            if not nodes[edge.source].path.startswith("unrelated/"):
+                self.assertFalse(
+                    nodes[edge.target].path.startswith("unrelated/"),
+                    (nodes[edge.source], nodes[edge.target]),
+                )
+        removed = {case.target for case in EXAMPLES}
+        cleaned = self.provider.extract(
+            {path: data for path, data in self.sources.items() if path not in removed}
+        )
+        self.assertFalse(removed.intersection(node.path for node in cleaned.nodes))
+        live = {node.id for node in cleaned.nodes}
+        self.assertTrue(
+            all(e.source in live and e.target in live for e in cleaned.edges)
+        )
+
+    def test_preserve_shared_provider_ids_without_guessing_targets(self):
+        batch = self.provider.extract(
+            {
+                "p.py": b"def pay(): return 2\ndef pay(): return 3\ndef test_run(): return pay()\n",
+                "flags.ts": b"export function resolve(n: number): number;\nexport function resolve(n: string): string;\nexport function resolve(n: any):any {return n}\n",
+                "Bank.java": b"class Bank {\n int pay(int n){return n;}\n int pay(String s){return s.length();}\n}\n",
+            }
+        )
+        for path, name, expected in (
+            ("p.py", "pay", [1, 2]),
+            ("flags.ts", "resolve", [1, 2, 3]),
+            ("Bank.java", "pay", [2, 3]),
+        ):
+            hits = [n for n in batch.nodes if n.path == path and n.name == name]
+            self.assertEqual(sorted(n.start for n in hits), expected)
+            self.assertEqual(len({n.id for n in hits}), len(expected))
+        ambiguous = {n.id for n in batch.nodes if n.path == "p.py" and n.name == "pay"}
+        self.assertFalse(
+            any(e.target in ambiguous and e.kind == "calls" for e in batch.edges)
+        )
+
+    def test_supplementary_calls_require_a_real_binding(self):
+        selected = {"cpp", "objc", "dart", "zig", "julia", "scala"}
+        inputs = {}
+        for case in EXAMPLES:
+            if case.format in selected:
+                inputs.update(case.files())
+                inputs[case.test] = inputs[case.test].split(b"\n", 1)[1]
+        batch = self.provider.extract(inputs)
+        self.assertFalse(any(e.original_kind == "syntax_calls" for e in batch.edges))
