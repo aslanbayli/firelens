@@ -180,7 +180,13 @@ def json_config(previous, server_key, entry, install, *, comments):
         raise ValueError("Existing FireLens entry differs. Leaving it unchanged.")
     if install == ("firelens" in servers):
         return previous
-    new_file = json.dumps({server_key: {"firelens": entry}}, indent=2) + "\n"
+    # OpenCode otherwise rewrites a newly created file on first discovery.
+    # Keeping its conventional header lets removal recognize our whole file.
+    initial = (
+        {"$schema": "https://opencode.ai/config.json"} if server_key == "mcp" else {}
+    )
+    initial[server_key] = {"firelens": entry}
+    new_file = json.dumps(initial, indent=2) + "\n"
     if previous is None:
         return new_file
     if not install and old == new_file:

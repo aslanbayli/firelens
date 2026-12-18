@@ -1,0 +1,42 @@
+{
+  "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+  "scope": "Temporary project registration and removal. No model requests or personal settings.",
+  "results": [
+    {
+      "client": "codex",
+      "version": "codex-cli 0.179.0",
+      "discovery": "enabled project stdio registration",
+      "cli_trial": true,
+      "preview": true,
+      "idempotent": true,
+      "removed": true
+    },
+    {
+      "client": "claude",
+      "version": "2.1.352 (Claude Code)",
+      "discovery": "project stdio registration pending normal client approval",
+      "cli_trial": true,
+      "preview": true,
+      "idempotent": true,
+      "removed": true
+    },
+    {
+      "client": "pi",
+      "version": "0.84.2",
+      "discovery": "project CLI skill discovered via RPC",
+      "cli_trial": true,
+      "preview": true,
+      "idempotent": true,
+      "removed": true
+    },
+    {
+      "client": "opencode",
+      "version": "1.15.11",
+      "discovery": "project stdio server connected",
+      "cli_trial": true,
+      "preview": true,
+      "idempotent": true,
+      "removed": true
+    }
+  ]
+}
