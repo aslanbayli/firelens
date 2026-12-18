@@ -1,5 +1,7 @@
 # Development checkpoints
 
+[Release handoff](#release-handoff-at-1df24e1) · [Platform coverage](#language-coverage-by-installation) · [Latency and memory](#release-latency-and-resource-use) · [Public retrieval](#public-retrieval-on-separate-repositories-at-f98f43f)
+
 Local branch `feat/graphify-retrieval` starts at `7a8b1db`. Checks below ran on macOS 15.7.9 arm64 with CPython 3.14.3 and uv 0.9.30. Test counts describe the suite at that commit. The removal of embedding, hybrid and Mojo code also retired their tests. Compare retrieval results using fixed fixtures, not the number of tests.
 
 | Milestone | Head | Reproduction and observation |
@@ -190,3 +192,54 @@ The [default grid](LANGUAGES-DEFAULT.md) and [extended grid](LANGUAGES.md) use t
 The default checks ran at `20831d4` and the optional grammar checks at `e52fc56` with the same application, fixture generator and matrix runner. The seven partial default ranges were R, Terraform, Erlang, OCaml, VB.NET, Solidity and Pascal. The default Pascal check found a name without a complete range. The extended Linux ARM64 environment lacks a VB.NET wheel. The optional Pascal package declares AGPL-3.0-only. See [the grammar inventory](../../THIRD_PARTY.md).
 
 All 40 fixtures matched clean builds on incremental checks in each configuration. Valid UTF-8 with deliberately broken syntax cleared stale declarations in every fixture with a supported grammar. With all optional wheels on macOS and emulated x86-64, 32 rows verified direct calls and their test paths. The implicit Fortran function remained ambiguous, three component formats had no direct-call grade and four formats use other relations. The public smoke set consisted of 97 files in 32 independent source samples. It yielded 137 ranges and nine parser warnings by default, or 139 ranges and six warnings with extras. No source sample was executed.
+
+## Release handoff at 1df24e1
+
+Local branch `feat/graphify-retrieval` started at `7a8b1db`. The last application change limits Git review warnings to the requested file or directory while keeping callers and tests from the whole authorized snapshot. The earlier timing and retrieval reports identify their measured revisions. The two application files changed since `6c4c2b3` are `app/indexing/git_snapshot.py` and `app/search/review.py`.
+
+### Fresh checkout
+
+The [installation guide](../../README.md#try-it-from-this-checkout) uses `uv tool install --python 3.14 .`. The installed wheel checked on a clean export of `1df24e1` used Graphify 0.9.130 and indexed 138 files, 970 symbols and 4,316 edges. It ignored 109 invalid or external nodes and retained 7,541 unresolved facts. These diagnostics reflect graph coverage. They cannot be interpreted as a measured error rate.
+
+```sh
+firelens context --symbol SQLiteIndexStore.promote --task refactor --budget 800
+```
+
+The complete plain response used 2,335 bytes including the newline. The following excerpt shortens names and omits the references and cursor.
+
+```text
+partial
+definition app/storage/database.py:473-507 SQLiteIndexStore.promote [signature]
+caller app/indexing/indexer.py:113 index_to_sqlite inferred
+  index_to_sqlite → SQLiteIndexStore.promote
+test tests/test_v5_store.py:45-57 GenerationTests.test_migration_leaves_legacy_database_untouched inferred
+  GenerationTests.test_migration_leaves_legacy_database_untouched → GenerationTests.build → SQLiteIndexStore.promote
+```
+
+The method signature, caller and indirect test fit the first page. The test reference reopened its implementation. The [demo runner](../demo.py) also reproduced both the [recording](../media/migration.cast) and [GIF](../media/migration.gif) byte for byte using a separate fixture from `7a8b1db`.
+
+In a disposable Git copy of the new checkout we gave the temporary database filename at `app/storage/database.py:487` two different staged and unstaged values. Each review returned its own version and the call at `app/indexing/indexer.py:113`. Before the fix, the scoped worktree view also counted 58 unrelated paths outside review and marked the result partial. The new scoped results omit that warning. Staging the deletion of `promote` and restoring the working file still produced a deleted symbol, a prior caller and a working HEAD implementation reference. The [regression tests](../../tests/test_review.py) also verify the warning count for a directory and for an individual skipped file.
+
+### Final verification
+
+The checkout query above also ran through the real stdio server on the same index. All 43 repeated responses matched the command-line rendering including the continuation cursor. Both transports matched for the next page, the forced test expansion, a 128-token request, a line-based caller lookup, a module outline and a path-restricted lexical query. The [pilot checks](pilot-transport.json), [client checks](clients.json) and both macOS language matrices reproduced their recorded outputs.
+
+A separate mutation check exercised 100 generated Python modules and one TypeScript file. It changed import aliases, package exports, signatures, line endings, test bodies and syntax, added and removed files and replaced valid source with malformed bytes. Across 44 edits, incremental and clean builds agreed on logical table digests and 176 pages of evidence. Cursor signatures were checked separately because they bind to different index generations. Presenting a fresh-build cursor to its incremental counterpart returned `stale`. The [incremental regression tests](../../tests/test_incremental_parity.py) exercise these invariants on smaller inputs.
+
+Use the [reproduction guide](../README.md) for installation, network isolation and inputs. The main suite command is `python -m unittest discover -s tests -v` in each environment. The extended configuration enables `languages` and `pascal`. Network access was denied using the macOS sandbox or Docker's `--network none`. All ran on CPython 3.14.3.
+
+| Platform | Default | Extended |
+| --- | ---: | ---: |
+| macOS ARM64 with locked dependencies | 250 passed in 97.7 s | 250 passed in 102.5 s |
+| Linux ARM64 VM | 250 passed in 208.1 s | 250 passed in 205.8 s |
+| Linux x86-64 under emulation | 250 passed in 2,168.0 s | 250 passed in 2,279.3 s |
+
+The Linux installations used hash-checked local wheels. A separate clean Git archive on macOS ran the CI sequence through uv offline. Both 250-test suites passed, as did the four-worker worktree check and the optional Streamlit smoke test. These are local runs. No remote workflow was dispatched.
+
+The offline distribution check compared the 52 application files against Git, verified every entry in the wheel record, checked installed dependency compatibility and rebuilt the same wheel from the source archive. The verified wheel SHA-256 is `a16b2fd20253187b7969a55d191adcb7621ecf553734155bb5cf6fd8d145687b`. Later evidence-only commits change the source archive because it includes this report. Use the checksums accompanying the local build for the exact files.
+
+### Remaining evaluation and release decisions
+
+Static paths can miss or misattribute runtime calls. Keep unsupported language features explicit, treat broad lexical matches as candidates and keep receipts disabled by default. CLI startup is above the warm latency target. The package is a local candidate. No user client registration, push or publication was performed.
+
+The next evaluation step is an authorized [paired pilot](../README.md#paired-agent-trials) with the harness build, model, permissions, source list and usage limits pinned before the first attempt. The default plan has 180 attempts. No live agent task, provider usage, monetary saving or broad correctness claim is included here. A public release remains the owner's decision.
