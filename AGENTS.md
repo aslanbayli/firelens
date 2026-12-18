@@ -1,12 +1,5 @@
 # FireLens Agent Instructions
 
-FireLens is a local-first code retrieval engine. It is not a chatbot.
-Retrieval, ranking, indexing, and storage are the product.
-
-Python owns ingestion, parsing, persistence, query routing, result formatting,
-Streamlit, and MCP. Mojo is reserved for pure compute kernels such as fuzzy
-scoring, vector dot products, and top-k ranking.
-
 Keep code simple and readable over concise and complex. Prefer explicit names,
 straightforward control flow, and small functions. Do not use clever
 abstractions unless they remove real repeated complexity.
@@ -18,13 +11,17 @@ correctness, performance, or maintainability.
 Keep storage behind repository or store classes. Search and indexing
 orchestration code must not contain raw SQL.
 
-Do not route new FireLens behavior through legacy GitHub or LLM modules.
+## Local retrieval
 
-## Commit message suggestions
+Keep CLI and MCP behavior in the shared runtime. Only pass authorized snapshot
+bytes to the pinned Graphify worker. Preserve source locations, relationship
+direction and uncertainty when changing the adapter. Keep index data outside
+the source tree. Never run code from a repository being inspected.
 
-Always provide a commit name/title, use a Conventional Commits-style prefix such as `feat:`, `fix:`, `chore:`, `docs:`, `test:`, or `refactor:`. Choose the prefix that best matches the change, and keep the title concise.
-
-When making commits NEVER add your agent name as a contributor.
+Use a temporary data directory and temporary repositories for tests. Run
+`uv run --frozen python -m unittest discover -s tests -v` for the default runtime
+and repeat with `--extra languages` when changing optional grammars. Use the
+fixtures under `benchmarks/` to check changes to structural retrieval.
 
 ## Important rules
 
