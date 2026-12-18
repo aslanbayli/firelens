@@ -6,13 +6,14 @@ build graph records. Keeping those stages separate makes each behavior easier
 to test and lets the indexer report exactly which stage failed.
 """
 
+import errno
 import os
 import stat
 from fnmatch import fnmatch
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
-from app.indexing.file_io import read_regular_file
+from app.indexing.file_io import read_beneath, read_regular_file
 from app.indexing.languages import BY_SUFFIX, language_for
 
 DEFAULT_IGNORED_NAMES = {
@@ -32,6 +33,22 @@ ROOT_IGNORED_NAMES = {"data"}
 # Compatibility export. File eligibility itself is delegated to the registry.
 SUPPORTED_SUFFIXES = set(BY_SUFFIX)
 MAX_GITIGNORE_RULES = 512
+
+
+def safe_source_path(name: str) -> bool:
+    """Reject paths that cannot safely be staged or rendered on all platforms."""
+    parts = name.split("/")
+    return (
+        len(name) <= 4096
+        and name.isprintable()
+        and "\\" not in name
+        and not (len(name) > 1 and name[1] == ":")
+        and parts[0] not in ROOT_IGNORED_NAMES
+        and all(
+            part and part not in (".", "..") and part not in DEFAULT_IGNORED_NAMES
+            for part in parts
+        )
+    )
 
 
 def is_binary(path: Path, sample_size: int = 8192) -> bool:
@@ -56,7 +73,9 @@ class GitIgnoreRule:
         negated: bool,
         directory_only: bool,
         anchored: bool,
+        base: Path = Path(),
     ) -> None:
+        self.base = base
         self.pattern = pattern
         self.negated = negated
         self.directory_only = directory_only
@@ -65,6 +84,10 @@ class GitIgnoreRule:
     def matches(self, relative_path: Path, is_directory: bool) -> bool:
         """Return True when this rule applies to the relative path."""
 
+        if self.base.parts:
+            if not relative_path.is_relative_to(self.base):
+                return False
+            relative_path = relative_path.relative_to(self.base)
         path_text = relative_path.as_posix()
 
         if self.directory_only and not is_directory:
@@ -99,27 +122,36 @@ def load_gitignore_rules(
     max_size: int = 1_000_000,
     cancellation_callback: CancellationCallback | None = None,
     max_rules: int = MAX_GITIGNORE_RULES,
+    base: Path = Path(),
 ) -> list[GitIgnoreRule]:
-    """Parse root .gitignore into simple matching rules."""
+    """Parse a repository or nested .gitignore into simple matching rules."""
 
     if max_rules < 1:
         raise ValueError("max_rules must be greater than 0")
     raise_if_cancelled(cancellation_callback)
-    gitignore_path = root / ".gitignore"
     try:
-        gitignore_status = os.lstat(gitignore_path)
-    except FileNotFoundError:
+        _, gitignore_bytes = read_beneath(
+            root, base / ".gitignore", byte_limit=max_size + 1
+        )
+    except (FileNotFoundError, NotADirectoryError):
         return []
-    if _is_link_or_reparse_point(gitignore_status):
-        return []
-    _, gitignore_bytes = read_regular_file(
-        gitignore_path,
-        byte_limit=max_size + 1,
-    )
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            return []
+        raise
     if len(gitignore_bytes) > max_size:
         raise ValueError(f".gitignore exceeds the {max_size} byte limit")
     raise_if_cancelled(cancellation_callback)
 
+    return parse_gitignore(gitignore_bytes, base, max_rules, cancellation_callback)
+
+
+def parse_gitignore(
+    gitignore_bytes: bytes,
+    base: Path = Path(),
+    max_rules: int = MAX_GITIGNORE_RULES,
+    cancellation_callback: CancellationCallback | None = None,
+) -> list[GitIgnoreRule]:
     rules: list[GitIgnoreRule] = []
 
     for line in gitignore_bytes.decode("utf-8").splitlines():
@@ -154,6 +186,7 @@ def load_gitignore_rules(
                 negated=negated,
                 directory_only=directory_only,
                 anchored=anchored,
+                base=base,
             )
         )
 
@@ -190,6 +223,7 @@ def walk(
     max_entries: int = 100_000,
     cancellation_callback: CancellationCallback | None = None,
     check_binary: bool = True,
+    selected: set[str] | None = None,
 ) -> list[Path]:
     """Return deterministic source-file paths relative to a repository root."""
 
@@ -218,11 +252,11 @@ def walk(
     )
     paths: list[Path] = []
     visited_entries = 0
-    pending_directories = [root]
+    pending_directories = [(root, gitignore_rules)]
 
     while pending_directories:
         raise_if_cancelled(cancellation_callback)
-        current_path = pending_directories.pop()
+        current_path, gitignore_rules = pending_directories.pop()
         child_directories: list[Path] = []
 
         try:
@@ -235,6 +269,18 @@ def walk(
         if not _is_within(resolved_directory, root):
             continue
 
+        if current_path != root:
+            local = load_gitignore_rules(
+                root,
+                max_file_size,
+                cancellation_callback,
+                base=current_path.relative_to(root),
+            )
+            if len(local) + len(gitignore_rules) > MAX_GITIGNORE_RULES:
+                raise ValueError(
+                    f".gitignore exceeds the {MAX_GITIGNORE_RULES} rule limit"
+                )
+            gitignore_rules = gitignore_rules + local
         with os.scandir(current_path) as entries:
             for entry in entries:
                 # Check and count immediately after scandir yields one entry.
@@ -270,7 +316,10 @@ def walk(
 
                 if not entry.is_file(follow_symlinks=False):
                     continue
-                if not language_for(relative_path.as_posix()):
+                name = relative_path.as_posix()
+                if selected is not None and name not in selected:
+                    continue
+                if not safe_source_path(name) or not language_for(name):
                     continue
                 if is_gitignored(
                     relative_path,
@@ -282,14 +331,12 @@ def walk(
                 if entry_status.st_size > max_file_size:
                     continue
 
-                try:
-                    resolved_candidate = candidate.resolve(strict=True)
-                except OSError:
-                    continue
-                if not _is_within(resolved_candidate, root):
-                    continue
-                if check_binary and is_binary(candidate):
-                    continue
+                # File reads use descriptor-relative no-follow opens. The
+                # indexing pass checks the complete body for binary data.
+                if check_binary:
+                    _, sample = read_beneath(root, relative_path, byte_limit=8192)
+                    if b"\0" in sample:
+                        continue
                 raise_if_cancelled(cancellation_callback)
 
                 paths.append(relative_path)
@@ -299,7 +346,8 @@ def walk(
         # Reverse the local sort because the stack is last-in, first-out.
         # Retained directory names are bounded by the remaining entry budget.
         pending_directories.extend(
-            sorted(
+            (directory, gitignore_rules)
+            for directory in sorted(
                 child_directories,
                 key=lambda directory: directory.name,
                 reverse=True,

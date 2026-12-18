@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
-from app.indexing.file_io import read_regular_file
+from app.indexing.file_io import read_beneath
 from app.indexing.walker import walk
 
 
@@ -47,8 +47,13 @@ class Snapshot:
 
 
 def scan(
-    root: Path, limits: Limits, cancel: CancellationCallback | None = None
+    root: Path,
+    limits: Limits,
+    cancel: CancellationCallback | None = None,
+    *,
+    selected: set[str] | None = None,
 ) -> Snapshot:
+    root = root.resolve(strict=True)
     paths = walk(
         root,
         max_file_size=limits.file_bytes,
@@ -56,15 +61,13 @@ def scan(
         max_entries=limits.entries,
         cancellation_callback=cancel,
         check_binary=False,
+        selected=selected,
     )
     sources = {}
     total = 0
     for relative in paths:
         raise_if_cancelled(cancel)
-        path = root / relative
-        if path.resolve(strict=True) != path:
-            raise OSError("File changed during discovery")
-        _, content = read_regular_file(path, byte_limit=limits.file_bytes + 1)
+        _, content = read_beneath(root, relative, byte_limit=limits.file_bytes + 1)
         if len(content) > limits.file_bytes or b"\0" in content:
             continue
         total += len(content)
