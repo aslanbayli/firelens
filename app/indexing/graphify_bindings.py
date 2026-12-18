@@ -145,6 +145,49 @@ class LocalBindings:
                 self._add(module, target, "imports", line)
                 yield target_path, alias
 
+    def callback_calls(self, sites, nodes):
+        """Require Graphify to resolve the same named import as the test syntax."""
+        names = defaultdict(list)
+        callbacks = set()
+        for path, module in self.files.items():
+            info = self.facts.get(path, {})
+            if not info.get("named_imports"):
+                continue
+            for span in info.get("spans", ()):
+                if (
+                    isinstance(span, dict)
+                    and span.get("callback") is True
+                    and type(span.get("start")) is int
+                    and isinstance(span.get("name"), str)
+                ):
+                    callbacks.add((path, span["start"], span["name"]))
+            for line, original, local in _records(
+                info, "named_imports", 3, self.lines[path]
+            ):
+                names[module.id, line, original].append(local)
+        if not names:
+            return
+        targets = defaultdict(set)
+        for edge in self.batch.edges:
+            if edge.kind != "imports" or edge.confidence != "explicit":
+                continue
+            target = nodes[edge.target]
+            if target.kind != "function" or target.language not in WEB:
+                continue
+            for local in names.get((edge.source, edge.line, target.name), ()):
+                targets[nodes[edge.source].path, local].add(target)
+        for (source_id, line), calls in sites.items():
+            source = nodes[source_id]
+            if (source.path, source.start, source.name) not in callbacks:
+                continue
+            for index, (name, shadowed) in enumerate(calls):
+                candidates = targets.get((source.path, name), ())
+                if not shadowed and len(candidates) == 1:
+                    target = next(iter(candidates))
+                    self._add(source, target, "calls", line)
+                    # Reconcile aliases against the exported name on this edge.
+                    calls[index] = (target.name, False)
+
     def _destinations(self, module, imports, call):
         language = module.language
         if language in LOCAL_MODULES:

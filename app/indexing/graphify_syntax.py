@@ -341,6 +341,9 @@ def preserve_collisions(path, records, spans, nodes):
         if isinstance(label, str):
             by_name[label.removeprefix(".").removesuffix("()")].append(record)
     for span in spans:
+        if span.get("callback"):
+            nodes.append(_new_node(path, span["name"], span["start"], "function"))
+            continue
         candidates = by_name.get(span["name"], ())
         if not candidates or any(
             record.get("source_location") in {f"L{span['at']}", f"L{span['start']}"}

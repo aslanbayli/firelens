@@ -100,7 +100,7 @@ def java_test(node):
     return active
 
 
-def tree_facts(tree, source, config, upstream):
+def tree_facts(tree, source, config, upstream, tests=None):
     """Collect ranges and unresolved call sites from the same syntax tree."""
     spans = []
     calls = []
@@ -112,7 +112,14 @@ def tree_facts(tree, source, config, upstream):
         name = None
         declaration = node
         callable_value = None
-        if node.type in config.class_types:
+        callback = None
+        if tests and node.type in {"arrow_function", "function_expression"}:
+            callback = tests.callback(node, source, bindings)
+        if callback:
+            name, declaration, enabled = callback
+            kind = "function"
+            callable_value = node
+        elif node.type in config.class_types:
             kind = "class"
         elif node.type in config.function_types or node.type == "function_signature":
             kind = "function"
@@ -170,6 +177,8 @@ def tree_facts(tree, source, config, upstream):
             )
             if config.ts_module == "tree_sitter_java":
                 spans[-1]["test"] = java_test(node)
+            if callback:
+                spans[-1].update(callback=True, test=enabled)
             scope = (*scope, name)
         if node.type in config.call_types:
             function = node.child_by_field_name(config.call_function_field)
@@ -182,10 +191,15 @@ def tree_facts(tree, source, config, upstream):
                 )
                 calls.append([node.start_point.row + 1, reference, list(scope), local])
         pending.extend((child, scope) for child in reversed(node.named_children))
-    return {"spans": spans, "calls": calls, "parse_error": tree.root_node.has_error}
+    info = {"spans": spans, "calls": calls, "parse_error": tree.root_node.has_error}
+    if tests:
+        info["named_imports"] = tests.imports
+    return info
 
 
-def capture_ranges(upstream, root: Path, facts: dict, link_facts) -> None:
+def capture_ranges(
+    upstream, root: Path, facts: dict, inputs, link_facts, web_tests
+) -> None:
     """Use the pinned generic extractor's tree argument to avoid a second parse."""
     from graphify.extractors.engine import _get_parser
 
@@ -208,7 +222,13 @@ def capture_ranges(upstream, root: Path, facts: dict, link_facts) -> None:
         options["tree"] = tree
         result = original(path, config, **options)
         relative = path.resolve().relative_to(root).as_posix()
-        info = tree_facts(tree, source, config, upstream)
+        tests = None
+        if inputs.get(relative) and config.ts_module in {
+            "tree_sitter_javascript",
+            "tree_sitter_typescript",
+        }:
+            tests = web_tests(tree.root_node)
+        info = tree_facts(tree, source, config, upstream, tests)
         info.update(
             link_facts(tree.root_node, config.ts_module.removeprefix("tree_sitter_"))
         )
@@ -251,15 +271,17 @@ def main():
     # this trusted sibling, then remove the directory before loading Graphify.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from graphify_syntax import link_facts, supplement
+    from graphify_web import WebTests
 
     sys.path.pop(0)
     restrict_io(work)
     import graphify.extract as upstream
     from graphify.build import build_from_json
 
-    paths = [root / name for name in json.loads((work / "inputs.json").read_bytes())]
+    inputs = json.loads((work / "inputs.json").read_bytes())
+    paths = [root / name for name in inputs]
     facts = {}
-    capture_ranges(upstream, root, facts, link_facts)
+    capture_ranges(upstream, root, facts, inputs, link_facts, WebTests)
     supported = [p for p in paths if p.suffix.casefold() not in {".html", ".htm"}]
     raw = (
         upstream.extract(supported, root=root, cache_root=work, parallel=False)

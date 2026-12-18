@@ -23,6 +23,7 @@ from app.indexing.graph_provider import (
     declaration_id,
     module_name,
     test_declaration,
+    test_path,
 )
 from app.indexing.graphify_bindings import LocalBindings, compatible
 from app.indexing.languages import TEXT_ONLY, language_for
@@ -377,7 +378,7 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
                 seen.add(edge)
                 batch.edges.append(edge)
     bindings.apply()
-    _reconcile_calls(batch, facts, lines)
+    _reconcile_calls(batch, facts, lines, bindings)
     for path in sources:
         language = language_for(path)
         if language:
@@ -414,15 +415,18 @@ def _call_sites(batch, facts, lines):
                 continue
             qualified = ".".join([module_name(path), *scope])
             matches = declarations.get((path, qualified), ())
+            if len(matches) > 1:
+                matches = [n for n in matches if n.end and n.start <= line <= n.end]
             if len(matches) == 1:
                 sites[matches[0].id, line].append((reference, local))
     return sites
 
 
-def _reconcile_calls(batch, facts, lines):
+def _reconcile_calls(batch, facts, lines, bindings):
     """A later resolution pass can add edges that conflict with local bindings."""
     sites = _call_sites(batch, facts, lines)
     nodes = {node.id: node for node in batch.nodes}
+    bindings.callback_calls(sites, nodes)
     explicit = {
         (edge.source, edge.line)
         for edge in batch.edges
@@ -491,7 +495,7 @@ class GraphifyProvider:
             work = Path(temp).resolve()
             root = work / "repo"
             root.mkdir()
-            inputs = []
+            inputs = {}
             invalid = []
             for path, content in sorted(sources.items()):
                 raise_if_cancelled(cancel)
@@ -512,7 +516,7 @@ class GraphifyProvider:
                 with target.open("xb") as stream:
                     stream.write(content)
                 if language != "configuration":
-                    inputs.append(path)
+                    inputs[path] = test_path(path)
             if not inputs:
                 return normalize({"nodes": [], "edges": [], "failed": invalid}, sources)
             (work / "inputs.json").write_text(json.dumps(inputs), encoding="utf-8")

@@ -27,6 +27,12 @@ class PresetTests(unittest.TestCase):
             ),
             "second.py": "from base import Store\nclass Second(Store):\n    def save(self): return 3\n",
             "unrelated.py": "class Unrelated:\n    def save(self): return 4\n",
+            "fees.ts": "export function addTax(n: number) { return n * 1.05 }\n",
+            "fees.test.ts": (
+                "import { addTax as apply } from './fees'\n"
+                "it('empty', () => { expect(apply(0)).toEqual(0) })\n"
+                "it.skip('manual', () => { apply(1) })\n"
+            ),
             "helpers.py": "def early(): return 1\ndef near(): return 2\n",
             "main.py": (
                 "from helpers import early, near\n"
@@ -107,6 +113,19 @@ class PresetTests(unittest.TestCase):
         )
         result = self.ask(symbol="main.operation", task="test")
         self.assertIn("assert operation()", result.items[1]["source"])
+
+    def test_named_web_test_is_a_suggestion_and_skipped_test_remains_a_caller(self):
+        result = self.ask(symbol="fees.addTax", task="test")
+        tests = [item for item in result.items if item["group"] == "test"]
+        self.assertEqual(
+            [test["via"] for test in tests], [["fees.test.it('empty')", "fees.addTax"]]
+        )
+        self.assertEqual(tests[0]["confidence"], "inferred")
+        self.assertIn("expect(apply(0))", tests[0]["source"])
+        callers = [item for item in result.items if item["group"] == "caller"]
+        self.assertEqual(
+            [item["name"] for item in callers], ["fees.test.it.skip('manual')"]
+        )
 
     def test_implement_suggests_related_siblings_and_excludes_unrelated_methods(self):
         result = self.ask(symbol="base.Store.save", task="implement")

@@ -92,6 +92,83 @@ mod tests {
             b"#[test]\n    fn empty_cart() { checkout(); }",
         )
 
+    def test_web_test_callbacks_require_a_named_import_and_an_unshadowed_call(self):
+        src = b"""import { it, expect, xit } from '@jest/globals'
+import { fee } from './cart'
+describe('cart', () => {
+  it('empty', () => {
+    expect(fee(0)).toEqual(0)
+  })
+  xit('shipping', () => { fee(1) })
+  it('shadow', (fee) => { fee(2) })
+  it('not imported', () => { price(3) })
+})
+describe.skip('manual', () => {
+  it('remote', () => { fee(4) })
+})
+"""
+        batch = self.provider.extract(
+            {
+                "cart.test.ts": src,
+                "cart.ts": b"export function fee(n: number) { return n }\n",
+                "other.ts": b"export function price(n: number) { return n }\n",
+            }
+        )
+        nodes = {n.id: n for n in batch.nodes}
+        self.assertEqual(
+            sorted(n.name for n in nodes.values() if n.is_test),
+            ["it('empty')", "it('not imported')", "it('shadow')"],
+        )
+        calls = sorted(
+            (e.line, nodes[e.source].name, nodes[e.target].name, e.confidence)
+            for e in batch.edges
+            if e.kind == "calls" and nodes[e.source].kind != "file"
+        )
+        self.assertEqual(
+            calls,
+            [
+                (5, "it('empty')", "fee", "inferred"),
+                (7, "xit('shipping')", "fee", "inferred"),
+                (12, "it('remote')", "fee", "inferred"),
+            ],
+        )
+        case = next(n for n in nodes.values() if n.name == "it('empty')")
+        self.assertEqual((case.start, case.end), (4, 6))
+        self.assertEqual(
+            src[case.start_byte : case.signature_end], b"it('empty', () => "
+        )
+
+    def test_web_callback_aliases_skip_type_only_imports_and_unrelated_runners(self):
+        batch = self.provider.extract(
+            {
+                "cart.js": b"export function fee(n) { return n }\n",
+                "dup.js": b"export function fee(n) { return -n }\n",
+                "cart.spec.js": b"""import { fee as total } from './cart.js'
+test('simple', function () { total(1) })
+test.skip('later', () => { total(2) })
+test('simple', () => { total(3) })
+""",
+                "typed.test.ts": b"import type { fee } from './cart.js'\nit('type', () => { fee() })\n",
+                "mixed.test.ts": b"import { type fee } from './cart.js'\nit('type', () => { fee() })\n",
+                "helper.test.js": b"function run(test) { test('fake', () => {}) }\n",
+                "custom.test.ts": b"import { it } from './custom'\nit('not a test', () => {})\n",
+                "app.js": b"test('unrelated', () => {})\n",
+            }
+        )
+        nodes = {n.id: n for n in batch.nodes}
+        self.assertEqual(
+            sorted(n.path for n in nodes.values() if n.is_test),
+            ["cart.spec.js", "cart.spec.js", "mixed.test.ts", "typed.test.ts"],
+        )
+        self.assertEqual(
+            sorted(
+                (nodes[e.source].path, e.line, nodes[e.target].path)
+                for e in batch.edges
+                if e.kind == "calls" and nodes[e.source].kind != "file"
+            ),
+            [("cart.spec.js", line, "cart.js") for line in [2, 3, 4]],
+        )
+
     def test_multifile_declarations_and_original_crlf_byte_offsets(self):
         self.assertEqual(len(EXAMPLES), 40)
         for case in EXAMPLES:
