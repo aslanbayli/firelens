@@ -1,55 +1,229 @@
-# FireLens acceleration benchmarks
+# Reproducing the FireLens checks
 
-This directory contains deterministic, in-memory benchmarks for the Python and
-Mojo compute backends. Dataset construction happens before timing. Each case
-records warm-up and timed iteration counts, every sample, median, p95, minimum,
-parity, speedup, and environment metadata in a JSON report.
+[Development record](results/DEVELOPMENT.md) · [Graph comparison](results/PROVIDER.md) · [Language checks](results/LANGUAGES.md) · [Fixed-budget results](results/ARB.md) · [Paired agent trials](#paired-agent-trials)
 
-The default smoke profile is intentionally small enough for local iteration:
+Start at the root of a trusted Git checkout. Use Python 3.14, Git and uv. Keep data, environments, reports and public downloads in a new directory outside the checkout. The examples share the following shell variables.
 
-```bash
-uv run python -m benchmarks --comparison-backend auto \
-  --output build/benchmarks/smoke.json
+```sh
+src=$PWD
+run=$(mktemp -d)
+export UV_NO_ENV_FILE=1
+export UV_PROJECT_ENVIRONMENT="$run/env"
+uv lock --check
+uv sync --frozen
+py="$run/env/bin/python"
 ```
 
-Run the release-gate profile after building the Mojo shared library:
+Use a clean shell without existing `FIRELENS_*` settings. Fetch dependencies and public inputs before disconnecting. The checks run without an API key. The `--offline` flag controls uv's own network access. To deny networking to an entire test process on macOS, prefix the executable with `sandbox-exec -p '(version 1)(allow default)(deny network*)'`. On Linux, use an isolated container with `--network none` and preinstalled dependencies. The performance observer has its own macOS sandbox option.
 
-```bash
-uv run python -m benchmarks --profile full --comparison-backend mojo \
-  --output build/benchmarks/full.json \
-  --table-output build/benchmarks/full.md
+## Local contract and timing
+
+```sh
+"$py" -m unittest discover -s tests -v
+"$py" -m benchmarks.fixtures.materialize python "$run/example"
+(
+  cd "$run/example"
+  FIRELENS_DATA_DIR="$run/example-index" "$run/env/bin/firelens" context \
+    --symbol pricing.discount --task refactor \
+    --include definition,callers,tests --budget 800
+)
+"$py" -m benchmarks.performance --samples 40 --output "$run/performance.json"
 ```
 
-The full profile uses five warm-ups and 30 measured iterations for:
+[The cases](fixtures/cases.json) provide four initial source trees and 15 scenarios. The materializer also accepts `receiver`, `typescript` and `large`. Tests create local Git histories, mutate files and send requests over the real CLI and MCP stdio transports. They cover access boundaries, stale expansions, rollback, cancellation, optional receipts and parser failures.
 
-- Semantic ranking at 1,000, 10,000, and 50,000 rows with 768 dimensions.
-- Fuzzy scoring at 128 and 512 candidate pairs.
-- Exact matching at 10,000, 50,000, and 100,000 candidate pairs.
-- Hybrid RRF and normalized weighted fusion over a bounded 40-candidate pool.
+The [timing runner](performance.py) generates 1,000 Python files. It measures import and runtime setup, initial indexing, unchanged and edited refreshes, storage, and full in-process context latency. Each of 40 measured requests follows three initial warmups and includes a content scan. The report breaks out scan time. The outer process samples aggregate RSS roughly every 50 ms using macOS `ps` or Linux procfs. Shared pages may count twice and brief peaks may be missed.
 
-Use `--semantic-sizes`, `--semantic-dimension`, `--fuzzy-sizes`,
-`--exact-sizes`, `--fusion-sizes`, `--warmups`, and `--runs` to define another
-profile. Each sizes option accepts comma-separated integers. Use `--operations` to select a
-comma-separated subset of `semantic`, `fuzzy`, `exact`, `hybrid_rrf`, and
-`hybrid_weighted`.
+Add `--deny-network` on macOS to sandbox the measured processes while leaving the observer able to sample memory. Add `--firelens "$run/installed/bin/firelens"` after the packaging step for a first-use measurement with a fresh CLI process, home and index. Keep CPU, memory limits, platform, sample count, package versions and corpus digest with the report.
 
-`--comparison-backend auto` records Mojo as skipped when its library is not
-available. `--comparison-backend mojo` treats an unavailable library as an
-error. `--mojo-library` selects a specific compiled library.
+## Historical and upstream controls
 
-Every backend timing includes calls per second and candidate throughput. The
-JSON `comparison_table` contains one flattened, side-by-side row per case;
-`--table-output` writes the same median, p95, speedup, and parity columns as a
-Markdown table. Hybrid fusion is currently measured as a Python-only case; its
-parameters report candidate counts and zero interop bytes. A Mojo fusion kernel
-should be added only if profiling shows that this bounded work is material.
+The original version requires its own environment. It has a much larger dependency set, including ML packages. The [control script](baseline_v4.py) uses the original fake embedder for indexing. It never downloads or runs a model. The historical suite and control should run only on the trusted reference archive.
 
-The checked-in [CPU baseline](CPU_BASELINE.md) records the release-profile
-result used for the default automatic crossover thresholds. Treat those
-thresholds as machine-specific starting points and rerun the profile on
-materially different hardware.
+```sh
+mkdir "$run/v4"
+git archive 7a8b1dbceffb334048be85f92c2359bd67693079 | tar -xf - -C "$run/v4"
+oldpy="$run/v4-env/bin/python"
+(
+  cd "$run/v4"
+  export UV_PROJECT_ENVIRONMENT="$run/v4-env"
+  uv sync --frozen --no-install-project
+  export HF_HUB_OFFLINE=1
+  "$oldpy" -m unittest discover -s tests -v
+  "$oldpy" "$src/benchmarks/baseline_v4.py" > "$run/v4.json"
+)
+"$py" -m benchmarks.compare_graphs --control "$run/v4" > "$run/providers.json"
+```
 
-GPU measurements are a separate, conditional experiment because they require
-a resident device matrix and GPU synchronization. The JSON report includes the
-gate criteria as an unexecuted template. See [GPU_GATE.md](GPU_GATE.md) for the
-current pinned-toolchain result.
+[Baseline observations](results/BASELINE.md) include the historical 80-test probe. If you have its external `pairs.csv`, run `"$py" -m benchmarks.observations /absolute/path/to/pairs.csv`. The reader imports neither codebase.
+
+The [Graphify control](compare_graphs.py) compares extraction, directed assembly, upstream CLI output and FireLens normalization on identical files. Run in a disposable environment with no client credentials. [The initial package selection](graphify-control.txt) records the narrower M1 environment. Current checks use the locked project dependencies. Preserve both successes and unresolved calls when upgrading the provider.
+
+## Language matrix
+
+```sh
+"$py" -m benchmarks.public_examples "$run/public" --fetch
+uv sync --frozen --extra languages --extra pascal
+"$py" -m unittest discover -s tests -v
+"$py" -m benchmarks.language_matrix --public-cache "$run/public" --output "$run/matrix"
+uv sync --frozen --extra ui
+"$py" -m unittest discover -s tests -p ui_smoke.py -v
+uv sync --frozen
+```
+
+The fetch command verifies each file against the Git blob ID in [the public source manifest](fixtures/public.json). Reuse an existing cache without `--fetch`. Omitting `--public-cache` runs the local examples alone. The optional Pascal grammar declares AGPL-3.0-only. See [dependency notices](../THIRD_PARTY.md). VB.NET is enabled on macOS ARM64 and Linux x86-64 where wheels are available.
+
+[Fixtures](fixtures/languages.py) specify expected source lines independently of the parser. The matrix reports each capability separately, with shadowing, deletion, invalid input, UTF-8, CRLF, diff and clean-build parity checks. The public smoke test counts returned ranges. It never executes the fetched code.
+
+## Payload diagnostics
+
+The following checks use Node, npm and a benchmark-only offline tokenizer. Install it outside the source tree. Keep the same tokenizer and response ceiling for all compared methods.
+
+```sh
+mkdir "$run/meter"
+cp benchmarks/tokenizer/package*.json "$run/meter/"
+npm ci --prefix "$run/meter" --ignore-scripts --no-audit --no-fund
+"$py" -m benchmarks.diagnostics --meter "$run/meter" --arms ABCG \
+  --repeats 3 --output "$run/replay.json"
+"$py" -m benchmarks.diagnostics --meter "$run/meter" --arms CD \
+  --repeats 3 --output "$run/reuse.json"
+```
+
+[The forced replay](diagnostics.py) exercises fixed literal searches or native diffs, direct definitions and callers, task presets, opt-in reuse and Graphify's code-only query path. All strategies use an 800-token output budget. The initial [pre-reuse report](results/replay.json) predates the seven-request long session in [the C/D run](results/reuse.json). The current runner includes that session for every arm. Random receipt strings and worktree-bound references make encoded counts vary slightly.
+
+The counter measures visible payloads using `js-tiktoken` 1.0.21 and `o200k_base`. It also measures the serialized MCP tool schema and calibrates the vocabulary-free UTF-8 estimate. Payloads exclude the rest of the conversation, model output, client wrappers and decision costs. Only provider counters from actual trials support claims about total usage.
+
+## Frozen public retrieval
+
+[Agent Retrieval Bench](https://github.com/eyuansu62/agent-retrieval-bench/tree/9e4d68937f29d5967afd62f4f6a24c1478298133) provides [five public release subsets](https://huggingface.co/datasets/eyuansu71/agent_retrieval_bench/tree/5901e1ee3aff048290db72edf9c63bc498b79ea3). The first command downloads about a gigabyte and checks the archive digests in [the reader](arb/corpus.py). Run the second command offline, with the verified tokenizer and historical environment above.
+
+```sh
+"$py" -m benchmarks.arb --cache "$run/arb" --fetch
+"$py" -m benchmarks.arb --cache "$run/arb" --meter "$run/meter" \
+  --v4-archive "$run/v4" --v4-python "$oldpy" \
+  --max-files 1000 --jobs 3 --output "$run/results"
+```
+
+The runner streams base file records into temporary trees, keeps answers and future changes outside, and never runs project tests. To omit the historical Python comparison, omit both v4 options. Use `--families code2test` for a smaller run. A checkpoint resumes only with a matching revision and protocol. Start a new output directory for a different comparison.
+
+Review the [manifest](results/arb-manifest.json), [per-question observations](results/arb.jsonl) and [grouped report](results/ARB.md). The file cutoff applies to the original release manifest. Every method gets the same eligible source snapshot and projected terms or allowed location. The scorer clips rendered text to 1,000, 2,000 or 4,000 actual tokens. It counts complete file citations, excludes supplied paths and retains missing targets in the denominator. Negative cases require an abstention. Many files are truncated prefixes. These labels cannot certify edge direction or precision. This development subset has been used to evaluate retrieval changes. Reserve separate repositories for any holdout.
+
+## Distribution and client checks
+
+Build on a clean checkout. Prepare wheels for the matching Python, OS and architecture while online. The package verifier creates an empty tool home and cache for each install. It checks notices, both entry points, the first query, expansion, search, CLI/MCP equality, absence of project writes and uninstall.
+
+```sh
+uv build --out-dir "$run/dist"
+uv export --frozen --no-emit-project --no-dev -o "$run/runtime.txt"
+uv run --no-project --python 3.14 --with pip python -m pip download \
+  --only-binary=:all: --require-hashes -r "$run/runtime.txt" -d "$run/wheels"
+uv run --no-project --python 3.14 --with pip python -m pip download \
+  --only-binary=:all: "setuptools>=77" wheel packaging -d "$run/wheels"
+"$py" -m benchmarks.package_smoke --dist "$run/dist" \
+  --wheelhouse "$run/wheels" --output "$run/install.json"
+uv venv --python 3.14 "$run/installed"
+uv pip install --offline --no-index --find-links "$run/wheels" \
+  --python "$run/installed/bin/python" "$run/dist/"*.whl
+```
+
+For [the client discovery check](clients.py), have the selected executables already on PATH and deny network access externally. The script starts each local client with a disposable home, credential-free environment and synthetic project. It verifies preview, installation, repeat installation, discovery and removal. It never submits a prompt. Codex uses trust only for the temporary fixture. Claude Code retains its normal approval gate. To test a subset, append e.g. `--clients codex pi`.
+
+```sh
+"$py" -m benchmarks.clients --bin-dir "$run/installed/bin" --output "$run/clients.json"
+"$py" -m benchmarks.demo --firelens "$run/installed/bin/firelens" --output "$run/media"
+```
+
+The recording needs the historical Git commit locally. It shows a real SQLite helper change, a path to an indirect test and a source expansion. The default output is [an asciicast](media/migration.cast). To also regenerate [the GIF](media/migration.gif), install Pillow 12.3.0 in a separate benchmark environment and append `--font /absolute/path/to/a/monospace-font`. The recorded run used Menlo on macOS.
+
+## Paired agent trials
+
+This controller prepares local experiments. It never starts a model or reads personal conversations. Live trials need an explicitly authorized account, approved repositories and a usage budget. Keep per-call usage exports, plans and scored records in a private directory.
+
+### Prepare a pilot
+
+Pin a harness build, model revision, reasoning effort, instructions, permissions, context and usage ceilings, platform, cache state and tool versions. The settings digest should cover the shared instructions and permissions. Replace the illustrative values below in `$run/settings.json`. Choose one of `codex`, `claude`, `pi` and `opencode`.
+
+```json
+{
+  "harness": "codex",
+  "harness_version": "exact-client-build",
+  "model_revision": "authorized-pinned-model",
+  "reasoning_effort": "fixed-effort",
+  "settings_digest": "digest-of-shared-settings",
+  "cache_state": "cold",
+  "platform": "pinned-machine-and-os",
+  "timeout_seconds": 600,
+  "token_ceiling": 32000,
+  "context_limit": 64000,
+  "firelens_revision": "exact-firelens-commit",
+  "graphify_version": "0.9.130",
+  "arms": "ABCDG",
+  "holdout_repositories": []
+}
+```
+
+```sh
+"$py" -m benchmarks.trials plan "$run/settings.json" --pilot \
+  --repeats 3 --seed 7897 --output "$run/plan.jsonl"
+"$py" -m benchmarks.trials prepare sqlite-column "$run/attempt" \
+  --public-cache "$run/public"
+```
+
+The [12 development tasks](fixtures/pilot.json) cover six public repository subsets. The default plan contains 180 attempts, with randomized arm order within each task and repeat. The controller keeps the pass criteria and optional hidden test outside the prepared tree. The FireLens tasks need the historical commit locally. Public tasks read verified cached files and exclude reference solutions. Use a new project and client home for every attempt.
+
+For a custom plan, drop `--pilot` and supply a `tasks` array. Each row needs `task_id`, `task_family`, `repository`, `commit`, `language` and a predeclared `oracle` identifier. Use `split` set to `pilot` or `holdout`. Freeze the same `holdout_repositories` list in both plans and keep whole projects separate. Use pilot variance to size a later holdout. Run different harnesses, model builds or cache conditions in separate plans.
+
+### Give the harness its assigned tools
+
+Leave native search, reads, LSP, editing, tests and delegation available in every arm. Keep the prompt identical. Do not direct the agent to choose a particular tool. Keep model calls, child calls, compaction events, failed attempts and idle schema overhead in the accounting.
+
+| Arm | Extra tools |
+| --- | --- |
+| A | None. Leave the harness unchanged. |
+| B | Basic FireLens definitions, direct relationships and explicit expansion |
+| C | Full FireLens context with presets and diff review, reuse disabled |
+| D | Same schema as C, with explicit receipt issuance and reuse enabled |
+| G | Pinned upstream Graphify code-only graph query, with an isolated in-memory graph per snapshot |
+
+For stdio-capable harnesses use [the benchmark server](trials/surface.py) in a disposable project registration. The following is the server command for B. Substitute C, D or G for the corresponding attempt. Give each attempt a new cache outside the worktree. No server is registered for A. If a client cannot expose the same interface, pin and report a separate transport stratum.
+
+```sh
+"$py" -I "$src/benchmarks/trials/surface.py" B \
+  --repository "$run/attempt" --data "$run/attempt-cache"
+```
+
+The MCP client owns stdin and process lifetime. The server sends no prompts. The G arm calls Graphify directly in a private worker. FireLens performs file authorization and snapshot checks around it. Refresh and indexing time count toward each attempt. Run `"$py" -m unittest discover -s tests -p test_trial_surfaces.py -v` to check tool discovery, expansion, C/D parity and edit invalidation without a live harness.
+
+Feed only the designated `turns` to the agent. Follow the controller events in the task manifest, including the reset for the compaction case. Score using the same predeclared criteria in every arm. For `share-contract`, prepare the pinned Go image separately, then run the hidden test outside the agent session.
+
+```sh
+docker pull golang:1.26.2-alpine@sha256:f85330846cde1e57ca9ec309382da3b8e6ae3ab943d2739500e08c86393a21b1
+"$py" -m benchmarks.trials.go_oracle "$run/go-attempt"
+```
+
+The [Go checker](trials/go_oracle.py) validates the unchanged supplied tests and stages only known files in a read-only, network-disabled container with resource limits. Never run arbitrary downloaded test suites directly on the host.
+
+### Score and compare
+
+Copy the plan into a separate JSONL file and complete every [run record](fixtures/run-record.json). Record `completed` with a Boolean `success`, or `timeout`, `abandoned` or `error` for failures. Retain the costs of failures. Keep unknown observations null. Use `usage_source` set to `provider` only for reconciled provider counters.
+
+For each unique parent or child invocation in `model_calls` supply a stable `call_id`, numeric `input`, `cached_read`, `cache_write`, `output` and `reasoning` counters where available, and Boolean `input_includes_read`, `input_includes_write` and `output_includes_reasoning` flags. Do not also submit aggregate parent usage. [The accounting code](trials/accounting.py) counts each call once, rejects conflicting duplicates and reconciles optional summary counters. A provider summary without individual calls requires a separately reconciled `unique_model_calls` count. Keep estimated FireLens payload tokens separate.
+
+```sh
+"$py" -m benchmarks.trials report "$run/scored.jsonl" --plan "$run/plan.jsonl" \
+  --output "$run/summary.json" --html "$run/summary.html"
+```
+
+Use fresh output filenames. Supplying the original plan catches missing attempts, even when every arm dropped the same task. Omitting `--html` writes JSON alone. The offline HTML uses hashed group identifiers, aggregate metrics and no external assets or scripts.
+
+[Paired analysis](trials/paired.py) compares identical task and repeat sets. Tokens per success include all attempts divided by successes. Relative saving is one minus the candidate's tokens per success divided by the baseline's. Missing usage or zero successes can leave a ratio undefined. The report also shows both success rates, jointly successful differences, new failures, tool adoption, indexing and elapsed costs. Percentile 95% intervals resample whole tasks with repeats grouped together over 5,000 draws. An undefined draw leaves that interval unavailable.
+
+### Decision criteria
+
+The pilot cannot establish broad parity. Investigate every new failure. Before a holdout, freeze any revisions to these proposed gates.
+
+- Require a nonnegative observed pass-rate difference against A and a paired lower confidence bound above −2 percentage points.
+- Target at least 25% fewer provider tokens per successful task against A with a positive lower confidence bound. Report G separately. Keep median overhead on one-file controls at or below 5%.
+- Target warm in-process p95 below 100 ms on the specified 1,000-file corpus at 1,600 estimated tokens, including freshness work.
+- Keep reuse off without a clear D-over-C benefit on multi-turn tasks and clean scope, stale-content and forced-reopen checks.
+- Publish first-use time, memory, installation coverage, missing results and failures with the tested platform and exact revision. Billing comparisons need separate verified prices.
