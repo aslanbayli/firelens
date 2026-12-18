@@ -190,6 +190,7 @@ def walk(
     max_entries: int = 100_000,
     cancellation_callback: CancellationCallback | None = None,
     adapter_registry: LanguageAdapterRegistry = DEFAULT_ADAPTER_REGISTRY,
+    check_binary: bool = True,
 ) -> list[Path]:
     """Return deterministic source-file paths relative to a repository root."""
 
@@ -289,7 +290,7 @@ def walk(
                     continue
                 if not _is_within(resolved_candidate, root):
                     continue
-                if is_binary(candidate):
+                if check_binary and is_binary(candidate):
                     continue
                 raise_if_cancelled(cancellation_callback)
 
