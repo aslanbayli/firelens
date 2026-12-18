@@ -12,6 +12,7 @@ from app.core.context import ContextRequest, Detail, Group, Task
 from app.core.models import MIGRATION, RETIRED_MODES, RETRIEVAL_MODE_OPTIONS
 from app.core.runtime import FireLensRuntime, build_runtime
 from app.indexing.indexer import IndexingProgress
+from app.interfaces.client_config import CLIENTS
 from app.storage.receipts import ReceiptStore
 
 
@@ -20,6 +21,27 @@ def build_parser() -> argparse.ArgumentParser:
         prog="firelens", description="Index and inspect local code."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    client = commands.add_parser(
+        "client", help="Preview or apply a single project integration"
+    )
+    client.add_argument("action", choices=("install", "uninstall"))
+    client.add_argument("client", choices=CLIENTS)
+    client.add_argument(
+        "--repository",
+        default=".",
+        help="Project directory (default: current directory)",
+    )
+    client.add_argument(
+        "--mode",
+        choices=("mcp", "skill"),
+        help="Defaults to the CLI skill for Pi and stdio MCP elsewhere",
+    )
+    client.add_argument(
+        "--executable", help="Absolute firelens-mcp path, if installed separately"
+    )
+    client.add_argument(
+        "--apply", action="store_true", help="Write the displayed project change"
+    )
     context = commands.add_parser(
         "context", help="Find cited definitions, callers and tests"
     )
@@ -88,6 +110,27 @@ def run(
 ) -> int:
     args = build_parser().parse_args(arguments)
     try:
+        if args.command == "client":
+            from app.core.repositories import RepositoryResolver
+            from app.interfaces.client_setup import plan
+
+            resolver = runtime.resolver if runtime else RepositoryResolver(Settings())
+            root = resolver.resolve(args.repository).root
+            change = plan(
+                root,
+                args.client,
+                args.action,
+                mode=args.mode,
+                executable=args.executable,
+            )
+            print(change.preview(), flush=True)
+            if change.before != change.after:
+                if args.apply:
+                    change.apply()
+                    print("Applied the project change.")
+                else:
+                    print("Preview only. Repeat with --apply to write this change.")
+            return 0
         if args.command == "context" and args.reuse is not None:
             settings = runtime.settings if runtime else Settings()
             services = build_runtime(settings.model_copy(update={"reuse": args.reuse}))
