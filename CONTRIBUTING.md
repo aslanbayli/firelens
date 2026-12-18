@@ -41,4 +41,4 @@ When updating Graphify, verify the release and wheel hash, renew notices, compar
 
 Keep each commit focused. Write a concise Conventional Commits subject and a body explaining the reason for the change. Include the issue, a minimal reproduction, commands and results, known misses, and any compatibility, data format, security or performance impact. Update the README when behavior changes.
 
-Contributions are licensed under the [MIT license](LICENSE.md).
+Contributions are licensed under the [Apache License 2.0](LICENSE.md).

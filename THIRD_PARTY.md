@@ -4,7 +4,9 @@
 
 FireLens depends on [graphifyy 0.9.130](https://pypi.org/project/graphifyy/0.9.130/), [source revision 8eb5e25](https://github.com/Graphify-Labs/graphify/tree/8eb5e25e13da200fd8bef51aa07a45626f690acc). Its published wheel has SHA-256 `2c591e202f0b90f5f48cd29243ecbd064673795af09d38e911c3747d38b24846`. The dependency provides structural extraction, resolution, cache handling and directed graph assembly. The FireLens adapter observes the generic extractor's existing syntax trees in a disposable worker to retain source ranges. Neither FireLens distribution contains upstream Python files, patches, models or integrations.
 
-Graphify declares Apache-2.0 and retains historical MIT portions. The copies of [NOTICE](notices/Graphify-NOTICE), [LICENSE](notices/Graphify-LICENSE) and [LICENSE-MIT](notices/Graphify-LICENSE-MIT) in this distribution come unmodified from the pinned wheel. The original FireLens implementation is covered by [its MIT license](LICENSE.md). No upstream endorsement is implied.
+Graphify declares Apache-2.0 and retains historical MIT portions. The copies of [NOTICE](notices/Graphify-NOTICE), [LICENSE](notices/Graphify-LICENSE) and [LICENSE-MIT](notices/Graphify-LICENSE-MIT) in this distribution come unmodified from the pinned wheel.
+
+FireLens is distributed under the [Apache License 2.0](LICENSE.md). The [FireLens notice](NOTICE) identifies its copyright holder and links to the retained [MIT notice for previously released code](notices/FireLens-LICENSE-MIT).
 
 ## Grammars
 

@@ -5,6 +5,10 @@ All notable changes to FireLens are documented here. The project follows
 
 ## [Unreleased]
 
+### Changed
+
+- FireLens is now distributed under the [Apache License 2.0](LICENSE.md).
+
 ### Breaking changes for 2.0
 
 - Rebuild the local cache with `firelens index .` or a context request. Format 5 uses a separate

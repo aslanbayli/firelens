@@ -171,4 +171,4 @@ In the [development sample](benchmarks/results/ARB.md), text-first context cited
 
 There are no provider-reported agent trials here. Retrieval measurements do not establish total token savings, billing savings or task success. Reuse remains off by default.
 
-[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE.md) · [Graphify attribution and dependency notices](THIRD_PARTY.md)
+[Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE.md) · [Graphify attribution and dependency notices](THIRD_PARTY.md)

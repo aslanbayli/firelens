@@ -22,7 +22,9 @@ from benchmarks.stdio import StdioClient, context_flags
 ROOT = Path(__file__).resolve().parents[1]
 LICENSES = [
     "LICENSE.md",
+    "NOTICE",
     "THIRD_PARTY.md",
+    "notices/FireLens-LICENSE-MIT",
     "notices/Graphify-LICENSE",
     "notices/Graphify-LICENSE-MIT",
     "notices/Graphify-NOTICE",
@@ -112,7 +114,7 @@ def inventory(installation):
         }
         if name in ("firelens", "graphifyy"):
             for path in LICENSES:
-                if name == "graphifyy" and not path.startswith("notices/"):
+                if name == "graphifyy" and not path.startswith("notices/Graphify-"):
                     continue
                 file = (
                     path
@@ -124,6 +126,7 @@ def inventory(installation):
                     file,
                 )
     check({"firelens", "graphifyy", "mcp"} <= packages.keys(), "Missing dependency")
+    check(packages["firelens"]["license"] == "Apache-2.0", "Incorrect FireLens license")
     check(
         not {
             "torch",
