@@ -1,0 +1,159 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.indexing.snapshot import Snapshot
+from benchmarks.arb.adapters import Answer, answer, project
+from benchmarks.arb.corpus import sources, stage, verify
+from benchmarks.arb.metrics import score, summary, targets
+
+
+class CharacterMeter:
+    def pack(self, text, budget):
+        return text[:budget], min(len(text), budget)
+
+
+class CorpusTests(unittest.TestCase):
+    def row(self, name, kind="file", text="print(1)\n", commit="base"):
+        return json.dumps(
+            dict(
+                repo="example",
+                base_commit=commit,
+                path=name,
+                kind=kind,
+                text=text,
+                start_line=1,
+            )
+        )
+
+    def test_only_selected_files_from_the_same_base_enter_the_corpus(self):
+        rows = [
+            self.row("../outside.py"),
+            self.row("README.md"),
+            self.row("example.py", "symbol"),
+            self.row("out/.git/example.py"),
+            self.row("lib.py", text="print(1)\n...[truncated]"),
+            self.row("other.py"),
+            self.row("lib.ts"),
+            self.row("bad.py", text="none\0"),
+        ]
+        language, snapshot, prefixes = sources(rows, ("example", "base"))
+        self.assertEqual(language, "python")
+        self.assertEqual(
+            snapshot.sources, {"lib.py": b"print(1)", "other.py": b"print(1)\n"}
+        )
+        self.assertEqual(prefixes, 1)
+        with self.assertRaises(ValueError):
+            sources([self.row("future.py", commit="later")], ("example", "base"))
+        with self.assertRaises(ValueError):
+            sources([self.row("dup.py")] * 2, ("example", "base"))
+
+    def test_corruption_and_path_escape_stop_the_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            archive = base / "example"
+            archive.write_text("unverified")
+            with self.assertRaises(ValueError):
+                verify(archive, "code2test")
+            with self.assertRaises(ValueError):
+                stage(Snapshot.from_sources({"../bogus.py": b""}), base / "corpus")
+            self.assertFalse((base / "bogus.py").exists())
+
+    def test_only_supplied_query_fields_drive_adapters(self):
+        files = {"lib/source.py": b"def checkout(total):\n    return total\n"}
+        review = project(
+            "edit2ripple",
+            {
+                "anchor_file": "lib/source.py",
+                "intent": "validate checkout",
+                "anchor_diff": "@@ -2 +2 @@\n",
+                "gold": "hiddenFix",
+            },
+            files,
+        )
+        self.assertEqual(review.at, "lib/source.py:2")
+        self.assertNotIn("hiddenFix", review.terms)
+        self.assertEqual(review.given, ("lib/source.py",))
+        trace = project(
+            "trace2code",
+            {"failure_excerpt": 'File "/root/lib/source.py", line 2, in checkout'},
+            files,
+        )
+        self.assertEqual(trace.at, "lib/source.py:2")
+        self.assertEqual(trace.given, ())
+        self.assertEqual(
+            project(
+                "code2test", {"implementation_files": ["lib/source.py"]}, files
+            ).task,
+            "test",
+        )
+
+
+class MetricTests(unittest.TestCase):
+    def test_targets_follow_published_file_labels(self):
+        gold = {
+            "related_tests": ["tests.py"],
+            "root_cause_files": ["lib.py"],
+            "must_context_files": [{"path": "util.py"}],
+        }
+        for family, path in (
+            ("comment2context", "util.py"),
+            ("trace2code", "lib.py"),
+            ("code2test", "tests.py"),
+        ):
+            self.assertEqual(targets({"task_type": family, "gold": gold}), {path})
+        self.assertEqual(
+            targets({"task_type": "edit2ripple", "gold": {"files": ["affected.go"]}}),
+            {"affected.go"},
+        )
+        self.assertEqual(
+            targets({"task_type": "abstention", "gold": {"no_gold": True}}), set()
+        )
+
+    def test_only_complete_in_budget_citations_count(self):
+        files = {"caller.py", "def.py", "test_it.py", "util.py"}
+        row = {
+            "task_type": "edit2ripple",
+            "gold": {"files": ["test_it.py", "excluded.py"]},
+        }
+        text = "def.py:1 given\ncaller.py:2 caller\ncaller.py:4 repeated\n  test_it.py:2 injected\ntest_it.py:3 test\n"
+        result = answer("v4_lexical", text, files)
+        cut = score(
+            row,
+            ["def.py"],
+            files,
+            result,
+            CharacterMeter(),
+            text.index("test_it.py:3") + 4,
+        )
+        self.assertEqual(cut["files"], 1)
+        self.assertEqual(cut["ranks"], [])
+        full = score(row, ["def.py"], files, result, CharacterMeter(), 500)
+        self.assertEqual(full["ranks"], [2])
+        self.assertEqual(full["eligible_targets"], 1)
+        report = summary([full])
+        self.assertEqual(report["file_recall_at_5"], 0.5)
+        self.assertEqual(report["reciprocal_rank"], 0.5)
+        self.assertEqual(report["hit_at_3"], 1)
+        self.assertIsNone(report["abstention_accuracy"])
+        self.assertIsNone(report["wrong_confident_edges"])
+
+    def test_source_less_graph_nodes_and_failure_are_not_valid_abstentions(self):
+        graph = answer(
+            "graphify",
+            "NODE demo [src=test.py loc=1 community=]\nNODE ext [src=missing loc=2]",
+            {"test.py"},
+        )
+        self.assertEqual(len(graph.citations), 1)
+        row = {"task_type": "abstention", "gold": {"no_gold": True}}
+        responses = [
+            Answer("unavailable", [], False, "unavailable"),
+            answer("graphify", "No matching nodes found.", {}),
+        ]
+        report = summary(
+            [score(row, [], {}, r, CharacterMeter(), 100) for r in responses]
+        )
+        self.assertEqual(report["abstention_accuracy"], 0.5)
+        self.assertEqual(report["failures"], 1)
+        self.assertIsNone(report["hit_at_3"])
