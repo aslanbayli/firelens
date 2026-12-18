@@ -10,6 +10,7 @@ from app.core.cancellation import (
 from app.core.context import ContextRequest, ContextResult
 from app.indexing.git import GitUnavailable
 from app.indexing.git_snapshot import capture
+from app.indexing.graph_provider import test_path
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService, warnings_for
 from app.search.candidates import block, fuzzy, lexical_hits
@@ -199,12 +200,21 @@ class ContextService:
                 notes.insert(0, "FTS5 unavailable.")
             return ContextResult("no_match", notes=notes)
         if weak:
-            selection = Selection(
-                [
-                    Evidence(n, "match", "candidate", focus=focus.get(n.id))
-                    for n in nodes
-                ]
+            prefer_tests = (
+                request.task == "test" and not request.include and bool(focus)
             )
+            if prefer_tests:
+                nodes.sort(key=lambda node: not test_path(node.path))
+            selection = Selection([])
+            for node in nodes:
+                label = (
+                    "test path heuristic"
+                    if prefer_tests and test_path(node.path)
+                    else "candidate"
+                )
+                selection.entries.append(
+                    Evidence(node, "match", label, focus=focus.get(node.id))
+                )
             if issue := reader.file_issue(nodes[0].path):
                 selection.notes.append(f"{nodes[0].path}: {issue}")
             return packer.pack(selection, "partial")

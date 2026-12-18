@@ -99,10 +99,14 @@ def module_name(path: str) -> str:
     return name.removesuffix(".__init__")
 
 
-def test_declaration(path: str, name: str) -> bool:
+def test_path(path: str) -> bool:
     stem = PurePosixPath(path).stem
     in_test = bool(re.search(r"(^|/)(tests?|spec|__tests__)/", path, re.I))
     test_file = bool(re.search(r"(^test_|[._](test|spec)s?$|Tests?$)", stem))
-    return (in_test or test_file) and bool(
+    return in_test or test_file
+
+
+def test_declaration(path: str, name: str) -> bool:
+    return test_path(path) and bool(
         re.match(r"^(test|Test|it$|describe$|spec)", name) or name.endswith("Test")
     )

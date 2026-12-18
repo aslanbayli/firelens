@@ -274,3 +274,15 @@ class ContextTests(unittest.TestCase):
         result = self.ask(at="pricing.py:400")
         self.assertEqual(result.status, "no_match")
         self.assertIn("text query", result.render())
+
+    def test_test_query_labels_filename_hint_without_a_call_path(self):
+        (self.root / "source.py").write_text("value = 'basket note'\n")
+        (self.root / "tests/test_offer.py").write_text(
+            "def test_discount():\n    assert 'basket note'\n"
+        )
+        result = self.ask(query="basket note", task="test")
+        self.assertIn("tests/test_offer.py", result.items[0]["location"])
+        self.assertEqual(result.items[0]["confidence"], "test path heuristic")
+        self.assertTrue(
+            all(item["group"] == "match" and "via" not in item for item in result.items)
+        )
