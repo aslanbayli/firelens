@@ -265,7 +265,7 @@ class McpProgressSecurityTests(unittest.IsolatedAsyncioTestCase):
         ) -> None:
             progress_events.append((progress, total, message))
 
-        server = create_mcp_server(_HighVolumeProgressRuntime())
+        server = create_mcp_server(_HighVolumeProgressRuntime(), profile="compat")
         async with Client(server) as client:
             result = await client.call_tool(
                 "index_repository",

@@ -4,7 +4,8 @@ import asyncio
 import concurrent.futures
 import threading
 import time
-from typing import Annotated, Callable, TypeVar
+from pathlib import Path
+from typing import Annotated, Callable, Literal, TypeVar
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
@@ -13,6 +14,7 @@ from pydantic import Field
 
 from app import __version__
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
+from app.core.context import ContextRequest, Detail, Group, Task
 from app.core.models import (
     IndexRepositoryResponse,
     IndexStatusResponse,
@@ -29,10 +31,7 @@ PROGRESS_REPORT_TIMEOUT_SECONDS = 30.0
 PROGRESS_WAIT_INTERVAL_SECONDS = 0.1
 WorkerResult = TypeVar("WorkerResult")
 
-SERVER_INSTRUCTIONS = """Use get_index_status first. If the index is missing or
-stale, call index_repository and wait for completion. Then call search_code for
-indexed symbols and source locations. Repository paths must be inside the configured
-FIRELENS_ALLOWED_ROOTS. Search never refreshes an index implicitly."""
+SERVER_INSTRUCTIONS = "Use FireLens for structural context. Use native file and search tools for simple reads."
 
 
 class _ProgressThrottle:
@@ -137,21 +136,15 @@ async def _run_cancellable_worker(
         raise
 
 
-async def _index_repository_with_cancellation(
-    services: FireLensRuntime,
-    repository_path: str,
-    ctx: Context,
-) -> IndexRepositoryResponse:
-    """Run synchronous indexing and safely drain its worker on cancellation."""
+async def _with_progress(ctx: Context, operation: Callable) -> WorkerResult:
+    """Deliver bounded progress for both automatic and explicit builds."""
 
     event_loop = asyncio.get_running_loop()
     progress_sequence = 0
     progress_throttle = _ProgressThrottle()
     progress_delivery_failed = threading.Event()
 
-    def run_indexing(
-        cancellation_callback: CancellationCallback,
-    ) -> IndexRepositoryResponse:
+    def run_indexing(cancellation_callback: CancellationCallback) -> WorkerResult:
         def report_progress(event: IndexingProgress) -> None:
             nonlocal progress_sequence
             raise_if_cancelled(cancellation_callback)
@@ -171,13 +164,22 @@ async def _index_repository_with_cancellation(
                 progress_delivery_failed.set()
                 raise
 
-        return services.index_repository(
-            repository_path,
+        return operation(
             progress_callback=report_progress,
             cancellation_callback=cancellation_callback,
         )
 
     return await _run_cancellable_worker(run_indexing)
+
+
+async def _index_repository_with_cancellation(
+    services: FireLensRuntime,
+    repository_path: str,
+    ctx: Context,
+) -> IndexRepositoryResponse:
+    return await _with_progress(
+        ctx, lambda **kwargs: services.index_repository(repository_path, **kwargs)
+    )
 
 
 async def _get_index_status_with_cancellation(
@@ -222,7 +224,9 @@ async def _search_code_with_cancellation(
     return await _run_cancellable_worker(run_search)
 
 
-def create_mcp_server(runtime: FireLensRuntime | None = None) -> MCPServer:
+def create_mcp_server(
+    runtime: FireLensRuntime | None = None, *, profile: str | None = None
+) -> MCPServer:
     """Create a configured server, optionally using a test runtime."""
 
     services = runtime or build_runtime()
@@ -233,12 +237,63 @@ def create_mcp_server(runtime: FireLensRuntime | None = None) -> MCPServer:
     )
 
     @server.tool(
+        title="FireLens context",
+        annotations=ToolAnnotations(
+            read_only_hint=True, destructive_hint=False, open_world_hint=False
+        ),
+        structured_output=False,
+    )
+    async def firelens_context(
+        ctx: Context,
+        repository: str | None = None,
+        symbol: str | None = None,
+        at: str | None = None,
+        query: str | None = None,
+        diff: Literal["worktree", "staged"] | None = None,
+        ref: str | None = None,
+        path: str | None = None,
+        task: Task = "locate",
+        include: list[Group] | None = None,
+        detail: Detail = "auto",
+        budget: Annotated[int, Field(ge=128, le=8192)] = 1600,
+        cursor: str | None = None,
+        delta_from: str | None = None,
+        untracked: bool = False,
+    ) -> str:
+        """Find callers, dependencies and tests, or inspect a local diff. Supply one symbol, at (path:line), query, diff or ref. Use native tools for simple reads. Pass a receipt only for changes."""
+        if repository is not None and not Path(repository).is_absolute():
+            raise ValueError("MCP requires an absolute repository path")
+        request = ContextRequest(
+            repository=repository,
+            symbol=symbol,
+            at=at,
+            query=query,
+            diff=diff,
+            ref=ref,
+            path=path,
+            task=task,
+            include=include,
+            detail=detail,
+            budget=budget,
+            cursor=cursor,
+            delta_from=delta_from,
+            untracked=untracked,
+        )
+        result = await _with_progress(
+            ctx, lambda **kwargs: services.context(request, **kwargs)
+        )
+        return result.render()
+
+    if (profile or services.settings.mcp_profile) != "compat":
+        return server
+
+    @server.tool(
         title="Index repository",
         annotations=ToolAnnotations(
             read_only_hint=False,
-            destructive_hint=True,
+            destructive_hint=False,
             idempotent_hint=False,
-            open_world_hint=True,
+            open_world_hint=False,
         ),
         structured_output=True,
     )

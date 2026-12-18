@@ -1,10 +1,13 @@
 """FireLens command line. Machine output goes to stdout, progress to stderr."""
 
 import argparse
+import json
 import sqlite3
 import sys
 from collections.abc import Sequence
+from typing import get_args
 
+from app.core.context import ContextRequest, Detail, Group, Task
 from app.core.models import MIGRATION, RETIRED_MODES, RETRIEVAL_MODE_OPTIONS
 from app.core.runtime import FireLensRuntime, build_runtime
 from app.indexing.indexer import IndexingProgress
@@ -15,6 +18,39 @@ def build_parser() -> argparse.ArgumentParser:
         prog="firelens", description="Index and inspect local code."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    context = commands.add_parser(
+        "context", help="Find cited definitions, callers and tests"
+    )
+    context.add_argument(
+        "--repository",
+        default=".",
+        help="Local repository (default: current directory)",
+    )
+    anchor = context.add_mutually_exclusive_group(required=True)
+    anchor.add_argument("--symbol", help="Qualified or exact short name")
+    anchor.add_argument("--at", metavar="PATH:LINE")
+    anchor.add_argument("--query", help="Text or identifier")
+    anchor.add_argument("--ref", help="Reopen an evidence reference")
+    anchor.add_argument("--diff", choices=("worktree", "staged"))
+    context.add_argument(
+        "--untracked", action="store_true", help="Include untracked worktree changes"
+    )
+    context.add_argument("--path", help="Limit only the initial anchor")
+    context.add_argument("--task", choices=get_args(Task), default="locate")
+    context.add_argument(
+        "--include",
+        type=lambda value: value.split(","),
+        help="Comma-separated " + ", ".join(get_args(Group)),
+    )
+    context.add_argument("--detail", choices=get_args(Detail), default="auto")
+    context.add_argument(
+        "--budget", type=int, default=1600, help="128-8192 estimated tokens"
+    )
+    context.add_argument(
+        "--cursor", help="Continue the same request on the same snapshot"
+    )
+    context.add_argument("--delta-from", help="Reuse an explicitly supplied receipt")
+    context.add_argument("--json", action="store_true", help="Output budgeted JSON")
     for name, description in (
         ("index", "Refresh an index"),
         ("status", "Inspect index freshness"),
@@ -41,6 +77,14 @@ def run(
     args = build_parser().parse_args(arguments)
     try:
         services = runtime or build_runtime()
+        if args.command == "context":
+            values = {name: getattr(args, name) for name in ContextRequest.model_fields}
+            request = ContextRequest(**values)
+            result = services.context(
+                request, as_json=args.json, progress_callback=_print_progress
+            )
+            print(result.render(args.json))
+            return 0
         if args.command == "index":
             response = services.index_repository(
                 args.repository, progress_callback=_print_progress
@@ -48,8 +92,6 @@ def run(
         elif args.command == "status":
             response = services.get_index_status(args.repository)
         elif args.command == "list":
-            import json
-
             print(
                 json.dumps(
                     [entry.model_dump() for entry in services.list_available_indexes()],
