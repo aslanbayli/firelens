@@ -128,7 +128,72 @@ class Traversal:
                     edge.line if incoming else None,
                 )
             )
+        if group == "imports":
+            # Upstream often supplies both a module and an imported symbol
+            # for the same import statement. Prefer one concrete destination.
+            by_path = {}
+            for entry in results:
+                path = entry.node.path
+                if path not in by_path or by_path[path].node.kind == "file":
+                    by_path[path] = entry
+            return list(by_path.values())
         return results
+
+    def examples(self, node: Declaration) -> list[Evidence]:
+        """Prefer members of actual subclasses, then similar same-scope names."""
+        owner = node
+        if node.kind == "method":
+            name = node.qualified_name.rpartition(".")[0]
+            classes = self.reader.exact(name, node.path, 2)
+            if len(classes) != 1:
+                return []
+            owner = classes[0]
+        examples = {}
+        if owner.kind == "class":
+            bases = [owner] + [
+                item.node for item in self.adjacent(owner, ("inherits",), "outgoing")
+            ]
+            for base in bases:
+                for item in self.adjacent(base, ("inherits",), "incoming"):
+                    child = item.node
+                    if child.id == owner.id:
+                        continue
+                    example = child
+                    if node.kind == "method":
+                        members = self.reader.exact(
+                            f"{child.qualified_name}.{node.name}", child.path, 2
+                        )
+                        if len(members) != 1:
+                            continue
+                        example = members[0]
+                    examples[example.id] = Evidence(
+                        example,
+                        "example",
+                        "inferred",
+                        (child.qualified_name, base.qualified_name),
+                    )
+        if node.kind in {"method", "function"}:
+            scope = node.qualified_name.rpartition(".")[0]
+            siblings = self.reader.declarations(
+                node.path,
+                owner.start if owner != node else 1,
+                owner.end if owner != node and owner.end else 2**31,
+                MAX_NEIGHBORS + 1,
+            )
+            if len(siblings) > MAX_NEIGHBORS:
+                self.capped = True
+            for sibling in siblings[:MAX_NEIGHBORS]:
+                if (
+                    sibling.kind == node.kind
+                    and sibling.id != node.id
+                    and sibling.qualified_name.rpartition(".")[0] == scope
+                    and sibling.name.split("_", 1)[0] == node.name.split("_", 1)[0]
+                    and not node.name.startswith("_")
+                ):
+                    examples[sibling.id] = Evidence(sibling, "example", "same scope")
+        if len(examples) > MAX_NEIGHBORS:
+            self.capped = True
+        return list(examples.values())[:MAX_NEIGHBORS]
 
     def select(
         self, node: Declaration, request: ContextRequest, focus: int | None = None
@@ -143,11 +208,25 @@ class Traversal:
             )
         ]
         related = []
+        if request.task == "implement" and not request.include:
+            related.append(self.examples(node))
         for group in groups:
             if group == "tests":
                 related.append(self.tests(node))
             elif group in DIRECT:
-                related.append(self.direct(node, group))
+                batch = self.direct(node, group)
+                if group == "callers" and "tests" in groups:
+                    batch = [entry for entry in batch if not entry.node.is_test]
+                if group == "callees" and request.task == "debug" and focus:
+
+                    def proximity(entry):
+                        line = (
+                            int(entry.site.rsplit(":", 1)[1]) if entry.site else 2**31
+                        )
+                        return entry.confidence != "explicit", abs(line - focus)
+
+                    batch.sort(key=proximity)
+                related.append(batch)
         # Give every requested group one chance before a high-degree group
         # receives its second entry. Never send the same source twice.
         seen = {node.id}

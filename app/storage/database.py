@@ -220,10 +220,17 @@ class IndexReader:
         )
         placeholders = ",".join("?" for _ in kinds)
         rows = self._db.execute(
-            f"""SELECT n.*, e.source, e.target, e.kind AS relation, e.line, e.confidence,
+            f"""WITH ranked AS (
+                    SELECT *, row_number() OVER (
+                        PARTITION BY {other}
+                        ORDER BY confidence='explicit' DESC,line IS NULL,line,kind,original_kind
+                    ) AS position
+                    FROM edges WHERE {base}=? AND kind IN ({placeholders})
+                )
+                SELECT n.*, e.source, e.target, e.kind AS relation, e.line, e.confidence,
                        e.original_kind, e.provenance, e.classification
-                FROM edges e JOIN symbols n ON n.id=e.{other}
-                WHERE e.{base}=? AND e.kind IN ({placeholders})
+                FROM ranked e JOIN symbols n ON n.id=e.{other}
+                WHERE e.position=1
                 ORDER BY e.confidence='explicit' DESC,n.path,n.start,n.id,e.line,e.kind LIMIT ?""",
             [identity, *kinds, limit],
         )

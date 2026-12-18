@@ -41,7 +41,9 @@ class Source:
         )
         return Slice(first, last, safe_text(text))
 
-    def signature(self, node: Declaration) -> Slice:
+    def signature(self, node: Declaration) -> Slice | None:
+        if node.end is None or node.kind in {"file", "block"}:
+            return None
         if node.signature_end and node.start_byte is not None:
             text = self.content[node.start_byte : node.signature_end].decode(
                 "utf-8", "replace"
@@ -97,6 +99,12 @@ class Packer:
             return "signature"
         if entry.role in ("match", "change"):
             return "excerpt"
+        if entry.role == "example" or (
+            entry.role == "test" and self.request.task == "test"
+        ):
+            return "excerpt"
+        if entry.role == "callee" and self.request.task == "debug":
+            return "signature"
         return "location"
 
     def material(self, entry: Evidence, level: str) -> Slice | None:
@@ -121,6 +129,9 @@ class Packer:
                 f"{other.start}  {other.qualified_name}"
                 for other in nested
                 if other.id != node.id
+                and (
+                    self.request.task != "understand" or not other.name.startswith("_")
+                )
             ]
             if lines:
                 return Slice(node.start, node.end, safe_text("\n".join(lines[:10])))

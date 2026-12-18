@@ -146,13 +146,24 @@ class ContextService:
             info = reader.file_info(location)
             nodes = []
             if info and line <= info[1]:
-                node = reader.at(location, line) or block(
+                node = reader.at(location, line)
+                if not node and request.task == "understand":
+                    node = reader.module(location)
+                node = node or block(
                     reader, location, max(1, line - 2), min(info[1], line + 4)
                 )
                 nodes = [node]
         else:
             query = request.symbol or request.query
             nodes = reader.exact(query, path, 101)
+            if (
+                not nodes
+                and request.task == "understand"
+                and request.query
+                and (not path or query == path or query.startswith(path + "/"))
+                and (info := reader.file_info(query))
+            ):
+                nodes = [reader.module(query) or block(reader, query, 1, info[1])]
             if not nodes:
                 weak = True
                 if request.query:

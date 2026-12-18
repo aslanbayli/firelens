@@ -1,0 +1,112 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.core.config import Settings
+from app.core.context import ContextRequest
+from app.core.runtime import build_runtime
+
+
+class PresetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        home = Path(temp.name).resolve()
+        cls.root = home / "work"
+        cls.root.mkdir()
+        (cls.root / "tests").mkdir()
+        sources = {
+            "base.py": "class Store:\n    def save(self): ...\n",
+            "first.py": (
+                "from base import Store\n"
+                "class First(Store):\n"
+                "    def save(self): return 1\n"
+                "    def save_entry(self): return 2\n"
+                "def _private(): pass\n"
+            ),
+            "second.py": "from base import Store\nclass Second(Store):\n    def save(self): return 3\n",
+            "unrelated.py": "class Unrelated:\n    def save(self): return 4\n",
+            "helpers.py": "def early(): return 1\ndef near(): return 2\n",
+            "main.py": (
+                "from helpers import early, near\n"
+                "def operation():\n"
+                "    first = early()\n"
+                + "    first += 1\n" * 10
+                + "    return first / near()\n"
+            ),
+            "tests/test_main.py": (
+                "from main import operation\n"
+                "def test_operation():\n"
+                "    assert operation()\n"
+            ),
+            "repeated.py": "from helpers import near\n\ndef many():\n"
+            + "    near()\n" * 32
+            + "def last(): return near()\n",
+        }
+        for name, source in sources.items():
+            (cls.root / name).write_text(source)
+        cls.runtime = build_runtime(
+            Settings(allowed_roots=[cls.root], data_dir=home / "data")
+        )
+        cls.runtime.index_repository(cls.root)
+
+    def ask(self, **kwargs):
+        return self.runtime.context(ContextRequest(**kwargs))
+
+    def test_debug_prefers_the_failing_line_and_nearest_callee(self):
+        result = self.ask(at="main.py:14", task="debug")
+        self.assertIn("return first / near()", result.items[0]["source"])
+        callees = [item for item in result.items if item["group"] == "callee"]
+        self.assertEqual(callees[0]["name"], "helpers.near")
+        self.assertIn("def near()", callees[0]["source"])
+        self.assertIn("test_operation", result.render())
+
+    def test_direct_tests_have_a_suggested_path_even_when_also_callers(self):
+        result = self.ask(symbol="main.operation", task="refactor")
+        tests = [item for item in result.items if item["group"] == "test"]
+        self.assertEqual(
+            tests[0]["via"], ["tests.test_main.test_operation", "main.operation"]
+        )
+        self.assertEqual(tests[0]["confidence"], "inferred")
+        self.assertEqual(
+            sum(item["name"].endswith(".test_operation") for item in result.items), 1
+        )
+        result = self.ask(symbol="main.operation", task="test")
+        self.assertIn("assert operation()", result.items[1]["source"])
+
+    def test_implement_suggests_related_siblings_and_excludes_unrelated_methods(self):
+        result = self.ask(symbol="base.Store.save", task="implement")
+        examples = [item for item in result.items if item["group"] == "example"]
+        self.assertEqual(
+            [item["name"] for item in examples],
+            ["first.First.save", "second.Second.save"],
+        )
+        self.assertTrue(all(item["confidence"] == "inferred" for item in examples))
+        self.assertNotIn("Unrelated", result.render())
+        siblings = self.ask(symbol="first.First.save", task="implement")
+        self.assertIn("second.Second.save", siblings.render())
+        self.assertIn("first.First.save_entry", siblings.render())
+        explicit = self.ask(
+            symbol="base.Store", task="implement", include=["definition"]
+        )
+        self.assertEqual([i["group"] for i in explicit.items], ["definition"])
+
+    def test_understand_module_and_scope(self):
+        result = self.ask(query="first.py", task="understand")
+        self.assertEqual(result.items[0]["detail"], "outline")
+        self.assertIn("first.First.save", result.items[0]["source"])
+        self.assertNotIn("_private", result.items[0]["source"])
+        self.assertEqual(len([i for i in result.items if i["group"] == "import"]), 1)
+        self.assertIn("base.py", result.render())
+        self.assertNotIn(
+            "first.First",
+            self.ask(query="first.py", path="second.py", task="understand").render(),
+        )
+
+    def test_many_repeated_call_sites_do_not_hide_distinct_callers(self):
+        result = self.ask(symbol="helpers.near", include=["callers"])
+        names = [item["name"] for item in result.items]
+        self.assertIn("repeated.many", names)
+        self.assertIn("repeated.last", names)
+        self.assertEqual(names.count("repeated.many"), 1)
