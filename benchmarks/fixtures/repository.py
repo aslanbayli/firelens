@@ -1,24 +1,43 @@
 """Temporary local repositories shared by the structural and protocol checks."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
 from .materialize import render
-
 
 CASES = json.loads(Path(__file__).with_name("cases.json").read_text(encoding="utf-8"))
 SCENARIOS = {case["id"]: case for case in CASES["scenarios"]}
 
 
 def git(root: Path, *args: str) -> str:
+    # Fixture initialization must not inherit an enclosing Git worktree,
+    # filters, hooks or the operator's signing configuration.
+    env = {
+        "PATH": os.defpath,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_ALLOW_PROTOCOL": "",
+        "GIT_NO_LAZY_FETCH": "1",
+    }
     return subprocess.check_output(
         [
-            "git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false",
-            "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+            "git",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "commit.gpgSign=false",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
             *args,
         ],
-        cwd=root, text=True,
+        cwd=root,
+        text=True,
+        env=env,
     ).strip()
 
 

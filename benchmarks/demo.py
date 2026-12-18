@@ -1,17 +1,15 @@
 """Capture an offline retrieval example on FireLens v1. Only a temporary copy is edited."""
 
 import argparse
-import io
 import json
 import os
 import subprocess
-import tarfile
 import tempfile
 from pathlib import Path
 
+from benchmarks.fixtures.reference import write_reference
 from benchmarks.fixtures.repository import git
 
-BASE = "7a8b1dbceffb334048be85f92c2359bd67693079"
 TARGET = "SQLiteIndexStore._ensure_column"
 FIRST = [
     "context",
@@ -29,22 +27,7 @@ DURATIONS = [7, 10, 9]
 
 
 def materialize(root):
-    """Use only public Python files from the specified commit, without importing them."""
-    archive = subprocess.check_output(["git", "archive", BASE, "app", "tests"])
-    root.mkdir()
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tar:
-        for info in tar:
-            name = Path(info.name)
-            if (
-                not info.isfile()
-                or name.suffix != ".py"
-                or name.is_absolute()
-                or ".." in name.parts
-            ):
-                continue
-            target = root / name
-            target.parent.mkdir(exist_ok=True, parents=True)
-            target.write_bytes(tar.extractfile(info).read())
+    write_reference(root)
     git(root, "init", "-q", "-b", "main")
     path = root / "app/storage/database.py"
     git(root, "add", "--", "app", "tests")

@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from benchmarks.trials.accounting import (
     CLIENTS,
@@ -19,6 +20,8 @@ from benchmarks.trials.accounting import (
     usage,
 )
 from benchmarks.trials.paired import evaluate
+from benchmarks.trials.pilot import TASKS, manifest
+from benchmarks.trials.pilot import prepare as prepare_project
 from benchmarks.trials.plan import schedule
 from benchmarks.trials.report import render
 
@@ -153,6 +156,30 @@ class AccountingTests(unittest.TestCase):
 
 
 class PairedTests(unittest.TestCase):
+    def test_pilot_pins_sources_and_keeps_oracles_out_of_worktrees_and_records(self):
+        tasks = manifest()
+        self.assertEqual(len(tasks), 12)
+        self.assertEqual(len({r["repository"] for r in tasks}), 6)
+        self.assertTrue(all(len(t["commit"]) == 40 for t in tasks))
+        self.assertEqual(len({t["oracle"] for t in tasks}), 12)
+        scheduled = schedule(dict(spec(), tasks=tasks))
+        self.assertEqual(len(scheduled), 180)
+        self.assertNotIn("turns", json.dumps(scheduled))
+        for row in json.loads(TASKS.read_text()):
+            self.assertTrue(row["turns"] and row["pass"])
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            directory = base / "project"
+            with self.assertRaises(ValueError):
+                prepare_project("share-contract", base, base)
+            files = {"task.go": b"package demo\n", ".meta/solution.go": b"private"}
+            with patch(
+                "benchmarks.trials.pilot.examples", return_value=[("go", files)]
+            ):
+                root = prepare_project("share-contract", directory, base)
+            self.assertEqual({p.name for p in root.iterdir()}, {".git", "task.go"})
+            self.assertEqual((root / "task.go").read_bytes(), files["task.go"])
+
     def test_failures_contribute_usage_and_correctness_and_joint_deltas_are_separate(
         self,
     ):

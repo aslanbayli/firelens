@@ -16,11 +16,13 @@ MANIFEST = Path(__file__).with_name("fixtures") / "public.json"
 LIMIT = 64000
 
 
-def examples(cache: Path, *, fetch: bool = False):
+def examples(cache: Path, *, fetch: bool = False, only: str | None = None):
     cache = cache.resolve()
     if cache.is_relative_to(Path(__file__).resolve().parents[1]):
         raise ValueError("Keep the public examples outside the FireLens checkout")
     for language, project in json.loads(MANIFEST.read_text()).items():
+        if only is not None and language != only:
+            continue
         repo, commit = project["repo"], project["commit"]
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or not re.fullmatch(
             "[0-9a-f]{40}", commit

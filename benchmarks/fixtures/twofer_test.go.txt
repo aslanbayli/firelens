@@ -1,0 +1,11 @@
+package twofer
+
+import "testing"
+
+func TestUnseenNames(t *testing.T) {
+	for _, name := range []string{"Zoë", "A B", "42", "you", " ", "%s"} {
+		if got, want := ShareWith(name), "One for "+name+", one for me."; got != want {
+			t.Errorf("ShareWith(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

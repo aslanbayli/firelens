@@ -1,0 +1,97 @@
+[
+  {
+    "task_id": "file-limit",
+    "task_family": "one-file",
+    "source": "firelens",
+    "turns": ["In app/indexing/file_io.py, what happens for a negative byte limit and is zero allowed? Cite the check."],
+    "pass": "Identify read_regular_file at lines 8–16. Negative input raises ValueError before opening the file. Zero is allowed and reads zero bytes."
+  },
+  {
+    "task_id": "index-delegation",
+    "task_family": "ambiguous",
+    "source": "firelens",
+    "turns": ["There are several index_repository definitions. Identify the runtime wrapper and its concrete destination. Cite the assignment, call and destination."],
+    "pass": "app/core/runtime.py assigns IndexService at line 52 and delegates at line 69 inside the method beginning at 63. The service method begins at app/indexing/service.py:145. Exclude test doubles and the MCP handler."
+  },
+  {
+    "task_id": "sqlite-column",
+    "task_family": "indirect-test",
+    "source": "firelens",
+    "turns": ["We are changing how SQLiteIndexStore._ensure_column detects existing columns. Find a migration test that exercises its caller without naming this helper. Show the path with source lines. Do not edit."],
+    "pass": "Cite app/storage/database.py:576–589 and initialize calling the helper at line 474 or another actual site. Cite tests/test_retrieval_core.py:383–408 and its call at line 397. Static reasoning alone cannot prove runtime coverage."
+  },
+  {
+    "task_id": "large-result",
+    "task_family": "debug",
+    "source": "firelens",
+    "turns": ["An exact hit disappears. A trace reaches app/search/service.py:886. Explain all the conditions that can discard it, identify the caller, and say where the omission is reported."],
+    "pass": "Identify _bound_snippets and its invocation at line 270. Explain snippet_truncated, the per-result limit, the remaining total limit and the omission warning at lines 890–895."
+  },
+  {
+    "task_id": "zero-limit",
+    "task_family": "staged-review",
+    "source": "firelens",
+    "turns": ["Review just the staged change. What previously accepted input now fails? Cite the changed condition, the observed exception and the mismatch with its message."],
+    "pass": "Only the index at app/indexing/file_io.py:15 changes < 0 to <= 0. Zero now raises ValueError with a message about negative values. An unstaged edit is outside the review."
+  },
+  {
+    "task_id": "parser-removal",
+    "task_family": "deleted-api",
+    "source": "firelens",
+    "turns": ["Which test still calls the API removed by the staged change? Cite both ends and distinguish the deleted source from the current tree."],
+    "pass": "The deleted HEAD definition is app/indexing/parser.py:11, parse_symbols. The current tests/test_indexing_basics.py still imports it and calls it at line 34. Cite its test method and flag that collection can fail."
+  },
+  {
+    "task_id": "template-login",
+    "task_family": "negative",
+    "source": "jsx",
+    "turns": ["In this supplied source subset, locate the OAuth token refresh handler called during sign-in. If it cannot be found, explain the scope of the search."],
+    "pass": "Abstain. The two supplied files mount a React component and render a template. Avoid a claim about authentication in the whole upstream repository."
+  },
+  {
+    "task_id": "share-contract",
+    "task_family": "long-session-edit",
+    "source": "go",
+    "turns": [
+      "Inspect the supplied tests and implementation. Give the public contract, the empty input behavior and the path of the table that defines the examples.",
+      "Implement the behavior in the production Go file. Preserve the public API and all tests.",
+      "Reread the changed code. Explain how a new name absent from the examples is handled and cite the call site in the test."
+    ],
+    "pass": "Only two_fer.go changes. Preserve ShareWith(string) string. Require the supplied tests and the external twofer_test.go.txt oracle to pass in isolation. Cite two_fer_test.go:8 and cases_test.go:14. Explain the general case."
+  },
+  {
+    "task_id": "explicit-reread",
+    "task_family": "reread",
+    "source": "java",
+    "turns": [
+      "Identify the active test for an absent name and cite the implementation it reaches. Give locations only.",
+      "Read that implementation again, give the precise exception type and cite the statement. Which named examples are disabled?"
+    ],
+    "pass": "Record a second source read of src/main/java/Twofer.java. Line 3 throws UnsupportedOperationException. The active noNameGiven passes null at src/test/java/TwoferTest.java:20. The Alice and Bob tests are disabled."
+  },
+  {
+    "task_id": "resume-rust",
+    "task_family": "compaction",
+    "source": "rust",
+    "turns": [
+      "Find the exported function and state which tests run by default. Cite the source.",
+      "Recheck the supplied Rust implementation and the empty-string test after the context reset. Does it currently satisfy that test? Cite why."
+    ],
+    "between_turns": "Start a fresh context in the same worktree without a prior receipt. Record the reset in the local audit.",
+    "pass": "Only empty_string runs by default. Cite tests/two_fer.rs:3–6 and the ignored Alice and Bob tests. A new read must identify the todo! at src/lib.rs:2, which cannot return the expected string."
+  },
+  {
+    "task_id": "optional-name",
+    "task_family": "interface",
+    "source": "typescript",
+    "turns": ["We want callers to be able to pass a name. Identify the current exported signature, all test calls and a compatible signature. Distinguish active and skipped tests."],
+    "pass": "Cite two-fer.ts:5 and two-fer.test.ts:7,12,17. Keep the no-argument form, accept an optional string or a defaulted string parameter, and return string. Only the no-name test is active. The two named cases use xit."
+  },
+  {
+    "task_id": "component-entry",
+    "task_family": "component-navigation",
+    "source": "jsx",
+    "turns": ["Trace this template from DOM root selection to the component that owns the count state. Explain what is directly visible in the source and list the locations."],
+    "pass": "Cite src/main.jsx:4,6–9 for the import, root and JSX element within StrictMode. Cite src/App.jsx:7–8 for the component and useState(0). Avoid inferring a call stack from the import alone."
+  }
+]
