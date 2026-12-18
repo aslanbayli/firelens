@@ -1,10 +1,11 @@
 [project]
 name = "firelens"
-version = "1.0.0"
-description = "Local-first hybrid code retrieval for coding agents"
+version = "2.0.0"
+description = "Local code search and cited structural context for coding agents"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
 license = "MIT"
+license-files = ["LICENSE.md", "THIRD_PARTY.md", "notices/*"]
 authors = [
     { name = "Ali Aslanbayli" },
 ]
@@ -12,7 +13,7 @@ keywords = [
     "code-search",
     "mcp",
     "retrieval",
-    "semantic-search",
+    "code-graph",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -24,24 +25,15 @@ classifiers = [
     "Topic :: Software Development",
 ]
 dependencies = [
-    "einops>=0.8.2",
+    "graphifyy[sql]==0.9.130",
     "mcp>=2,<3",
-    "numpy>=2.4,<3",
     "pydantic>=2.12,<3",
     "pydantic-settings>=2.3,<3",
-    "sentence-transformers>=5.6.0,<6",
-    "streamlit>=1.58,<2",
 ]
 
 [project.optional-dependencies]
-mojo = [
-    "mojo==1.0.0",
-]
-legacy = [
-    "fastapi[standard]>=0.138,<0.139",
-    "openai>=2.44,<3",
-    "requests>=2.32,<3",
-]
+languages = ["graphifyy[r,erlang,terraform,ocaml,solidity,pascal,vbnet]==0.9.130"]
+ui = ["streamlit>=1.58,<2"]
 
 [project.scripts]
 firelens = "app.interfaces.cli:main"
@@ -59,3 +51,4 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+exclude = ["app.legacy*", "app.acceleration*"]

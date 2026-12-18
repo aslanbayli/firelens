@@ -1,1 +1,8 @@
-include tests/stdio_fake_server.py
+include CHANGELOG.md THIRD_PARTY.md
+recursive-include notices *
+recursive-include tests *.py
+recursive-include benchmarks *.py *.json *.md *.txt
+prune docs
+prune FireLens-Blueprint
+prune app/legacy
+prune app/acceleration
