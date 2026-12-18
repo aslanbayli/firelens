@@ -141,10 +141,14 @@ uv run --no-project --python 3.14 --with pip python -m pip download \
   --only-binary=:all: "setuptools>=77" wheel packaging -d "$run/wheels"
 "$py" -m benchmarks.package_smoke --dist "$run/dist" \
   --wheelhouse "$run/wheels" --output "$run/install.json"
+uv run --no-project --offline --python 3.14 --with pip python -m benchmarks.package_smoke \
+  --installer pip --dist "$run/dist" --wheelhouse "$run/wheels" --output "$run/pip-install.json"
 uv venv --python 3.14 "$run/installed"
 uv pip install --offline --no-index --find-links "$run/wheels" \
   --python "$run/installed/bin/python" "$run/dist/"*.whl
 ```
+
+The second check uses pip in fresh virtual environments. It can also run as `python -m benchmarks.package_smoke --installer pip` with the same arguments on a CPython 3.14 host that already has pip. Each installer must pass the same retrieval, notice and removal checks for the wheel, source distribution and extracted source directory.
 
 With the public sample cache from the language matrix and the original Git revision available, verify the installed executables against the [pilot lookups](pilot_smoke.py).
 

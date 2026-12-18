@@ -1,4 +1,4 @@
-"""Install a local wheel, sdist and source tree offline in disposable uv tool homes."""
+"""Install a local wheel, sdist and source tree offline with uv or pip."""
 
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ from contextlib import closing
 from pathlib import Path
 
 from benchmarks.fixtures.repository import CASES, SCENARIOS
-from benchmarks.stdio import StdioClient
+from benchmarks.stdio import StdioClient, context_flags
 
 ROOT = Path(__file__).resolve().parents[1]
 LICENSES = [
@@ -58,6 +58,7 @@ def verify_archives(wheel, sdist, base):
             (entry,) = (p for p in names if p.endswith(".dist-info/licenses/" + name))
             check(archive.read(entry) == (ROOT / name).read_bytes(), entry)
         check("app/indexing/graphify_worker.py" in names, "Missing worker")
+        check("app/indexing/graphify_cache.py" in names, "Missing AST cache adapter")
     with tarfile.open(sdist) as archive:
         for item in archive:
             check(not EXCLUDED.intersection(Path(item.name).parts), item.name)
@@ -70,6 +71,7 @@ def verify_archives(wheel, sdist, base):
         "tests/test_context_protocols.py",
         "benchmarks/README.md",
         "benchmarks/stdio.py",
+        "benchmarks/pilot_smoke.py",
         "benchmarks/fixtures/cases.json",
         "benchmarks/fixtures/pilot.json",
         "benchmarks/fixtures/twofer_test.go.txt",
@@ -79,6 +81,7 @@ def verify_archives(wheel, sdist, base):
         "benchmarks/tokenizer/count.cjs",
         "benchmarks/tokenizer/package-lock.json",
         "benchmarks/results/arb.jsonl",
+        "benchmarks/results/disjoint/arb.jsonl",
         "benchmarks/media/migration.cast",
         "benchmarks/media/migration.gif",
     ]
@@ -149,7 +152,8 @@ def verify_install(package, wheelhouse, home, uv):
         target.parent.mkdir(exist_ok=True, parents=True)
         target.write_text(text)
     tools = home / "tools"
-    commands = home / "bin"
+    installation = tools / "firelens"
+    commands = home / "bin" if uv else installation / "bin"
     env = {
         "HOME": str(home),
         "PATH": os.pathsep.join(
@@ -162,11 +166,14 @@ def verify_install(package, wheelhouse, home, uv):
         "UV_NO_ENV_FILE": "1",
         "UV_OFFLINE": "1",
         "PIP_NO_INDEX": "1",
+        "PIP_CONFIG_FILE": os.devnull,
+        "PIP_NO_CACHE_DIR": "1",
+        "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     }
 
     def run(*args, cwd=root):
         result = subprocess.run(
-            args, cwd=cwd, env=env, text=True, capture_output=True, timeout=180
+            args, cwd=cwd, env=env, text=True, capture_output=True, timeout=360
         )
         if result.returncode:
             raise RuntimeError(
@@ -175,12 +182,14 @@ def verify_install(package, wheelhouse, home, uv):
         return result.stdout
 
     start = time.perf_counter()
+    if uv:
+        install_command = [uv, "tool", "install", "--python", "3.14"]
+    else:
+        run(sys.executable, "-m", "venv", "--without-pip", installation)
+        pip = [sys.executable, "-m", "pip", "--python", commands / "python"]
+        install_command = [*pip, "install", "--no-compile"]
     run(
-        uv,
-        "tool",
-        "install",
-        "--python",
-        "3.14",
+        *install_command,
         "--no-index",
         "--find-links",
         wheelhouse,
@@ -188,7 +197,6 @@ def verify_install(package, wheelhouse, home, uv):
         cwd=package if package.is_dir() else root,
     )
     install = elapsed(start)
-    installation = tools / "firelens"
     packages = inventory(installation)
     installed_size = sum(
         path.stat().st_size
@@ -202,17 +210,7 @@ def verify_install(package, wheelhouse, home, uv):
         json.loads(run(cli, "status"))["status"] == "missing", "Expected an empty cache"
     )
     request = SCENARIOS["indirect-test"]["steps"][0]["request"]
-    args = [
-        "context",
-        "--symbol",
-        request["symbol"],
-        "--task",
-        request["task"],
-        "--include",
-        ",".join(request["include"]),
-        "--budget",
-        str(request["budget"]),
-    ]
+    args = ["context", *context_flags(request)]
     start = time.perf_counter()
     answer = run(cli, *args)
     first = elapsed(start)
@@ -257,9 +255,19 @@ def verify_install(package, wheelhouse, home, uv):
         if p.is_file()
     }
     check(actual == fixture, "Unexpected project edits")
-    run(uv, "tool", "uninstall", "firelens")
+    if uv:
+        run(uv, "tool", "uninstall", "firelens")
+        check(not installation.exists(), "Tool environment was left behind")
+    else:
+        run(*pip, "uninstall", "-y", "firelens")
+        (site,) = installation.glob("lib/python*/site-packages")
+        check(
+            not (site / "app" / "__init__.py").exists()
+            and not list(site.glob("firelens-*.dist-info")),
+            "Package was left behind",
+        )
     check(
-        not any(os.path.lexists(path) for path in (cli, server, installation)),
+        not any(os.path.lexists(path) for path in (cli, server)),
         "Incomplete removal",
     )
     return {
@@ -278,17 +286,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, required=True)
     parser.add_argument("--wheelhouse", type=Path, required=True)
+    parser.add_argument("--installer", choices=["uv", "pip"], default="uv")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    uv = shutil.which("uv")
-    check(uv, "uv is required")
+    uv = None
+    if args.installer == "uv":
+        uv = shutil.which("uv")
+        check(uv, "uv is required")
+        version = subprocess.check_output([uv, "--version"], text=True).strip()
+    else:
+        version = importlib.metadata.version("pip")
     (wheel,) = args.dist.resolve().glob("firelens-*.whl")
     (sdist,) = args.dist.resolve().glob("firelens-*.tar.gz")
     report = {
         "platform": platform.platform(),
         "python": platform.python_version(),
-        "uv": subprocess.check_output([uv, "--version"], text=True).strip(),
-        "scope": "Empty uv caches and disposable homes. Local wheels only. Four-file fixture. No model requests.",
+        args.installer: version,
+        "scope": "Empty installer caches and disposable homes. Local wheels only. Four-file fixture. No model requests.",
         "artifacts": {
             path.name: {
                 "bytes": path.stat().st_size,
