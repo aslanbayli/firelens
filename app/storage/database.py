@@ -258,12 +258,19 @@ class IndexReader:
         return _node(row) if row else None
 
     def declarations(
-        self, path: str, start: int = 1, end: int = 2**31, limit: int = 101
+        self,
+        path: str,
+        start: int = 1,
+        end: int = 2**31,
+        limit: int = 101,
+        *,
+        public_only: bool = False,
     ) -> list[Declaration]:
         rows = self._db.execute(
             """SELECT * FROM symbols WHERE path=? AND start BETWEEN ? AND ? AND kind!='file'
+               AND (?=0 OR substr(name, 1, 1)!='_')
                ORDER BY start, end DESC, id LIMIT ?""",
-            (path, start, end, limit),
+            (path, start, end, public_only, limit),
         )
         return [_node(row) for row in rows]
 

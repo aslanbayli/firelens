@@ -81,6 +81,7 @@ class Packer:
         self.as_json = as_json
         self.cancel = cancel
         self.sources = {}
+        self.outlines = {}
 
     def navigation(self, entry: Evidence) -> Navigation:
         return self.previous if entry.historical and self.previous else self.nav
@@ -99,7 +100,10 @@ class Packer:
             return self.request.detail
         if entry.role == "definition":
             if self.request.task == "understand":
-                return "outline"
+                if self.outline(entry):
+                    return "outline"
+                if entry.node.kind in ("file", "block"):
+                    return "excerpt"
             if self.request.task == "debug" or entry.node.kind in ("file", "block"):
                 return "excerpt"
             return "signature"
@@ -113,8 +117,36 @@ class Packer:
             return "signature"
         return "location"
 
+    def outline(self, entry: Evidence) -> Slice | None:
+        node = entry.node
+        if node.end is None:
+            return None
+        nav = self.navigation(entry)
+        key = nav.view, node.id
+        if key not in self.outlines:
+            nested = nav.reader.declarations(
+                node.path,
+                node.start,
+                node.end,
+                12,
+                public_only=self.request.task == "understand",
+            )
+            lines = [
+                f"{other.start}  {other.qualified_name}"
+                for other in nested
+                if other.id != node.id
+            ]
+            self.outlines[key] = (
+                Slice(node.start, node.end, safe_text("\n".join(lines[:10])))
+                if lines
+                else None
+            )
+        return self.outlines[key]
+
     def material(self, entry: Evidence, level: str) -> Slice | None:
         node = entry.node
+        if level == "outline":
+            return self.outline(entry)
         if level == "excerpt" and entry.change and entry.change.text:
             edit = entry.change
             return Slice(edit.first, edit.last, safe_text(edit.text))
@@ -127,20 +159,6 @@ class Packer:
             focus = entry.focus or node.start
             first = max(node.start, focus - 2)
             return source.section(first, min(first + 6, node.end))
-        if level == "outline" and node.end is not None:
-            nested = self.navigation(entry).reader.declarations(
-                node.path, node.start, node.end, 12
-            )
-            lines = [
-                f"{other.start}  {other.qualified_name}"
-                for other in nested
-                if other.id != node.id
-                and (
-                    self.request.task != "understand" or not other.name.startswith("_")
-                )
-            ]
-            if lines:
-                return Slice(node.start, node.end, safe_text("\n".join(lines[:10])))
         return None
 
     def minimal(self, entry: Evidence) -> dict:

@@ -34,6 +34,9 @@ class PresetTests(unittest.TestCase):
                 "it.skip('manual', () => { apply(1) })\n"
             ),
             "helpers.py": "def early(): return 1\ndef near(): return 2\n",
+            "start.py": "from helpers import near\n\nprint(near())\n",
+            "exports.py": "".join(f"def _helper{i}(): pass\n" for i in range(16))
+            + "def published(): pass\n",
             "main.py": (
                 "from helpers import early, near\n"
                 "def operation():\n"
@@ -155,6 +158,21 @@ class PresetTests(unittest.TestCase):
             "first.First",
             self.ask(query="first.py", path="second.py", task="understand").render(),
         )
+
+    def test_understand_uses_the_entry_point_when_there_is_no_public_outline(self):
+        result = self.ask(at="start.py:1", task="understand")
+        self.assertEqual(result.items[0]["detail"], "excerpt")
+        self.assertIn("print(near())", result.items[0]["source"])
+        self.assertIn("helpers.py", result.render())
+        result = self.ask(query="exports.py", task="understand")
+        self.assertEqual(result.items[0]["detail"], "outline")
+        self.assertIn("exports.published", result.items[0]["source"])
+        self.assertNotIn("_helper", result.items[0]["source"])
+        leaf = self.ask(symbol="helpers.near", task="understand")
+        self.assertEqual(leaf.items[0]["detail"], "signature")
+        self.assertNotIn("reduced", leaf.items[0])
+        explicit = self.ask(at="start.py:1", task="understand", detail="location")
+        self.assertNotIn("source", explicit.items[0])
 
     def test_many_repeated_call_sites_do_not_hide_distinct_callers(self):
         result = self.ask(symbol="helpers.near", include=["callers"])
