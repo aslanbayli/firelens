@@ -1,0 +1,242 @@
+"""Deterministic 1,000-file timing with full content reconciliation on every query."""
+
+import argparse
+import hashlib
+import json
+import math
+import platform
+import resource
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+
+def corpus(root):
+    digest = hashlib.sha256()
+    size = 0
+    for number in range(50):
+        package = f"pkg_{number:03}"
+        items = {
+            "pricing.py": "def discount(total):\n    return total - 5\n",
+            "checkout.py": f"from {package}.pricing import discount\n\ndef checkout(total):\n    return discount(total)\n",
+            "tests/test_checkout.py": f"from {package}.checkout import checkout\n\n\ndef test_total():\n    assert checkout(20) == 15\n",
+        }
+        for i in range(17):
+            items[f"rules_{i:02}.py"] = (
+                f'"""Local calculation {number}, rule {i}. Cost in whole units."""\n\n'
+                f"def rule_{i}(units: int, scale: int = 1) -> int:\n"
+                "    if units < 0:\n"
+                "        raise ValueError('negative quantity')\n"
+                f"    return units * scale + {number + i}\n\n"
+                "def quote(count: int) -> int:\n"
+                f"    return rule_{i}(count, scale=3)\n"
+            )
+        for name, content in sorted(items.items()):
+            path = root / package / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            body = content.encode()
+            path.write_bytes(body)
+            digest.update(path.relative_to(root).as_posix().encode() + b"\0" + body)
+            size += len(body)
+    return digest.hexdigest(), size
+
+
+def stats(values):
+    return {
+        "p50_ms": round(statistics.median(values), 3),
+        "p95_ms": round(sorted(values)[math.ceil(len(values) * 0.95) - 1], 3),
+        "samples_ms": [round(v, 3) for v in values],
+    }
+
+
+def elapsed(start):
+    return (time.perf_counter() - start) * 1000
+
+
+def subject(root, data, count):
+    start = time.perf_counter()
+    from unittest.mock import patch
+
+    from app.core.config import Settings
+    from app.core.context import ContextRequest
+    from app.core.runtime import build_runtime
+    from app.indexing.graphify_provider import VERSION
+    from app.indexing.snapshot import scan
+
+    runtime = build_runtime(Settings(data_dir=data, allowed_roots=[root], reuse=False))
+    request = ContextRequest(
+        symbol="pkg_000.pricing.discount", task="refactor", budget=1600
+    )
+    startup = elapsed(start)
+    start = time.perf_counter()
+    initial = runtime.index_repository(root)
+    cold = elapsed(start)
+    result = runtime.context(request)
+    example = result.render()
+    first = elapsed(start)
+    if "caller pkg_000/checkout.py:4" not in example or "test_total" not in example:
+        raise AssertionError("Unexpected evidence on timed fixture")
+    start = time.perf_counter()
+    repeat = runtime.index_repository(root)
+    unchanged = elapsed(start)
+    if repeat.refreshed or initial.file_count != 1000:
+        raise AssertionError("Unexpected rebuild or corpus size")
+    path = root / "pkg_000" / "pricing.py"
+    path.write_text("def discount(total):\n    return total - 4\n")
+    start = time.perf_counter()
+    edited = runtime.index_repository(root)
+    edit = elapsed(start)
+    if edited.changed_file_count != 1:
+        raise AssertionError("Mutation not detected")
+    for _ in range(3):
+        runtime.context(request)
+    full = []
+    freshness = []
+
+    def timed_scan(*args, **kwargs):
+        started = time.perf_counter()
+        snapshot = scan(*args, **kwargs)
+        freshness.append(elapsed(started))
+        return snapshot
+
+    with patch("app.indexing.service.scan", timed_scan):
+        for _ in range(count):
+            start = time.perf_counter()
+            answer = runtime.context(request).render()
+            full.append(elapsed(start))
+            if answer != example:
+                raise AssertionError(
+                    "The signature, path or evidence changed unexpectedly"
+                )
+    if len(freshness) != count:
+        raise AssertionError("Each request must reconcile its manifest")
+    measure = lambda who: (
+        resource.getrusage(who).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+    )
+    return {
+        "files": initial.file_count,
+        "symbols": initial.symbol_count,
+        "edges": initial.graph_edge_count,
+        "graphifyy": VERSION,
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "imports_and_runtime_ms": round(startup, 3),
+        "initial_index_ms": round(cold, 3),
+        "first_index_and_context_ms": round(first, 3),
+        "repeat_index_ms": round(unchanged, 3),
+        "one_file_refresh_ms": round(edit, 3),
+        "index_bytes": Path(edited.database_path).stat().st_size,
+        "context_bytes": len(example.encode()) + 1,
+        "budget": request.budget,
+        "warmups": 3,
+        "warm_request_including_freshness": stats(full),
+        "freshness_only": stats(freshness),
+        "peak_parent_bytes": measure(resource.RUSAGE_SELF),
+        "peak_child_bytes": measure(resource.RUSAGE_CHILDREN),
+    }
+
+
+def resident(pid):
+    output = subprocess.check_output(["ps", "-A", "-o", "pid=,ppid=,rss="], text=True)
+    children = {}
+    sizes = {}
+    for row in output.splitlines():
+        ident, parent, size = map(int, row.split())
+        sizes[ident] = size * 1024
+        children.setdefault(parent, []).append(ident)
+    todo = [pid]
+    total = 0
+    while todo:
+        current = todo.pop()
+        total += sizes.get(current, 0)
+        todo.extend(children.get(current, []))
+    return total
+
+
+def benchmark(count, deny_network):
+    with tempfile.TemporaryDirectory() as temp:
+        base = Path(temp).resolve()
+        root = base / "source"
+        identity, size = corpus(root)
+        peak = 0
+        command = [
+            sys.executable,
+            "-m",
+            "benchmarks.performance",
+            "--subject",
+            str(root),
+            "--samples",
+            str(count),
+        ]
+        if deny_network:
+            command = [
+                "sandbox-exec",
+                "-p",
+                "(version 1) (allow default) (deny network*)",
+                *command,
+            ]
+        with (
+            tempfile.TemporaryFile(mode="w+") as log,
+            subprocess.Popen(command, stdout=log) as proc,
+        ):
+            while proc.poll() is None:
+                peak = max(peak, resident(proc.pid))
+                try:
+                    proc.wait(timeout=0.05)
+                except subprocess.TimeoutExpired:
+                    pass
+            if proc.returncode:
+                raise RuntimeError("Timing worker failed")
+            log.seek(0)
+            data = json.load(log)
+        cpu = platform.processor()
+        if sys.platform == "darwin":
+            cpu = subprocess.check_output(
+                ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
+            ).strip()
+        data.update(
+            network_disabled=deny_network,
+            cpu=cpu,
+            corpus_sha256=identity,
+            source_bytes=size,
+            sampled_peak_tree_bytes=peak,
+            sampling="Sum of the subject and descendant RSS, approximately every 50 ms. Shared pages may be counted twice.",
+        )
+        return data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--deny-network",
+        action="store_true",
+        help="Disable networking for the timed process tree on macOS",
+    )
+    parser.add_argument("--samples", type=int, default=40)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--subject", type=Path, help=argparse.SUPPRESS)
+    options = parser.parse_args()
+    if not 1 <= options.samples <= 1000:
+        parser.error("Use 1 to 1,000 samples")
+    if options.subject:
+        print(
+            json.dumps(
+                subject(
+                    options.subject, options.subject.parent / "data", options.samples
+                )
+            )
+        )
+        return
+    data = benchmark(options.samples, options.deny_network)
+    text = json.dumps(data, indent=2)
+    if options.output:
+        options.output.write_text(text + "\n")
+    else:
+        print(text)
+
+
+if __name__ == "__main__":
+    main()

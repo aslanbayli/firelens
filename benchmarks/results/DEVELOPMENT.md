@@ -27,3 +27,15 @@ test tests/test_checkout.py:4-5 tests.test_checkout.test_total inferred [locatio
 ```
 
 The next checkpoint covers separate Git snapshots, change and example ranking, language probes and freshness checks. Static test paths remain suggestions. None of these measurements quantify model usage.
+
+## M4 at 5223482
+
+Git views, review selection, presets, supplemental syntax, directed bindings and [the capability grid](LANGUAGES.md) are in place. The locked core suite at 2242b5e passed 134 tests with networking disabled. The subsequent preset and graph checks passed 24 tests. The extended language and provider checks passed in both environments. The alias and content parity checks passed in the language environment. Reproduce the full run with the commands in the [benchmark guide](../README.md).
+
+The staged fixture yields `-    return total - 5` and `+    return total - 4`. Its working tree yields the change to 3. Deleting the function yields `HEAD caller checkout.py:4`. References bind to the source view. Moves with unchanged content are recognized when there is a unique source and destination. Other moves can appear as a deletion and an addition. Large changed regions are explicitly capped. Missing history returns an unsupported result without preventing ordinary context requests.
+
+All 40 primary declaration and range examples were found with optional grammars. All negative, malformed, deletion and review fixtures passed. Direct calls on the Fortran, VB.NET and Pascal probes remain incomplete. The public sample had 133 recovered ranges and six warnings for files with incomplete parses. This check measures extraction on the selected source files, without executing their tests.
+
+[Performance data](performance.json) came from the default dependency set on one Apple M4 Max, with networking denied to the timed process tree. The generated source tree has 1,000 files and 236,025 bytes. The 1,600-token request took 46.011 ms median and 49.550 ms p95 over 40 warm samples. Full content reconciliation took 45.148 ms median and 48.678 ms p95. Three warmups precede the samples. These are in-process service times including rendering. Import and runtime setup took 71.985 ms. Initial index and first context took 2.521 s, including 2.463 s for indexing. An unchanged index check took 44.921 ms. A single edit took 2.434 s to rebuild all structural links with incremental FTS updates. The DB occupied 2,871,296 bytes. Sampled aggregate peak RSS was 194,035,712 bytes, including the worker. Summing RSS may double-count shared pages. This small generated corpus does not establish timings on large files, other platforms or hardware.
+
+The next checkpoint evaluates fixed-budget retrieval before optional receipt reuse. No model account or token usage is involved in these observations.
