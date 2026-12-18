@@ -1,16 +1,12 @@
 """Real stdio trial tools, exercised without starting a harness or a model."""
 
-import os
-import sys
 import tempfile
 import unittest
-from contextlib import closing
 from pathlib import Path
 
+from benchmarks.diagnostics import discovery
 from benchmarks.fixtures.repository import create
-from benchmarks.stdio import StdioClient
-
-SERVER = Path(__file__).resolve().parents[1] / "benchmarks/trials/surface.py"
+from benchmarks.stdio import trial_client
 
 
 class TrialSurfaces(unittest.TestCase):
@@ -21,30 +17,27 @@ class TrialSurfaces(unittest.TestCase):
         self.root = create(self.base / "sample", "python")
 
     def start(self, arm):
-        env = {
-            "PATH": os.defpath,
-            "HOME": str(self.base),
-            "TMPDIR": str(self.base),
-            "FIRELENS_REUSE": "false" if arm == "D" else "true",
-            "FIRELENS_MCP_PROFILE": "compat",
-        }
-        return closing(
-            StdioClient(
-                [
-                    sys.executable,
-                    "-I",
-                    "-B",
-                    str(SERVER),
-                    arm,
-                    "--repository",
-                    str(self.root),
-                    "--data",
-                    str(self.base / arm),
-                ],
-                env,
-                cwd=self.root,
-            )
+        return trial_client(
+            arm,
+            self.root,
+            self.base,
+            FIRELENS_REUSE="false" if arm == "D" else "true",
+            FIRELENS_MCP_PROFILE="compat",
         )
+
+    def test_optional_discovery_cost_includes_unused_tools_and_server_guidance(self):
+        class CharacterMeter:
+            def count(self, text):
+                return len(text)
+
+        costs = discovery(CharacterMeter(), "ACD")
+        self.assertEqual(
+            costs["A"], {"tools": [], "tools_tokens": 0, "instructions_tokens": 0}
+        )
+        self.assertEqual(costs["C"], costs["D"])
+        self.assertEqual(costs["C"]["tools"], ["firelens_context"])
+        self.assertGreater(costs["C"]["tools_tokens"], 0)
+        self.assertGreater(costs["C"]["instructions_tokens"], 0)
 
     def discover(self, client):
         (tool,) = client.rpc("tools/list", {})["tools"]

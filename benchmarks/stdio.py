@@ -1,8 +1,12 @@
 """Exercise a real stdio server as a client with no model connection."""
 
 import json
+import os
 import selectors
 import subprocess
+import sys
+from contextlib import closing
+from pathlib import Path
 
 
 class StdioClient:
@@ -24,7 +28,7 @@ class StdioClient:
 
     def _initialize(self):
         self.sequence = 0
-        self.rpc(
+        self.initialized = self.rpc(
             "initialize",
             {
                 "protocolVersion": "2025-11-25",
@@ -73,3 +77,25 @@ class StdioClient:
                 "arguments": dict(request, repository=str(root)),
             },
         )
+
+
+def trial_client(arm: str, root: Path, base: Path, **env):
+    """Connect to the same isolated, single-arm surface used in a trial."""
+    server = Path(__file__).resolve().parent / "trials/surface.py"
+    return closing(
+        StdioClient(
+            [
+                sys.executable,
+                "-I",
+                "-B",
+                str(server),
+                arm,
+                "--repository",
+                str(root),
+                "--data",
+                str(base / arm),
+            ],
+            {"PATH": os.defpath, "HOME": str(base), "TMPDIR": str(base), **env},
+            cwd=root,
+        )
+    )

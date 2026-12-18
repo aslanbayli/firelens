@@ -18,6 +18,7 @@ from app.indexing.snapshot import Limits, scan
 from app.interfaces.mcp_server import create_mcp_server
 from benchmarks.fixtures.languages import EXAMPLES
 from benchmarks.fixtures.repository import SCENARIOS, create, git, mutate
+from benchmarks.stdio import trial_client
 from benchmarks.tokenizer import Meter
 
 BUDGET = 800
@@ -302,6 +303,28 @@ def calibration(meter):
     return results
 
 
+def discovery(meter, arms):
+    """Measure the available tool descriptions even when no tool gets called."""
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp).resolve()
+        root = base / "project"
+        root.mkdir()
+        for arm in arms:
+            tools, instructions = [], ""
+            if arm != "A":
+                with trial_client(arm, root, base) as client:
+                    instructions = client.initialized.get("instructions", "")
+                    tools = client.rpc("tools/list", {})["tools"]
+            schema = json.dumps(tools, separators=(",", ":")) if tools else ""
+            results[arm] = {
+                "tools": [tool["name"] for tool in tools],
+                "tools_tokens": meter.count(schema),
+                "instructions_tokens": meter.count(instructions),
+            }
+    return results
+
+
 def run(meter, arms, repeats):
     schema = asyncio.run(create_mcp_server().list_tools())
     rendering = json.dumps(
@@ -338,6 +361,7 @@ def run(meter, arms, repeats):
         "encoding": "o200k_base via js-tiktoken 1.0.21",
         "repeats": repeats,
         "schema_tokens": meter.count(rendering),
+        "extra_mcp_discovery": discovery(meter, arms),
         "calibration": calibration(meter),
         "summary": summary,
         "records": records,

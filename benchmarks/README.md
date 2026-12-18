@@ -87,11 +87,13 @@ npm ci --prefix "$run/meter" --ignore-scripts --no-audit --no-fund
   --repeats 3 --output "$run/replay.json"
 "$py" -m benchmarks.diagnostics --meter "$run/meter" --arms CD \
   --repeats 3 --output "$run/reuse.json"
+"$py" -m benchmarks.diagnostics --meter "$run/meter" --arms ABCDG \
+  --repeats 3 --output "$run/replay-release.json"
 ```
 
 [The forced replay](diagnostics.py) exercises fixed literal searches or native diffs, direct definitions and callers, task presets, opt-in reuse and Graphify's code-only query path. All strategies use an 800-token output budget. The initial [pre-reuse report](results/replay.json) predates the seven-request long session in [the C/D run](results/reuse.json). The current runner includes that session for every arm. Random receipt strings and worktree-bound references make encoded counts vary slightly.
 
-The counter measures visible payloads using `js-tiktoken` 1.0.21 and `o200k_base`. It also measures the serialized MCP tool schema and calibrates the vocabulary-free UTF-8 estimate. Payloads exclude the rest of the conversation, model output, client wrappers and decision costs. Only provider counters from actual trials support claims about total usage.
+The counter measures visible payloads using `js-tiktoken` 1.0.21 and `o200k_base`. It also calibrates the vocabulary-free UTF-8 estimate. The `extra_mcp_discovery` field counts the compact tool list and server instructions separately after a real stdio handshake with each arm, before calling any tools. Arm A adds no server. Client wrappers and actual model exposure vary. The counts exclude the rest of the conversation, model output and decision costs. Only provider counters from actual trials support claims about total usage.
 
 ## Frozen public retrieval
 
