@@ -21,12 +21,27 @@ class SettingsTests(unittest.TestCase):
         self.assertFalse(default_data_directory().is_relative_to(Path.cwd()))
 
     def test_retired_environment_keys_warn_without_values(self):
+        retired = [
+            "FIRELENS_EMBEDDING_MODEL",
+            "FIRELENS_BM25_PATH_WEIGHT",
+            "FIRELENS_LEXICAL_FUZZY_BONUS",
+            "FIRELENS_GRAPH_MAX_HOPS",
+            "FIRELENS_GRAPH_TESTS_WEIGHT",
+            "FIRELENS_MAX_CHUNKS_PER_FILE",
+            "FIRELENS_RETRIEVAL_CONFIG_NAME",
+            "firelens_default_max_snippet_chars",
+            "FIRELENS_MAX_LEXICAL_DOCUMENTS_RANKED",
+        ]
+        current = {"FIRELENS_GRAPH_PROVIDER": "python", "FIRELENS_GRAPH_TIMEOUT": "60"}
         with (
-            patch.dict(os.environ, {"FIRELENS_EMBEDDING_MODEL": "private-value"}),
+            patch.dict(os.environ, dict.fromkeys(retired, "private-value") | current),
             self.assertWarns(UserWarning) as result,
         ):
             Settings()
-        self.assertIn("FIRELENS_EMBEDDING_MODEL", str(result.warning))
+        for key in retired:
+            self.assertIn(key, str(result.warning))
+        for key in current:
+            self.assertNotIn(key, str(result.warning))
         self.assertNotIn("private-value", str(result.warning))
 
     def test_invalid_requests_and_settings(self):

@@ -155,7 +155,7 @@ uv run --frozen --extra ui streamlit run app/client/streamlit_app.py \
 
 Use a separate environment for 2.0 if you need to switch back. The first `context` or `index` creates a new `v5` directory under the configured data directory. Format 4 remains untouched. For rollback, launch the previous release in its original environment with its original data directory.
 
-Remove embedding, vector, semantic, hybrid and Mojo settings. Export settings in the launching process. Project dotenv files are no longer loaded. Requests for retired semantic or hybrid search and backend flags fail with a migration message. The compact MCP profile replaces the old default tool list. See the [changelog](CHANGELOG.md).
+Remove embedding, vector, semantic, hybrid and Mojo settings. The old lexical and graph weights, candidate pools and traversal limits have also been retired. FireLens warns about obsolete environment variable names without printing their values. Export settings in the launching process. Project dotenv files are no longer loaded. Requests for retired semantic or hybrid search and backend flags fail with a migration message. The compact MCP profile replaces the old default tool list. See the [changelog](CHANGELOG.md).
 
 ## Evidence and limits
 

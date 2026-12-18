@@ -11,6 +11,23 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from app.indexing.snapshot import Limits
 
+RETIRED_PREFIXES = (
+    "embedding_",
+    "mojo_",
+    "semantic_",
+    "max_semantic_",
+    "hybrid_",
+    "lexical_",
+    "bm25_",
+    "graph_",
+)
+RETIRED_FIELDS = {
+    "retrieval_config_name",
+    "max_lexical_documents_ranked",
+    "max_chunks_per_file",
+    "default_max_snippet_chars",
+}
+
 
 def default_data_directory() -> Path:
     if sys.platform == "darwin":
@@ -70,23 +87,16 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def warn_retired_options(self) -> "Settings":
-        retired = sorted(
-            key
-            for key in os.environ
-            if key.startswith(
-                (
-                    "FIRELENS_EMBEDDING_",
-                    "FIRELENS_MOJO_",
-                    "FIRELENS_SEMANTIC_",
-                    "FIRELENS_MAX_SEMANTIC_",
-                    "FIRELENS_HYBRID_",
-                    "FIRELENS_GRAPH_SEED_",
-                )
-            )
-        )
+        retired = []
+        for key in os.environ:
+            prefix, _, field = key.lower().partition("_")
+            if prefix != "firelens" or field in type(self).model_fields:
+                continue
+            if field in RETIRED_FIELDS or field.startswith(RETIRED_PREFIXES):
+                retired.append(key)
         if retired:
             warnings.warn(
-                "Remove retired FireLens v1 settings: " + ", ".join(retired),
+                "Remove retired FireLens v1 settings: " + ", ".join(sorted(retired)),
                 stacklevel=2,
             )
         return self

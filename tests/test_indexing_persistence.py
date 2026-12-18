@@ -159,6 +159,14 @@ class PersistenceTests(unittest.TestCase):
         result = runtime.index_repository(self.root)
         self.assertTrue(result.provider.startswith("python_ast"))
         self.assertIn("fallback", result.warnings[0])
+        selected = build_runtime(
+            self.settings.model_copy(update={"graph_provider": "python"})
+        )
+        self.assertEqual(selected.get_index_status(self.root).status, "stale")
+        self.assertFalse(
+            any("fallback" in w for w in selected.index_repository(self.root).warnings)
+        )
+        self.assertIn("fallback", runtime.index_repository(self.root).warnings[0])
         self.assertEqual(
             runtime.search_code(self.root, "pricing.discount")
             .ranked_results[0]

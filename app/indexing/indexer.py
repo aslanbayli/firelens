@@ -40,6 +40,7 @@ def choose_provider(settings: Settings) -> GraphProvider:
 
 def policy_id(settings: Settings, provider: GraphProvider) -> str:
     policy = [
+        settings.graph_provider,
         provider.name,
         getattr(provider, "grammars", ()),
         repr(settings.limits),
