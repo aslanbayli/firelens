@@ -86,7 +86,7 @@ The [abstention check](abstention.json) projects a more selective text rule onto
 
 We froze the application at `6f4df29` and [declared the split and primary comparison](../README.md#separate-repository-sample) in `f98f43f` before inspecting any predictions from the new repositories. The commits differ only in benchmark code, instructions and tests. This check predates the later test-framework improvements. No tuning used its predictions.
 
-The [development rerun](ARB.md) matched all 228 source digests from the preceding run. Six target rankings out of 5,724 changed, all for `gin-gonic/gin` trace `8b885a7768cf6d48`. The frame strategy moved from rank two to three at each budget after the debug ranking and neighbor-limit changes. Recovery lost that target at 1,000 and moved from rank two to three at 2,000 and 4,000. Text-first hit@3 and abstentions were unchanged.
+The development rerun recorded in `6e221d8` matched all 228 source digests from the preceding run. Six target rankings out of 5,724 changed, all for `gin-gonic/gin` trace `8b885a7768cf6d48`. The frame strategy moved from rank two to three at each budget after the debug ranking and neighbor-limit changes. Recovery lost that target at 1,000 and moved from rank two to three at 2,000 and 4,000. Text-first hit@3 and abstentions were unchanged.
 
 The [separate run](disjoint/ARB.md) excluded all 14 earlier repositories, including different commits from each. It covered 85 questions, 61 release snapshots and 39 distinct repository and commit pairs across eight other projects. All 1,959 observations fit their measured 1K, 2K or 4K limits, as did all development responses. The following counts use the preselected 2K ceiling.
 
@@ -96,3 +96,25 @@ The [separate run](disjoint/ARB.md) excluded all 14 earlier repositories, includ
 | Separate projects | 25/68 | 20/68 | 7/68 | 5/68 | 26/68 | 0/17 |
 
 Of the 68 positives, 41 came from etcd and 16 from Diffusers. All five extra top-three hits over lexical search came from those two repositories. Standalone Graphify found one target missed by text-first and both missed 42. A [post-run filter audit](disjoint/abstention.json) would reject only one of 17 negatives. Use weak matches to guide further inspection. They cannot establish that the requested behavior exists. These restricted file retrieval checks do not establish an agent success rate or total token savings.
+
+## Release retrieval checks at 6c4c2b3
+
+The [development rerun](ARB.md) used the same five input archives, 228 snapshot hashes and 248 questions as `6e221d8`. All 5,724 [observations](arb.jsonl) fit the encoded ceilings. All statuses, abstentions and top-three outcomes matched. One list of target positions changed. Recovery at 2K for Tokio edit `82d1a5bc35306516` kept positions 3 and 10 and lost the target at 11. The response cited ten eligible files instead of eleven. Lengths and the number of complete citations can change with reference encoding and ranking. The [negative-case tradeoff](abstention.json) remained the same. The separate repository results above remain frozen at their original revision.
+
+Navigation now includes annotation-aware Java and Rust tests and imported JavaScript and TypeScript test callbacks. Disabled tests, ambiguous receivers and shadowed bindings have dedicated checks. See [the provider comparison](PROVIDER.md) for the archived application and [the feature grid](LANGUAGES.md) for language limits.
+
+### Scripted retrieval and transport checks
+
+The [offline replay](replay-release.json) and [installed pilot lookups](pilot-transport.json) ran at `b381f92` with the same application code. The replay randomized arm order over three repetitions of 15 scenarios. A count means that the fixed requests exposed the expected evidence. Encoded volumes include failed scenarios and use o200k_base.
+
+| Arm | Evidence present | Payload tokens | Extra MCP tool list | Extra instructions |
+| --- | ---: | ---: | ---: | ---: |
+| A · native script | 30/45 | 6,381 | 0 | 0 |
+| B · basic retrieval | 36/45 | 12,466 | 328 | 17 |
+| C · task presets | 45/45 | 15,827 | 484 | 17 |
+| D · presets with receipts | 45/45 | 14,774 | 484 | 17 |
+| G · upstream graph | 15/45 | 5,028 | 126 | 0 |
+
+C and D delivered 8,084 and 6,217 encoded tokens respectively over three long sessions. On the remaining cases C delivered 7,743 and D delivered 8,557. Receipt overhead makes D a poor default for brief lookups. The discovery figures count one serialization, separate from the payloads. Client formatting, user prompts, receipt arguments, model responses and subsequent native tool use could all change the outcome. The 42 calibration samples also illustrate estimation error. A Ruby sample estimated at 11 tokens encoded to 15.
+
+All 15 requests across the 12 pilot scenarios gave equivalent CLI and MCP evidence and passed the scripted source and relationship checks. The largest response was 1,312 estimated tokens under a 1,600 estimate limit. The [paired pilot](../README.md#paired-agent-trials) needs an authorized harness, model, repositories and budget before any live run. These scripted observations cannot measure model task success or total usage.

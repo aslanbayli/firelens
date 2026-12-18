@@ -1,7 +1,7 @@
 {
   "protocol": {
     "data": "5901e1ee3aff048290db72edf9c63bc498b79ea3",
-    "revision": "6f4df2908aecf2f9d5acea4353ad8af78623bbb3",
+    "revision": "6c4c2b3a2e9c0226b891344618a5b731162f477a",
     "graphify": "graphifyy@0.9.130",
     "tokenizer": "js-tiktoken 1.0.21 o200k_base",
     "legacy": "7a8b1dbceffb334048be85f92c2359bd67693079",

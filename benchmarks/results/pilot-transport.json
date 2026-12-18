@@ -1,0 +1,90 @@
+{
+  "scope": "Scripted CLI/MCP parity and evidence checks only",
+  "budget": 1600,
+  "observations": {
+    "file-limit": [
+      {
+        "bytes": 368,
+        "estimated_tokens": 123
+      }
+    ],
+    "index-delegation": [
+      {
+        "bytes": 677,
+        "estimated_tokens": 226
+      }
+    ],
+    "sqlite-column": [
+      {
+        "bytes": 3936,
+        "estimated_tokens": 1312
+      }
+    ],
+    "large-result": [
+      {
+        "bytes": 1045,
+        "estimated_tokens": 349
+      }
+    ],
+    "zero-limit": [
+      {
+        "bytes": 1500,
+        "estimated_tokens": 500
+      }
+    ],
+    "parser-removal": [
+      {
+        "bytes": 725,
+        "estimated_tokens": 242
+      }
+    ],
+    "template-login": [
+      {
+        "bytes": 49,
+        "estimated_tokens": 17
+      }
+    ],
+    "share-contract": [
+      {
+        "bytes": 714,
+        "estimated_tokens": 238
+      }
+    ],
+    "explicit-reread": [
+      {
+        "bytes": 827,
+        "estimated_tokens": 276
+      },
+      {
+        "bytes": 1702,
+        "estimated_tokens": 568
+      }
+    ],
+    "resume-rust": [
+      {
+        "bytes": 662,
+        "estimated_tokens": 221
+      },
+      {
+        "bytes": 943,
+        "estimated_tokens": 315
+      }
+    ],
+    "optional-name": [
+      {
+        "bytes": 773,
+        "estimated_tokens": 258
+      }
+    ],
+    "component-entry": [
+      {
+        "bytes": 440,
+        "estimated_tokens": 147
+      },
+      {
+        "bytes": 240,
+        "estimated_tokens": 80
+      }
+    ]
+  }
+}
