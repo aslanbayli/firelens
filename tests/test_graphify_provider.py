@@ -254,6 +254,70 @@ class LiveGraphifyTests(unittest.TestCase):
             },
         )
 
+    def test_python_local_bindings_override_imports_and_preserve_other_calls(self):
+        batch = GraphifyProvider().extract(
+            {
+                "tax.py": b"def fee(): return 1\n",
+                "other.py": b"def fee(): return 2\n",
+                "checkout.py": (
+                    b"from tax import fee\n"
+                    b"def total(): return fee()\n"
+                    b"def shadow(fee): return fee()\n"
+                    b"def replace():\n    fee = lambda: 3\n    return fee()\n"
+                    b"def inner():\n    from other import fee\n    return fee()\n"
+                    b"def mixed(client): return client.unknown(fee())\n"
+                ),
+            }
+        )
+        self.assertEqual(
+            links(batch),
+            {
+                ("checkout.total", "tax.fee", 2, "explicit"),
+                ("checkout.inner", "other.fee", 9, "explicit"),
+                ("checkout.mixed", "tax.fee", 10, "explicit"),
+            },
+        )
+        missing = {(f.line, f.reference) for f in batch.unresolved if f.kind == "calls"}
+        self.assertEqual(missing, {(3, "fee"), (6, "fee"), (10, "client.unknown")})
+
+    def test_shadowed_default_exports_and_commonjs_bindings(self):
+        batch = GraphifyProvider().extract(
+            {
+                "price.ts": b"export default function net(n: number) { return n - 1 }\n",
+                "buy.ts": (
+                    b"import discount from './price'\n"
+                    b"function cart() { return discount(5) }\n"
+                    b"function dynamic(discount: any) { return discount(5) }\n"
+                ),
+                "items.cjs": (
+                    b"exports.charge = function charge(amount) {\n return 99\n}\n"
+                    b"module.exports.levy = n => n + 2;\n"
+                ),
+                "client.cjs": (
+                    b"const { charge, levy } = require('./items')\n"
+                    b"function cart() { return charge(1) }\n"
+                    b"function dynamic(charge) { return charge(levy(1)) }\n"
+                ),
+            }
+        )
+        self.assertEqual(
+            links(batch),
+            {
+                ("buy.cart", "price.net", 2, "explicit"),
+                ("client.cart", "items.charge", 2, "explicit"),
+                ("client.dynamic", "items.levy", 3, "explicit"),
+            },
+        )
+        exports = {
+            n.name: (n.start, n.end)
+            for n in batch.nodes
+            if n.kind != "file" and n.path == "items.cjs"
+        }
+        self.assertEqual(exports, {"charge": (1, 3), "levy": (4, 4)})
+        self.assertTrue(
+            {"discount", "charge"} <= {f.reference for f in batch.unresolved}
+        )
+
     def test_real_wrapper_has_a_typed_call_site(self):
         files = {
             name: Path(name).read_bytes()

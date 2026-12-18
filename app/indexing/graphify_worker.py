@@ -42,16 +42,41 @@ def restrict_io(work: Path) -> None:
     sys.addaudithook(check)
 
 
+def local_binding(node, name, language, source, cache):
+    """Check bare calls against the pinned extractor's lexical scope rules."""
+    from graphify.extractors import engine
+
+    if not name.isidentifier():
+        return False
+    if language in {"tree_sitter_javascript", "tree_sitter_typescript"}:
+        scope = engine._js_receiver_binding_scope(node, name, source, cache)
+        return scope is not None and scope.type != "program"
+    if language == "tree_sitter_python":
+        current = node.parent
+        while current:
+            if current.type in {"function_definition", "lambda"}:
+                if current not in cache:
+                    cache[current] = engine._python_local_bound_names(
+                        current, source, comprehension_targets=False
+                    ) - engine._python_global_names(current, source)
+                if name in cache[current]:
+                    return True
+            current = current.parent
+    return False
+
+
 def tree_facts(tree, source, config, upstream):
     """Collect ranges and unresolved call sites from the same syntax tree."""
     spans = []
     calls = []
+    bindings = {}
     pending = [(tree.root_node, ())]
     while pending:
         node, scope = pending.pop()
         kind = None
         name = None
         declaration = node
+        callable_value = None
         if node.type in config.class_types:
             kind = "class"
         elif node.type in config.function_types or node.type == "function_signature":
@@ -61,7 +86,23 @@ def tree_facts(tree, source, config, upstream):
             if value and value.type in {"arrow_function", "function_expression"}:
                 kind = "function"
                 declaration = node.parent
-        if kind:
+                callable_value = value
+        elif node.type == "assignment_expression":
+            left = node.child_by_field_name("left")
+            value = node.child_by_field_name("right")
+            if (
+                left
+                and left.type == "member_expression"
+                and value
+                and value.type in {"arrow_function", "function_expression"}
+                and left.text.startswith((b"exports.", b"module.exports."))
+            ):
+                prop = left.child_by_field_name("property")
+                if prop:
+                    name = prop.text.decode("utf-8", "replace")
+                    kind = "function"
+                    callable_value = value
+        if kind and not name:
             if config.resolve_function_name_fn and kind == "function":
                 name = config.resolve_function_name_fn(node, source)
             else:
@@ -73,8 +114,8 @@ def tree_facts(tree, source, config, upstream):
             }:
                 declaration = declaration.parent
             body = node.child_by_field_name(config.body_field)
-            if node.type == "variable_declarator":
-                body = value.child_by_field_name("body")
+            if callable_value:
+                body = callable_value.child_by_field_name("body")
             first = declaration.start_point.row + 1
             last = declaration.end_point.row + (
                 1 if declaration.end_point.column else 0
@@ -99,7 +140,10 @@ def tree_facts(tree, source, config, upstream):
                 reference = source[function.start_byte : function.end_byte].decode(
                     "utf-8", "replace"
                 )
-                calls.append([node.start_point.row + 1, reference, list(scope)])
+                local = local_binding(
+                    node, reference, config.ts_module, source, bindings
+                )
+                calls.append([node.start_point.row + 1, reference, list(scope), local])
         pending.extend((child, scope) for child in reversed(node.named_children))
     return {"spans": spans, "calls": calls, "parse_error": tree.root_node.has_error}
 

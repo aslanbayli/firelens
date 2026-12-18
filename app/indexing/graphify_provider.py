@@ -221,7 +221,7 @@ def _declarations(raw, sources, batch, lines, facts):
             kind = span.get(
                 "kind", "class" if item.get("_callable_class") else "symbol"
             )
-            if (owner or (scope and language == "objc")) and kind != "class":
+            if (owner or (scope and language in {"go", "objc"})) and kind != "class":
                 kind = "method"
             if language in {"lua", "terraform"} and "." in name:
                 prefix, _, name = name.rpartition(".")
@@ -374,7 +374,7 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
                 seen.add(edge)
                 batch.edges.append(edge)
     bindings.apply()
-    _unresolved_calls(batch, facts, lines)
+    _reconcile_calls(batch, facts, lines)
     for path in sources:
         language = language_for(path)
         if language:
@@ -385,29 +385,84 @@ def normalize(raw: dict, sources: Sources) -> GraphBatch:
     return batch
 
 
-def _unresolved_calls(batch, facts, lines):
-    declarations = {(node.path, node.qualified_name): node for node in batch.nodes}
-    linked = {(edge.source, edge.line) for edge in batch.edges if edge.kind == "calls"}
+def _call_sites(batch, facts, lines):
+    """Map syntax calls back to unambiguous declarations in the original file."""
+    declarations = defaultdict(list)
+    for node in batch.nodes:
+        declarations[node.path, node.qualified_name].append(node)
+    sites = defaultdict(list)
     for path, info in facts.items():
         if path not in lines:
             continue
         for call in info.get("calls", []):
-            if not isinstance(call, list) or len(call) != 3:
+            if not isinstance(call, list) or len(call) not in (3, 4):
                 continue
-            line, reference, scope = call
+            line, reference, scope = call[:3]
+            local = call[3] if len(call) == 4 else False
             if (
                 type(line) is not int
                 or not 1 <= line <= lines[path]
                 or not _label(reference, 256)
+                or type(local) is not bool
+                or not isinstance(scope, list)
+                or len(scope) > 64
+                or not all(_label(name) for name in scope)
             ):
                 continue
-            if not isinstance(scope, list) or not all(_label(name) for name in scope):
+            qualified = ".".join([module_name(path), *scope])
+            matches = declarations.get((path, qualified), ())
+            if len(matches) == 1:
+                sites[matches[0].id, line].append((reference, local))
+    return sites
+
+
+def _reconcile_calls(batch, facts, lines):
+    """A later resolution pass can add edges that conflict with local bindings."""
+    sites = _call_sites(batch, facts, lines)
+    nodes = {node.id: node for node in batch.nodes}
+    explicit = {
+        (edge.source, edge.line)
+        for edge in batch.edges
+        if edge.kind == "calls" and edge.confidence == "explicit"
+    }
+    kept = []
+    linked = defaultdict(set)
+    for edge in batch.edges:
+        key = edge.source, edge.line
+        if edge.kind == "calls" and key in sites:
+            calls = sites[key]
+            target = nodes[edge.target]
+            if target.path != nodes[edge.source].path:
+                if any(
+                    local and (len(calls) == 1 or target.name == reference)
+                    for reference, local in calls
+                ):
+                    continue
+                # For a single bare Python invocation the explicit import in the
+                # nearest scope takes precedence over a guessed module binding.
+                if (
+                    len(calls) == 1
+                    and calls[0][0].isidentifier()
+                    and nodes[edge.source].language == "python"
+                    and edge.confidence == "inferred"
+                    and key in explicit
+                ):
+                    continue
+            linked[key].add(target.name)
+        kept.append(edge)
+    batch.edges = kept
+    for key, calls in sites.items():
+        targets = linked[key]
+        if len(targets) >= len(calls):
+            continue
+        for reference, local in calls:
+            if reference.rsplit(".", 1)[-1] in targets:
                 continue
-            node = declarations.get((path, ".".join([module_name(path), *scope])))
-            if node and (node.id, line) not in linked:
-                batch.unresolved.append(
-                    Unresolved(node.id, "calls", line, reference, "unresolved")
-                )
+            source, line = key
+            reason = "local binding" if local else "unresolved"
+            batch.unresolved.append(
+                Unresolved(source, "calls", line, reference, reason)
+            )
 
 
 class GraphifyProvider:

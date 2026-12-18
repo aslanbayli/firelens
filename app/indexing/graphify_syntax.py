@@ -223,7 +223,19 @@ def _ranges(root, grammar, kinds, records, path, source, nodes):
             kind = "class" if raw.get("_callable_class") else "function"
             if grammar in {"sql", "hcl", "verilog"}:
                 kind = "symbol"
-            spans.append(_span(node, label, kind))
+            scope = ()
+            if grammar == "go" and node.type == "method_declaration":
+                # The owner can live in a different file, or share an upstream
+                # ID with store.go. Go declares it directly on the method.
+                receiver = node.child_by_field_name("receiver")
+                if receiver:
+                    owner = next(
+                        (n for n in _walk(receiver) if n.type == "type_identifier"),
+                        None,
+                    )
+                    if owner:
+                        scope = (_text(owner),)
+            spans.append(_span(node, label, kind, scope))
             known.add((name, line))
         for span in _add_declarations(node, grammar, path):
             key = span["name"], line

@@ -167,3 +167,58 @@ class GraphifyLanguageTests(unittest.TestCase):
                 inputs[case.test] = inputs[case.test].split(b"\n", 1)[1]
         batch = self.provider.extract(inputs)
         self.assertFalse(any(e.original_kind == "syntax_calls" for e in batch.edges))
+
+    def test_go_alias_and_typed_receiver_do_not_resolve_unknown_implementations(self):
+        batch = self.provider.extract(
+            {
+                "go.mod": b"module example.org/shop\n\ngo 1.21\n",
+                "price/store.go": (
+                    b"package price\n"
+                    b"type Store struct{}\n"
+                    b"func (s *Store) Buy(n int) int { return n }\n"
+                ),
+                "cart/items.go": (
+                    b'package cart\nimport p "example.org/shop/price"\n'
+                    b"func Typed(s *p.Store) int { return s.Buy(2) }\n"
+                    b"func Unknown(s interface{ Buy(int) int }) int { return s.Buy(2) }\n"
+                ),
+            }
+        )
+        nodes = {n.id: n.qualified_name for n in batch.nodes}
+        calls = [
+            (nodes[e.source], nodes[e.target], e.line, e.confidence)
+            for e in batch.edges
+            if e.kind == "calls"
+        ]
+        self.assertEqual(
+            calls, [("cart.items.Typed", "price.store.Store.Buy", 3, "inferred")]
+        )
+
+    def test_interface_dispatch_stays_on_the_contract(self):
+        batch = self.provider.extract(
+            {
+                "Clock.java": (
+                    b"interface Timer { void tick(); }\n"
+                    b"class Counter implements Timer { public void tick() {} }\n"
+                    b"class Clock { public void next(Timer t) { t.tick(); } }\n"
+                ),
+                "lib.rs": (
+                    b"pub mod money;\nfn cart() -> usize { money::fee(4) }\n"
+                    b"fn indirect<A: Deal>(d: A) -> usize { d.fee(4) }\n"
+                    b"trait Deal {fn fee(&self,n: usize) -> usize;}\n"
+                ),
+                "money.rs": b"pub fn fee(n: usize) -> usize {n-1}\n",
+            }
+        )
+        nodes = {n.id: n.qualified_name for n in batch.nodes}
+        calls = {
+            (nodes[e.source], nodes[e.target]) for e in batch.edges if e.kind == "calls"
+        }
+        self.assertEqual(
+            calls,
+            {
+                ("Clock.Clock.next", "Clock.Timer.tick"),
+                ("lib.cart", "money.fee"),
+                ("lib.indirect", "lib.Deal.fee"),
+            },
+        )
