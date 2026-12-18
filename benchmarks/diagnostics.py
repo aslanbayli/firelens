@@ -36,10 +36,83 @@ TASKS = (
     "new-edge",
     "compaction",
     "detail-upgrade",
+    "long-session",
 )
+
+LONG_SOURCE = '''def discount(total, items=(), *, member=False, coupon=None):
+    """Calculate a checkout price in cents."""
+    if not isinstance(total, int) or total < 0:
+        raise ValueError("expected a non-negative integer total")
+    if total == 0:
+        return 0
+
+    eligible = 0
+    for item in items:
+        if item["category"] in {"gift_card", "postage"}:
+            continue
+        price = item["unit_price"] * item["quantity"]
+        if price < 0:
+            raise ValueError("invalid item cost")
+        eligible += price
+    if not items:
+        eligible = total
+
+    maximum = min(total, eligible) // 2
+    saving = 5
+    if member:
+        saving += eligible // 10
+    if coupon:
+        if coupon["minimum"] > total:
+            raise ValueError("minimum purchase not met")
+        saving += coupon["credit"]
+
+    return total - min(maximum, saving)
+'''
 
 
 def scenario(name):
+    if name == "long-session":
+        args = {
+            "symbol": "pricing.discount",
+            "task": "refactor",
+            "detail": "implementation",
+        }
+
+        def repeat(key):
+            return {
+                "request": {**args, "delta_from": "$receipt." + key},
+                "save": key + "1",
+            }
+
+        return {
+            "fixture": "python",
+            "steps": [
+                {"write": {"pricing.py": LONG_SOURCE}},
+                {"request": args, "save": "A"},
+                repeat("A"),
+                {
+                    "write": {
+                        "cart.py": "from pricing import discount\ndef cart(total):\n    return discount(total)\n"
+                    }
+                },
+                repeat("A1"),
+                {
+                    "write": {
+                        "pricing.py": LONG_SOURCE.replace("saving = 5", "saving = 8")
+                    }
+                },
+                repeat("A11"),
+                repeat("A111"),
+                {
+                    "request": {
+                        "ref": "$ref.A1111",
+                        "detail": "implementation",
+                        "delta_from": "$receipt.A1111",
+                    }
+                },
+                {"request": args},
+            ],
+        }
     if name == "one-file":
         return {
             "fixture": "python",
@@ -54,6 +127,15 @@ def scenario(name):
 
 
 def oracle(task, turn):
+    if task == "long-session":
+        expected = ["pricing.py"]
+        if turn in {0, 3, 5, 6}:
+            expected.extend(
+                ["saving = 5" if turn == 0 else "saving = 8", "return total - min"]
+            )
+        if turn == 2:
+            expected.extend(["cart.py", "return discount(total)"])
+        return expected, ["saving = 5"] if turn >= 3 else []
     checks = {
         "one-file": (["pricing.py", "discount"], []),
         "ambiguity": (["pricing.py", "display.py"], []),

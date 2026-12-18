@@ -1,0 +1,2208 @@
+{
+  "scope": "Forced offline retrieval only. No model, task success, adoption, billing or provider usage.",
+  "encoding": "o200k_base via js-tiktoken 1.0.21",
+  "repeats": 3,
+  "schema_tokens": 484,
+  "calibration": {
+    "python": {
+      "bytes": 46,
+      "estimated": 16,
+      "tokens": 13
+    },
+    "javascript": {
+      "bytes": 50,
+      "estimated": 17,
+      "tokens": 18
+    },
+    "jsx": {
+      "bytes": 69,
+      "estimated": 23,
+      "tokens": 20
+    },
+    "typescript": {
+      "bytes": 59,
+      "estimated": 20,
+      "tokens": 20
+    },
+    "tsx": {
+      "bytes": 69,
+      "estimated": 23,
+      "tokens": 25
+    },
+    "go": {
+      "bytes": 61,
+      "estimated": 21,
+      "tokens": 22
+    },
+    "rust": {
+      "bytes": 50,
+      "estimated": 17,
+      "tokens": 23
+    },
+    "java": {
+      "bytes": 112,
+      "estimated": 38,
+      "tokens": 29
+    },
+    "kotlin": {
+      "bytes": 68,
+      "estimated": 23,
+      "tokens": 23
+    },
+    "csharp": {
+      "bytes": 112,
+      "estimated": 38,
+      "tokens": 31
+    },
+    "c": {
+      "bytes": 63,
+      "estimated": 21,
+      "tokens": 22
+    },
+    "cpp": {
+      "bytes": 86,
+      "estimated": 29,
+      "tokens": 26
+    },
+    "objc": {
+      "bytes": 94,
+      "estimated": 32,
+      "tokens": 29
+    },
+    "ruby": {
+      "bytes": 32,
+      "estimated": 11,
+      "tokens": 15
+    },
+    "php": {
+      "bytes": 73,
+      "estimated": 25,
+      "tokens": 24
+    },
+    "swift": {
+      "bytes": 57,
+      "estimated": 19,
+      "tokens": 22
+    },
+    "scala": {
+      "bytes": 81,
+      "estimated": 27,
+      "tokens": 29
+    },
+    "dart": {
+      "bytes": 44,
+      "estimated": 15,
+      "tokens": 18
+    },
+    "bash": {
+      "bytes": 41,
+      "estimated": 14,
+      "tokens": 18
+    },
+    "powershell": {
+      "bytes": 63,
+      "estimated": 21,
+      "tokens": 26
+    },
+    "sql": {
+      "bytes": 51,
+      "estimated": 17,
+      "tokens": 13
+    },
+    "r": {
+      "bytes": 37,
+      "estimated": 13,
+      "tokens": 17
+    },
+    "lua": {
+      "bytes": 80,
+      "estimated": 27,
+      "tokens": 24
+    },
+    "elixir": {
+      "bytes": 66,
+      "estimated": 22,
+      "tokens": 27
+    },
+    "julia": {
+      "bytes": 45,
+      "estimated": 15,
+      "tokens": 18
+    },
+    "groovy": {
+      "bytes": 90,
+      "estimated": 30,
+      "tokens": 29
+    },
+    "zig": {
+      "bytes": 53,
+      "estimated": 18,
+      "tokens": 23
+    },
+    "vue": {
+      "bytes": 103,
+      "estimated": 35,
+      "tokens": 33
+    },
+    "svelte": {
+      "bytes": 87,
+      "estimated": 29,
+      "tokens": 32
+    },
+    "astro": {
+      "bytes": 80,
+      "estimated": 27,
+      "tokens": 28
+    },
+    "html": {
+      "bytes": 64,
+      "estimated": 22,
+      "tokens": 20
+    },
+    "css": {
+      "bytes": 37,
+      "estimated": 13,
+      "tokens": 12
+    },
+    "fortran": {
+      "bytes": 98,
+      "estimated": 33,
+      "tokens": 30
+    },
+    "verilog": {
+      "bytes": 71,
+      "estimated": 24,
+      "tokens": 19
+    },
+    "terraform": {
+      "bytes": 45,
+      "estimated": 15,
+      "tokens": 16
+    },
+    "erlang": {
+      "bytes": 73,
+      "estimated": 25,
+      "tokens": 26
+    },
+    "ocaml": {
+      "bytes": 34,
+      "estimated": 12,
+      "tokens": 14
+    },
+    "vbnet": {
+      "bytes": 110,
+      "estimated": 37,
+      "tokens": 31
+    },
+    "solidity": {
+      "bytes": 102,
+      "estimated": 34,
+      "tokens": 30
+    },
+    "pascal": {
+      "bytes": 153,
+      "estimated": 51,
+      "tokens": 43
+    },
+    "unicode": {
+      "bytes": 992,
+      "estimated": 331,
+      "tokens": 240
+    },
+    "long_identifier": {
+      "bytes": 1065,
+      "estimated": 355,
+      "tokens": 246
+    }
+  },
+  "summary": {
+    "C": {
+      "scenarios": 45,
+      "with_all_expected_evidence": 45,
+      "missing": {},
+      "payload_tokens": 15768
+    },
+    "D": {
+      "scenarios": 45,
+      "with_all_expected_evidence": 45,
+      "missing": {},
+      "payload_tokens": 14790
+    }
+  },
+  "records": [
+    {
+      "task": "one-file",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 159,
+          "payload_tokens": 65,
+          "estimated_tokens": 53,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 260.09,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "one-file",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 126,
+          "payload_tokens": 46,
+          "estimated_tokens": 42,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.18,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "ambiguity",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 190,
+          "payload_tokens": 74,
+          "estimated_tokens": 64,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 241.68,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "task": "ambiguity",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 190,
+          "payload_tokens": 72,
+          "estimated_tokens": 64,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.11,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "task": "indirect-test",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 160,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 248.13,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "indirect-test",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 145,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 214.11,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "frame",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 533,
+          "payload_tokens": 175,
+          "estimated_tokens": 178,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 246.76,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "frame",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 500,
+          "payload_tokens": 154,
+          "estimated_tokens": 167,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.36,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "receiver",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 268,
+          "payload_tokens": 84,
+          "estimated_tokens": 90,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 215.75,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "receiver",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 301,
+          "payload_tokens": 104,
+          "estimated_tokens": 101,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 245.23,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "typescript-reexport",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 226,
+          "payload_tokens": 83,
+          "estimated_tokens": 76,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 194.36,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "typescript-reexport",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 259,
+          "payload_tokens": 102,
+          "estimated_tokens": 87,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 223.78,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "oversized",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 242,
+          "payload_tokens": 88,
+          "estimated_tokens": 81,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 341.95,
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "task": "oversized",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 275,
+          "payload_tokens": 106,
+          "estimated_tokens": 92,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 370.37,
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "task": "staged",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 640,
+          "payload_tokens": 199,
+          "estimated_tokens": 214,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 588.6,
+          "status": "ok"
+        },
+        {
+          "bytes": 646,
+          "payload_tokens": 198,
+          "estimated_tokens": 216,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 334.86,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "staged",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 673,
+          "payload_tokens": 217,
+          "estimated_tokens": 225,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 628.13,
+          "status": "ok"
+        },
+        {
+          "bytes": 679,
+          "payload_tokens": 217,
+          "estimated_tokens": 227,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 370.56,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "deleted",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 483,
+          "payload_tokens": 147,
+          "estimated_tokens": 161,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 554.53,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "deleted",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 516,
+          "payload_tokens": 170,
+          "estimated_tokens": 172,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 582.64,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "negative",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 49,
+          "payload_tokens": 11,
+          "estimated_tokens": 17,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 217.11,
+          "status": "no_match"
+        }
+      ]
+    },
+    {
+      "task": "negative",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 49,
+          "payload_tokens": 11,
+          "estimated_tokens": 17,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.18,
+          "status": "no_match"
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.87,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.92,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 49,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.8,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 214.75,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 625,
+          "payload_tokens": 195,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 248.4,
+          "status": "ok"
+        },
+        {
+          "bytes": 484,
+          "payload_tokens": 159,
+          "estimated_tokens": 162,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.83,
+          "status": "ok"
+        },
+        {
+          "bytes": 170,
+          "payload_tokens": 67,
+          "estimated_tokens": 57,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.27,
+          "status": "ok"
+        },
+        {
+          "bytes": 521,
+          "payload_tokens": 166,
+          "estimated_tokens": 174,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 251.68,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 163,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 258.8,
+          "status": "ok"
+        },
+        {
+          "bytes": 583,
+          "payload_tokens": 196,
+          "estimated_tokens": 195,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 245.81,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 144,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.08,
+          "status": "ok"
+        },
+        {
+          "bytes": 576,
+          "payload_tokens": 185,
+          "estimated_tokens": 192,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 215.92,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "compaction",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 219.95,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.18,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "compaction",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 625,
+          "payload_tokens": 194,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 246.46,
+          "status": "ok"
+        },
+        {
+          "bytes": 625,
+          "payload_tokens": 192,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 32.48,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "detail-upgrade",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 126,
+          "payload_tokens": 45,
+          "estimated_tokens": 42,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 232.74,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 46,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.89,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "detail-upgrade",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 159,
+          "payload_tokens": 67,
+          "estimated_tokens": 53,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.39,
+          "status": "ok"
+        },
+        {
+          "bytes": 170,
+          "payload_tokens": 63,
+          "estimated_tokens": 57,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.26,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "long-session",
+      "arm": "C",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 1413,
+          "payload_tokens": 365,
+          "estimated_tokens": 471,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 215.88,
+          "status": "ok"
+        },
+        {
+          "bytes": 1413,
+          "payload_tokens": 365,
+          "estimated_tokens": 471,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.33,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 422,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 220.39,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 422,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 222.23,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 422,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.17,
+          "status": "ok"
+        },
+        {
+          "bytes": 958,
+          "payload_tokens": 240,
+          "estimated_tokens": 320,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.91,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 422,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.2,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "long-session",
+      "arm": "D",
+      "repeat": 0,
+      "requests": [
+        {
+          "bytes": 1446,
+          "payload_tokens": 388,
+          "estimated_tokens": 482,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 259.62,
+          "status": "ok"
+        },
+        {
+          "bytes": 485,
+          "payload_tokens": 157,
+          "estimated_tokens": 162,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 31.07,
+          "status": "ok"
+        },
+        {
+          "bytes": 664,
+          "payload_tokens": 220,
+          "estimated_tokens": 222,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 250.84,
+          "status": "ok"
+        },
+        {
+          "bytes": 1468,
+          "payload_tokens": 410,
+          "estimated_tokens": 490,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 251.91,
+          "status": "ok"
+        },
+        {
+          "bytes": 611,
+          "payload_tokens": 202,
+          "estimated_tokens": 204,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 31.6,
+          "status": "ok"
+        },
+        {
+          "bytes": 991,
+          "payload_tokens": 265,
+          "estimated_tokens": 331,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 30.86,
+          "status": "ok"
+        },
+        {
+          "bytes": 1625,
+          "payload_tokens": 450,
+          "estimated_tokens": 542,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 30.06,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "one-file",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 126,
+          "payload_tokens": 45,
+          "estimated_tokens": 42,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 217.01,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "one-file",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 159,
+          "payload_tokens": 64,
+          "estimated_tokens": 53,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 260.07,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "ambiguity",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 190,
+          "payload_tokens": 73,
+          "estimated_tokens": 64,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.08,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "task": "ambiguity",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 190,
+          "payload_tokens": 74,
+          "estimated_tokens": 64,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 244.45,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "task": "indirect-test",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 162,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 248.73,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "indirect-test",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 143,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.36,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "frame",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 500,
+          "payload_tokens": 156,
+          "estimated_tokens": 167,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.43,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "frame",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 533,
+          "payload_tokens": 174,
+          "estimated_tokens": 178,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 245.9,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "receiver",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 301,
+          "payload_tokens": 105,
+          "estimated_tokens": 101,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 251.67,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "receiver",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 268,
+          "payload_tokens": 84,
+          "estimated_tokens": 90,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 215.77,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "typescript-reexport",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 226,
+          "payload_tokens": 83,
+          "estimated_tokens": 76,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 198.76,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "typescript-reexport",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 259,
+          "payload_tokens": 98,
+          "estimated_tokens": 87,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 220.77,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "oversized",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 242,
+          "payload_tokens": 87,
+          "estimated_tokens": 81,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 346.88,
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "task": "oversized",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 275,
+          "payload_tokens": 108,
+          "estimated_tokens": 92,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 372.72,
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "task": "staged",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 673,
+          "payload_tokens": 219,
+          "estimated_tokens": 225,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 617.47,
+          "status": "ok"
+        },
+        {
+          "bytes": 679,
+          "payload_tokens": 217,
+          "estimated_tokens": 227,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 364.29,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "staged",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 640,
+          "payload_tokens": 200,
+          "estimated_tokens": 214,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 593.73,
+          "status": "ok"
+        },
+        {
+          "bytes": 646,
+          "payload_tokens": 201,
+          "estimated_tokens": 216,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 328.22,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "deleted",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 516,
+          "payload_tokens": 166,
+          "estimated_tokens": 172,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 575.45,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "deleted",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 483,
+          "payload_tokens": 150,
+          "estimated_tokens": 161,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 551.92,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "negative",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 49,
+          "payload_tokens": 11,
+          "estimated_tokens": 17,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.79,
+          "status": "no_match"
+        }
+      ]
+    },
+    {
+      "task": "negative",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 49,
+          "payload_tokens": 11,
+          "estimated_tokens": 17,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.73,
+          "status": "no_match"
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 625,
+          "payload_tokens": 192,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 246.84,
+          "status": "ok"
+        },
+        {
+          "bytes": 484,
+          "payload_tokens": 155,
+          "estimated_tokens": 162,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 30.74,
+          "status": "ok"
+        },
+        {
+          "bytes": 170,
+          "payload_tokens": 67,
+          "estimated_tokens": 57,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.99,
+          "status": "ok"
+        },
+        {
+          "bytes": 521,
+          "payload_tokens": 164,
+          "estimated_tokens": 174,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 243.09,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 217.07,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.09,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 47,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.68,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.87,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 143,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.96,
+          "status": "ok"
+        },
+        {
+          "bytes": 576,
+          "payload_tokens": 184,
+          "estimated_tokens": 192,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 219.56,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 159,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 245.24,
+          "status": "ok"
+        },
+        {
+          "bytes": 583,
+          "payload_tokens": 196,
+          "estimated_tokens": 195,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 244.27,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "compaction",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 217.4,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.99,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "compaction",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 625,
+          "payload_tokens": 192,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.17,
+          "status": "ok"
+        },
+        {
+          "bytes": 625,
+          "payload_tokens": 190,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 28.06,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "detail-upgrade",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 126,
+          "payload_tokens": 46,
+          "estimated_tokens": 42,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.93,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 47,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.92,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "detail-upgrade",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 159,
+          "payload_tokens": 65,
+          "estimated_tokens": 53,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 246.78,
+          "status": "ok"
+        },
+        {
+          "bytes": 170,
+          "payload_tokens": 67,
+          "estimated_tokens": 57,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.87,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "long-session",
+      "arm": "C",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 1413,
+          "payload_tokens": 370,
+          "estimated_tokens": 471,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 221.92,
+          "status": "ok"
+        },
+        {
+          "bytes": 1413,
+          "payload_tokens": 370,
+          "estimated_tokens": 471,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.53,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 430,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 230.64,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 430,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 227.68,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 430,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.26,
+          "status": "ok"
+        },
+        {
+          "bytes": 958,
+          "payload_tokens": 242,
+          "estimated_tokens": 320,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.84,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 430,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.32,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "long-session",
+      "arm": "D",
+      "repeat": 1,
+      "requests": [
+        {
+          "bytes": 1446,
+          "payload_tokens": 384,
+          "estimated_tokens": 482,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 249.63,
+          "status": "ok"
+        },
+        {
+          "bytes": 485,
+          "payload_tokens": 155,
+          "estimated_tokens": 162,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 34.23,
+          "status": "ok"
+        },
+        {
+          "bytes": 664,
+          "payload_tokens": 216,
+          "estimated_tokens": 222,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 249.93,
+          "status": "ok"
+        },
+        {
+          "bytes": 1468,
+          "payload_tokens": 401,
+          "estimated_tokens": 490,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 253.19,
+          "status": "ok"
+        },
+        {
+          "bytes": 611,
+          "payload_tokens": 197,
+          "estimated_tokens": 204,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.87,
+          "status": "ok"
+        },
+        {
+          "bytes": 991,
+          "payload_tokens": 261,
+          "estimated_tokens": 331,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.82,
+          "status": "ok"
+        },
+        {
+          "bytes": 1625,
+          "payload_tokens": 443,
+          "estimated_tokens": 542,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 30.29,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "one-file",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 126,
+          "payload_tokens": 45,
+          "estimated_tokens": 42,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 212.69,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "one-file",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 159,
+          "payload_tokens": 62,
+          "estimated_tokens": 53,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.04,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "ambiguity",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 190,
+          "payload_tokens": 73,
+          "estimated_tokens": 64,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 215.94,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "task": "ambiguity",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 190,
+          "payload_tokens": 71,
+          "estimated_tokens": 64,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 244.33,
+          "status": "ambiguous"
+        }
+      ]
+    },
+    {
+      "task": "indirect-test",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 143,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 220.39,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "indirect-test",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 157,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 250.66,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "frame",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 500,
+          "payload_tokens": 157,
+          "estimated_tokens": 167,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 217.14,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "frame",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 533,
+          "payload_tokens": 178,
+          "estimated_tokens": 178,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.76,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "receiver",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 268,
+          "payload_tokens": 86,
+          "estimated_tokens": 90,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.73,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "receiver",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 301,
+          "payload_tokens": 103,
+          "estimated_tokens": 101,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 243.69,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "typescript-reexport",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 259,
+          "payload_tokens": 103,
+          "estimated_tokens": 87,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 228.72,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "typescript-reexport",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 226,
+          "payload_tokens": 85,
+          "estimated_tokens": 76,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 199.22,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "oversized",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 242,
+          "payload_tokens": 87,
+          "estimated_tokens": 81,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 341.86,
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "task": "oversized",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 275,
+          "payload_tokens": 106,
+          "estimated_tokens": 92,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 375.44,
+          "status": "partial"
+        }
+      ]
+    },
+    {
+      "task": "staged",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 640,
+          "payload_tokens": 198,
+          "estimated_tokens": 214,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 595.11,
+          "status": "ok"
+        },
+        {
+          "bytes": 646,
+          "payload_tokens": 198,
+          "estimated_tokens": 216,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 333.46,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "staged",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 673,
+          "payload_tokens": 218,
+          "estimated_tokens": 225,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 622.44,
+          "status": "ok"
+        },
+        {
+          "bytes": 679,
+          "payload_tokens": 215,
+          "estimated_tokens": 227,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 367.05,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "deleted",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 516,
+          "payload_tokens": 163,
+          "estimated_tokens": 172,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 584.28,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "deleted",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 483,
+          "payload_tokens": 149,
+          "estimated_tokens": 161,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 552.14,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "negative",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 49,
+          "payload_tokens": 11,
+          "estimated_tokens": 17,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 232.49,
+          "status": "no_match"
+        }
+      ]
+    },
+    {
+      "task": "negative",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 49,
+          "payload_tokens": 11,
+          "estimated_tokens": 17,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 251.5,
+          "status": "no_match"
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.41,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.97,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 48,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.83,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 174,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 220.16,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "delta",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 625,
+          "payload_tokens": 196,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 250.92,
+          "status": "ok"
+        },
+        {
+          "bytes": 484,
+          "payload_tokens": 158,
+          "estimated_tokens": 162,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 31.79,
+          "status": "ok"
+        },
+        {
+          "bytes": 170,
+          "payload_tokens": 70,
+          "estimated_tokens": 57,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.76,
+          "status": "ok"
+        },
+        {
+          "bytes": 521,
+          "payload_tokens": 166,
+          "estimated_tokens": 174,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 247.99,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 488,
+          "payload_tokens": 166,
+          "estimated_tokens": 163,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 248.11,
+          "status": "ok"
+        },
+        {
+          "bytes": 583,
+          "payload_tokens": 197,
+          "estimated_tokens": 195,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 252.82,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "new-edge",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 455,
+          "payload_tokens": 144,
+          "estimated_tokens": 152,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 218.76,
+          "status": "ok"
+        },
+        {
+          "bytes": 576,
+          "payload_tokens": 185,
+          "estimated_tokens": 192,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 219.85,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "compaction",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 220.66,
+          "status": "ok"
+        },
+        {
+          "bytes": 592,
+          "payload_tokens": 175,
+          "estimated_tokens": 198,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.96,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "compaction",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 625,
+          "payload_tokens": 196,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 249.81,
+          "status": "ok"
+        },
+        {
+          "bytes": 625,
+          "payload_tokens": 195,
+          "estimated_tokens": 209,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 30.55,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "detail-upgrade",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 126,
+          "payload_tokens": 47,
+          "estimated_tokens": 42,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 225.26,
+          "status": "ok"
+        },
+        {
+          "bytes": 137,
+          "payload_tokens": 48,
+          "estimated_tokens": 46,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.77,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "detail-upgrade",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 159,
+          "payload_tokens": 66,
+          "estimated_tokens": 53,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 264.87,
+          "status": "ok"
+        },
+        {
+          "bytes": 170,
+          "payload_tokens": 64,
+          "estimated_tokens": 57,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 29.19,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "long-session",
+      "arm": "C",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 1413,
+          "payload_tokens": 369,
+          "estimated_tokens": 471,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.34,
+          "status": "ok"
+        },
+        {
+          "bytes": 1413,
+          "payload_tokens": 369,
+          "estimated_tokens": 471,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.12,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 428,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.49,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 428,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 216.56,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 428,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.27,
+          "status": "ok"
+        },
+        {
+          "bytes": 958,
+          "payload_tokens": 241,
+          "estimated_tokens": 320,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 0.66,
+          "status": "ok"
+        },
+        {
+          "bytes": 1592,
+          "payload_tokens": 428,
+          "estimated_tokens": 531,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 1.09,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "task": "long-session",
+      "arm": "D",
+      "repeat": 2,
+      "requests": [
+        {
+          "bytes": 1446,
+          "payload_tokens": 390,
+          "estimated_tokens": 482,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 245.16,
+          "status": "ok"
+        },
+        {
+          "bytes": 485,
+          "payload_tokens": 156,
+          "estimated_tokens": 162,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 28.17,
+          "status": "ok"
+        },
+        {
+          "bytes": 664,
+          "payload_tokens": 215,
+          "estimated_tokens": 222,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 243.61,
+          "status": "ok"
+        },
+        {
+          "bytes": 1468,
+          "payload_tokens": 405,
+          "estimated_tokens": 490,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 244.36,
+          "status": "ok"
+        },
+        {
+          "bytes": 611,
+          "payload_tokens": 199,
+          "estimated_tokens": 204,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 27.64,
+          "status": "ok"
+        },
+        {
+          "bytes": 991,
+          "payload_tokens": 260,
+          "estimated_tokens": 331,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 26.69,
+          "status": "ok"
+        },
+        {
+          "bytes": 1625,
+          "payload_tokens": 447,
+          "estimated_tokens": 542,
+          "contains_expected_evidence": true,
+          "elapsed_ms": 27.52,
+          "status": "ok"
+        }
+      ]
+    }
+  ]
+}
