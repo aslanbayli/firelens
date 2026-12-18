@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import sqlite3
+import stat
 import tempfile
 import time
 from collections.abc import Callable, Iterator
@@ -58,6 +59,27 @@ FTS = """CREATE VIRTUAL TABLE blocks USING fts5(
     path UNINDEXED, start UNINDEXED, end UNINDEXED, identifiers, content,
     tokenize='unicode61 remove_diacritics 0'
 )"""
+REQUIRED_METADATA = {
+    "root",
+    "format",
+    "generation",
+    "timestamp",
+    "digest",
+    "policy",
+    "provider",
+    "versions",
+    "capabilities",
+    "fts5",
+    "diagnostics",
+    "issue_count",
+    "files",
+    "symbols",
+    "nodes",
+    "edges",
+    "unresolved",
+    "blocks",
+}
+REQUIRED_TABLES = {"files", "file_issues", "symbols", "edges", "unresolved"}
 
 
 def default_database_path(
@@ -113,10 +135,36 @@ class IndexReader:
             row[0]: json.loads(row[1])
             for row in connection.execute("SELECT * FROM metadata")
         }
-        if self.metadata.get("format") != FORMAT:
+        if (
+            self.metadata.get("format") != FORMAT
+            or not REQUIRED_METADATA <= self.metadata.keys()
+        ):
             raise ValueError(
                 "Incompatible FireLens index. Rebuild with firelens index."
             )
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_schema WHERE type='table'"
+            )
+        }
+        if not REQUIRED_TABLES <= tables or (
+            self.metadata["fts5"] and "blocks" not in tables
+        ):
+            raise ValueError("Incomplete FireLens index. Rebuild with firelens index.")
+        if self.metadata["fts5"] and not self._can_read_fts():
+            # A cache can outlive the Python installation that built it.
+            self.metadata["fts5"] = False
+            self.metadata["blocks"] = 0
+
+    def _can_read_fts(self) -> bool:
+        try:
+            self._db.execute("SELECT path FROM blocks LIMIT 0")
+        except sqlite3.OperationalError as exc:
+            if "no such module: fts5" in str(exc).lower():
+                return False
+            raise
+        return True
 
     def manifest(self) -> dict[str, str]:
         return dict(self._db.execute("SELECT path,digest FROM files"))
@@ -282,19 +330,38 @@ class SQLiteIndexStore:
     def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path)
 
+    def _validate_path(self) -> None:
+        # Check before the lock helpers create files beside the index.
+        if self.db_path.parent.resolve() != self.db_path.parent.absolute():
+            raise OSError("Invalid index directory")
+        try:
+            status = self.db_path.lstat()
+        except FileNotFoundError:
+            return
+        if (
+            not stat.S_ISREG(status.st_mode)
+            or status.st_nlink != 1
+            or status.st_uid != os.getuid()
+            or stat.S_IMODE(status.st_mode) & 0o077
+        ):
+            raise OSError("Index must be a private, owned regular file")
+
     @contextmanager
     def read_connection(self) -> Iterator[sqlite3.Connection]:
-        if self.db_path.is_symlink() or not self.db_path.is_file():
+        self._validate_path()
+        if not self.db_path.is_file():
             raise FileNotFoundError("No index. Run firelens index first.")
         with closing(
             sqlite3.connect(self.db_path.as_uri() + "?mode=ro", uri=True)
         ) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA query_only=ON")
+            db.execute("PRAGMA trusted_schema=OFF")
             yield db
 
     @contextmanager
     def reader(self, *, blocking: bool = False) -> Iterator[IndexReader]:
+        self._validate_path()
         if not self.db_path.exists():
             raise FileNotFoundError("No index. Run firelens index first.")
         with (
@@ -305,12 +372,9 @@ class SQLiteIndexStore:
 
     @contextmanager
     def writer(self, cancel: CancellationCallback | None = None):
+        self._validate_path()
         self.db_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if (
-            self.db_path.parent.resolve() != self.db_path.parent.absolute()
-            or self.db_path.is_symlink()
-        ):
-            raise OSError("Invalid index directory")
+        self._validate_path()
         with exclusive_database_lock(
             self.db_path, cancellation_check=lambda: raise_if_cancelled(cancel)
         ):
@@ -334,6 +398,7 @@ class SQLiteIndexStore:
             staged.touch(mode=0o600)
             with closing(sqlite3.connect(staged)) as db:
                 db.execute("PRAGMA foreign_keys=ON")
+                db.execute("PRAGMA trusted_schema=OFF")
                 db.execute("PRAGMA temp_store=MEMORY")
                 db.set_progress_handler(lambda: int(bool(cancel and cancel())), 5000)
                 try:
@@ -361,10 +426,10 @@ class SQLiteIndexStore:
                     if (
                         reader.metadata["root"] == str(root)
                         and reader.metadata["fts5"]
-                        and "issue_count" in reader.metadata
+                        and reader.metadata["policy"] == policy
                     ):
-                        old.backup(db)
                         previous = reader.manifest()
+                        old.backup(db)
                         fts = True
             except sqlite3.DatabaseError, KeyError, ValueError:
                 # A corrupt cache is never authoritative. Only replace it if

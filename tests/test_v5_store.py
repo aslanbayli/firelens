@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ from app.core.cancellation import OperationCancelledError
 from app.indexing.graph_provider import GraphBatch
 from app.indexing.graphify_provider import GraphifyProvider
 from app.indexing.snapshot import Limits, Snapshot, scan
-from app.storage.database import SQLiteIndexStore, default_database_path
+from app.storage.database import IndexReader, SQLiteIndexStore, default_database_path
 from app.storage.locking import DatabaseLockBusyError
 from benchmarks.fixtures.repository import create
 
@@ -103,6 +104,39 @@ class GenerationTests(unittest.TestCase):
             self.assertEqual(caller.node.qualified_name, "checkout.checkout")
             (callee,) = reader.neighbors(caller.node.id, ("calls",), "outgoing", 20)
             self.assertEqual(callee.node.id, price.id)
+
+    def test_fts_unavailable_after_cache_creation(self):
+        self.build()
+        with patch.object(IndexReader, "_can_read_fts", return_value=False):
+            with self.store.reader() as reader:
+                self.assertFalse(reader.metadata["fts5"])
+                self.assertEqual(reader.text("total", None, 1), [])
+                self.assertEqual(reader.exact("pricing.discount")[0].start, 1)
+        with self.store.reader() as reader:
+            self.assertTrue(reader.metadata["fts5"])
+            self.assertTrue(reader.text("total", None, 1))
+
+    def test_reject_linked_or_exposed_indexes_before_creating_locks(self):
+        self.build()
+        self.db.chmod(0o644)
+        with self.assertRaises(OSError), self.store.reader():
+            self.fail("Opened exposed index")
+        self.db.chmod(0o600)
+        other = self.base / "second.db"
+        os.link(self.db, other)
+        with self.assertRaises(OSError), self.store.writer():
+            self.fail("Accepted hard link")
+        other.unlink()
+        alias = self.base / "alias"
+        alias.symlink_to(self.db.parent, target_is_directory=True)
+        linked = SQLiteIndexStore(alias / self.db.name)
+        for method in (linked.reader, linked.writer):
+            with self.assertRaises(OSError), method():
+                self.fail("Followed linked directory")
+        outside = SQLiteIndexStore(alias / "new" / "cache.db")
+        with self.assertRaises(OSError), outside.writer():
+            self.fail("Created cache outside the supplied directory")
+        self.assertFalse((self.db.parent / "new").exists())
 
     def test_incremental_lexical_replacement_and_deletion(self):
         self.build()

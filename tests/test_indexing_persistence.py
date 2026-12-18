@@ -1,5 +1,6 @@
 """Generation lifecycle tests at the application boundary."""
 
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,7 @@ from unittest.mock import patch
 
 from app.core.cancellation import OperationCancelledError
 from app.core.config import Settings
+from app.core.context import ContextRequest
 from app.core.runtime import build_runtime
 from app.indexing.graph_provider import ProviderError
 from app.storage.database import SQLiteIndexStore
@@ -59,6 +61,30 @@ class PersistenceTests(unittest.TestCase):
             .ranked_results[0]
             .snippet,
         )
+
+    def test_incomplete_cache_never_looks_current_and_context_can_repair_it(self):
+        runtime = build_runtime(
+            self.settings.model_copy(update={"graph_provider": "python"})
+        )
+        for damage in (
+            "DELETE FROM metadata WHERE key='digest'",
+            "DROP TABLE file_issues",
+            "DROP TABLE blocks",
+        ):
+            with self.subTest(damage=damage):
+                before = runtime.index_repository(self.root)
+                db = sqlite3.connect(before.database_path)
+                try:
+                    with db:
+                        db.execute(damage)
+                finally:
+                    db.close()
+                self.assertEqual(runtime.get_index_status(self.root).status, "stale")
+                restored = runtime.context(ContextRequest(symbol="pricing.discount"))
+                self.assertIn("def discount(total):", restored.render())
+                ready = runtime.get_index_status(self.root)
+                self.assertEqual(ready.status, "ready")
+                self.assertNotEqual(ready.generation, before.generation)
 
     def test_parse_failure_discards_old_symbols_but_keeps_current_text(self):
         self.runtime.index_repository(self.root)
