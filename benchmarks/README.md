@@ -36,6 +36,8 @@ The [timing runner](performance.py) generates 1,000 Python files. It measures im
 
 Add `--deny-network` on macOS to sandbox the measured processes while leaving the observer able to sample memory. Add `--firelens "$run/installed/bin/firelens"` after the packaging step for a first-use measurement with a fresh CLI process, home and index. The runner then measures new CLI processes and persistent MCP round trips on the same warm index. Both transports must return identical evidence. MCP initialization is timed separately. Keep CPU, memory limits, platform, sample count, package versions and corpus digest with the report.
 
+On Linux, enforce isolation externally with `--network none`. The observer checks the kernel interface flags before and after timing. The `network_disabled` observation requires loopback to be the only interface up at both checks. Docker can expose inactive tunnel interfaces and metadata in `/sys/class/net`. These checks help detect a misconfigured run. They cannot enforce isolation.
+
 ## Historical and upstream controls
 
 The [incremental parity tests](../tests/test_incremental_parity.py) compare Python edits with clean extraction, including an invalid declaration, changed imports and renamed targets. The worker can restore Graphify's portable Python AST entries and matching source ranges when only existing Python files changed. The private SQLite generation stores compressed entries with checksums tied to each path and source digest. The uncompressed limits are 512 KiB per entry and 16 MiB per generation. Any miss falls back to parsing that file. Cross-file resolution sees every current input on every rebuild. The timing report includes the number of AST hits on a one-file edit.

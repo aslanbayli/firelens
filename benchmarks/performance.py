@@ -261,7 +261,27 @@ def transports(executable, root, base, count, deny_network):
     }
 
 
+def only_loopback_up(interfaces=Path("/sys/class/net")):
+    """Check active Linux interfaces without mistaking dormant tunnels for links."""
+    iff_up, iff_loopback = 0x1, 0x8
+    found = False
+    try:
+        for device in interfaces.iterdir():
+            if not device.is_dir():
+                continue
+            flags = int((device / "flags").read_text().strip(), 16)
+            if flags & iff_up:
+                if not flags & iff_loopback:
+                    return False
+                found = True
+    except (OSError, ValueError):
+        return False
+    return found
+
+
 def benchmark(count, deny_network, firelens=None):
+    linux = sys.platform == "linux"
+    loopback_start = linux and only_loopback_up()
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp).resolve()
         root = base / "source"
@@ -285,12 +305,13 @@ def benchmark(count, deny_network, firelens=None):
             cpu = subprocess.check_output(
                 ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
             ).strip()
-        if sys.platform == "linux" and Path("/sys/class/net").is_dir():
-            data["loopback_only"] = {
-                p.name for p in Path("/sys/class/net").iterdir()
-            } == {"lo"}
+        network_disabled = deny_network
+        if linux:
+            data["only_loopback_up_at_start"] = loopback_start
+            data["only_loopback_up_at_end"] = only_loopback_up()
+            network_disabled = loopback_start and data["only_loopback_up_at_end"]
         data.update(
-            network_disabled=deny_network or data.get("loopback_only", False),
+            network_disabled=network_disabled,
             installed_cli=cli,
             cpu=cpu,
             corpus_sha256=identity,
