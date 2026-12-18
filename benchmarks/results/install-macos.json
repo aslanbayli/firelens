@@ -1,0 +1,304 @@
+{
+  "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+  "python": "3.14.3",
+  "uv": "uv 0.9.30 (ea4560831 2026-02-04)",
+  "scope": "Empty installer caches and disposable homes. Local wheels only. Four-file fixture. No model requests.",
+  "artifacts": {
+    "firelens-2.0.0-py3-none-any.whl": {
+      "bytes": 125698,
+      "sha256": "152484f2d9cfe6404a0344b82d0731c1aa631b4e4ba3da40996bba2dbbc240a0"
+    },
+    "firelens-2.0.0.tar.gz": {
+      "bytes": 694777,
+      "sha256": "e27713ffa15ad8dd0f32ffcf9804e84837c3caeee5a4f792e2993e4691c8f546"
+    }
+  },
+  "wheel": {
+    "install_ms": 402.295,
+    "installed_file_bytes": 159440420,
+    "first_context_ms": 1261.175,
+    "warm_cli_json_ms": 129.01,
+    "cli_mcp_equal": true,
+    "uninstalled": true,
+    "provider": "graphifyy@0.9.130",
+    "package_count": 64
+  },
+  "installed": {
+    "annotated-types": {
+      "version": "0.7.0",
+      "license": "MIT License"
+    },
+    "anyio": {
+      "version": "4.14.1",
+      "license": "MIT"
+    },
+    "attrs": {
+      "version": "26.1.0",
+      "license": "MIT"
+    },
+    "cffi": {
+      "version": "2.1.1",
+      "license": "MIT-0"
+    },
+    "click": {
+      "version": "8.4.2",
+      "license": "BSD-3-Clause"
+    },
+    "cryptography": {
+      "version": "50.0.0",
+      "license": "Apache-2.0 OR BSD-3-Clause"
+    },
+    "firelens": {
+      "version": "2.0.0",
+      "license": "MIT"
+    },
+    "graphifyy": {
+      "version": "0.9.130",
+      "license": "Apache-2.0"
+    },
+    "h11": {
+      "version": "0.16.0",
+      "license": "MIT"
+    },
+    "httpcore2": {
+      "version": "2.9.1",
+      "license": "BSD-3-Clause"
+    },
+    "httpx2": {
+      "version": "2.9.1",
+      "license": "BSD-3-Clause"
+    },
+    "idna": {
+      "version": "3.18",
+      "license": "BSD-3-Clause"
+    },
+    "jsonschema": {
+      "version": "4.26.0",
+      "license": "MIT"
+    },
+    "jsonschema-specifications": {
+      "version": "2025.9.1",
+      "license": "MIT"
+    },
+    "mcp": {
+      "version": "2.0.0",
+      "license": "MIT"
+    },
+    "mcp-types": {
+      "version": "2.0.0",
+      "license": "MIT"
+    },
+    "networkx": {
+      "version": "3.6.1",
+      "license": "BSD-3-Clause"
+    },
+    "numpy": {
+      "version": "2.5.0",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+    },
+    "opentelemetry-api": {
+      "version": "1.44.0",
+      "license": "Apache-2.0"
+    },
+    "pycparser": {
+      "version": "3.0",
+      "license": "BSD-3-Clause"
+    },
+    "pydantic": {
+      "version": "2.13.4",
+      "license": "MIT"
+    },
+    "pydantic-core": {
+      "version": "2.46.4",
+      "license": "MIT"
+    },
+    "pyjwt": {
+      "version": "2.13.0",
+      "license": "MIT"
+    },
+    "python-multipart": {
+      "version": "0.0.32",
+      "license": "Apache-2.0"
+    },
+    "pyyaml": {
+      "version": "6.0.3",
+      "license": "MIT"
+    },
+    "rapidfuzz": {
+      "version": "4.0.1",
+      "license": "MIT"
+    },
+    "referencing": {
+      "version": "0.37.0",
+      "license": "MIT"
+    },
+    "rpds-py": {
+      "version": "2026.5.1",
+      "license": "MIT"
+    },
+    "sse-starlette": {
+      "version": "3.4.8",
+      "license": "BSD-3-Clause"
+    },
+    "starlette": {
+      "version": "1.3.1",
+      "license": "BSD-3-Clause"
+    },
+    "tree-sitter": {
+      "version": "0.25.2",
+      "license": "MIT License"
+    },
+    "tree-sitter-bash": {
+      "version": "0.25.1",
+      "license": "MIT"
+    },
+    "tree-sitter-c": {
+      "version": "0.24.2",
+      "license": "MIT"
+    },
+    "tree-sitter-c-sharp": {
+      "version": "0.24.0",
+      "license": "MIT"
+    },
+    "tree-sitter-cpp": {
+      "version": "0.23.4",
+      "license": "MIT"
+    },
+    "tree-sitter-css": {
+      "version": "0.25.0",
+      "license": "MIT"
+    },
+    "tree-sitter-dart": {
+      "version": "0.1.0",
+      "license": "MIT"
+    },
+    "tree-sitter-elixir": {
+      "version": "0.3.5",
+      "license": "Apache-2.0"
+    },
+    "tree-sitter-fortran": {
+      "version": "0.6.0",
+      "license": "MIT"
+    },
+    "tree-sitter-go": {
+      "version": "0.25.0",
+      "license": "MIT"
+    },
+    "tree-sitter-groovy": {
+      "version": "0.1.2",
+      "license": "MIT"
+    },
+    "tree-sitter-html": {
+      "version": "0.23.2",
+      "license": "MIT"
+    },
+    "tree-sitter-java": {
+      "version": "0.23.5",
+      "license": "MIT"
+    },
+    "tree-sitter-javascript": {
+      "version": "0.25.0",
+      "license": "MIT"
+    },
+    "tree-sitter-json": {
+      "version": "0.24.8",
+      "license": "MIT"
+    },
+    "tree-sitter-julia": {
+      "version": "0.23.1",
+      "license": "MIT"
+    },
+    "tree-sitter-kotlin": {
+      "version": "1.1.0",
+      "license": "MIT"
+    },
+    "tree-sitter-lua": {
+      "version": "0.5.0",
+      "license": "MIT"
+    },
+    "tree-sitter-objc": {
+      "version": "3.0.2",
+      "license": "MIT"
+    },
+    "tree-sitter-php": {
+      "version": "0.24.1",
+      "license": "MIT"
+    },
+    "tree-sitter-powershell": {
+      "version": "0.26.4",
+      "license": "MIT"
+    },
+    "tree-sitter-python": {
+      "version": "0.25.0",
+      "license": "MIT"
+    },
+    "tree-sitter-ruby": {
+      "version": "0.23.1",
+      "license": "MIT"
+    },
+    "tree-sitter-rust": {
+      "version": "0.24.2",
+      "license": "MIT"
+    },
+    "tree-sitter-scala": {
+      "version": "0.26.15",
+      "license": "MIT"
+    },
+    "tree-sitter-sql": {
+      "version": "0.3.13",
+      "license": "MIT"
+    },
+    "tree-sitter-swift": {
+      "version": "0.7.4",
+      "license": "MIT"
+    },
+    "tree-sitter-typescript": {
+      "version": "0.23.2",
+      "license": "MIT"
+    },
+    "tree-sitter-verilog": {
+      "version": "1.0.3",
+      "license": "MIT"
+    },
+    "tree-sitter-zig": {
+      "version": "1.1.2",
+      "license": "MIT"
+    },
+    "truststore": {
+      "version": "0.10.4",
+      "license": "MIT"
+    },
+    "typing-extensions": {
+      "version": "4.15.0",
+      "license": "PSF-2.0"
+    },
+    "typing-inspection": {
+      "version": "0.4.2",
+      "license": "MIT"
+    },
+    "uvicorn": {
+      "version": "0.49.0",
+      "license": "BSD-3-Clause"
+    }
+  },
+  "sdist": {
+    "install_ms": 1028.456,
+    "installed_file_bytes": 159440494,
+    "first_context_ms": 1922.094,
+    "warm_cli_json_ms": 213.962,
+    "cli_mcp_equal": true,
+    "uninstalled": true,
+    "provider": "graphifyy@0.9.130",
+    "package_count": 64
+  },
+  "source": {
+    "install_ms": 1319.062,
+    "installed_file_bytes": 159440566,
+    "first_context_ms": 1905.892,
+    "warm_cli_json_ms": 185.418,
+    "cli_mcp_equal": true,
+    "uninstalled": true,
+    "provider": "graphifyy@0.9.130",
+    "package_count": 64
+  }
+}

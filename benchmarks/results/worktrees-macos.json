@@ -1,0 +1,40 @@
+{
+  "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+  "workers": 8,
+  "worktrees": 2,
+  "scope": "Installed CLI processes, shared cache and separate worktrees. Counts include every unavailable response before retry.",
+  "phases": {
+    "first": {
+      "verified": 8,
+      "unavailable": 0
+    },
+    "full": {
+      "verified": 8,
+      "unavailable": 0
+    },
+    "delta": {
+      "verified": 8,
+      "unavailable": 0
+    },
+    "foreign_parent": {
+      "verified": 8,
+      "unavailable": 0
+    },
+    "foreign_ref": {
+      "verified": 8,
+      "unavailable": 0
+    },
+    "force": {
+      "verified": 8,
+      "unavailable": 0
+    },
+    "edit": {
+      "verified": 8,
+      "unavailable": 4
+    },
+    "reopen_after_edit": {
+      "verified": 8,
+      "unavailable": 0
+    }
+  }
+}

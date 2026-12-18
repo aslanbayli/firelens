@@ -134,6 +134,8 @@ The [separate report](results/disjoint/ARB.md), [source manifest](results/disjoi
 
 ## Distribution and client checks
 
+See [the installation and concurrent worktree results](results/DEVELOPMENT.md#m6-client-and-distribution-checks) for the measured revisions, artifact digests, dependency inventories, installation sizes, first requests and emulation limits. The [client inventory](results/clients.json) and [pilot transport report](results/pilot-transport.json) record the separate integration checks.
+
 Build on a clean checkout. Prepare wheels for the matching Python, OS and architecture while online. The package verifier creates an empty tool home and cache for each install. It checks notices, both entry points, the first query, expansion, search, CLI/MCP equality, absence of project writes and uninstall.
 
 ```sh

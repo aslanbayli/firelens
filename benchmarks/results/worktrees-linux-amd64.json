@@ -1,0 +1,40 @@
+{
+  "platform": "Linux-7.0.12-linuxkit-x86_64-with-glibc2.41",
+  "workers": 4,
+  "worktrees": 2,
+  "scope": "Installed CLI processes, shared cache and separate worktrees. Counts include every unavailable response before retry.",
+  "phases": {
+    "first": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "full": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "delta": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "foreign_parent": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "foreign_ref": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "force": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "edit": {
+      "verified": 4,
+      "unavailable": 0
+    },
+    "reopen_after_edit": {
+      "verified": 4,
+      "unavailable": 0
+    }
+  }
+}

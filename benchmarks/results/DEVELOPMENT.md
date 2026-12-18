@@ -153,3 +153,24 @@ The [five matched pairs](refresh-comparison.json) used Git archives of `dccdc0b`
 | Sampled peak process tree RSS | 143.5 MiB | 148.2 MiB |
 
 On this small-file workload median edit time fell 25.1%, median initial indexing time rose 5.4%, and the database grew 29.9%. These results do not predict the hit rate for mixed-language edits, moves or large files. Reuse of parsing work is independent of the experimental response receipts.
+
+## M6 client and distribution checks
+
+The installed application is FireLens 2.0.0 at `6c4c2b3`. The [package verifier](../package_smoke.py) and distributions for the table were built at `b381f92`. All four checks used the same wheel and source archive. Each JSON file includes the measured artifact hashes, installed versions, declared licenses and timings by installation method. Subsequent changes to documentation, tests and reports can change package digests. The checks used CPython 3.14.3 and local dependency wheels, with networking denied after setup.
+
+| Platform and verifier | Install methods passed | Installed wheel files | First query on four files |
+| --- | ---: | ---: | ---: |
+| [macOS ARM64 · uv 0.9.30](install-macos.json) | 3/3 | 152.1 MiB | 1.26 s |
+| [macOS ARM64 · pip 26.3.1](install-macos-pip.json) | 3/3 | 152.0 MiB | 1.31 s |
+| [Linux ARM64 VM · uv 0.9.30](install-linux-arm64.json) | 3/3 | 195.8 MiB | 0.97 s |
+| [Linux x86-64 emulated · pip 25.3](install-linux-amd64.json) | 3/3 | 202.0 MiB | 16.94 s |
+
+Each installer exercised a wheel, a source distribution and the extracted source directory under separate temporary homes. Each install included 64 distributions. The sizes sum installed files with dependencies. All passed help, status, index, search, first context, forced expansion, CLI/MCP equality, notice checks, source-tree cleanliness and uninstall. The wheel contains 52 application files plus package metadata and notices. Benchmarks and tests ship in the source distribution. No wheel was published. Under x86-64 emulation uv faulted before running the tests, so that environment used pip and a wheelhouse with locked runtime hashes. Its elapsed times include emulation and cannot be used to estimate native x86-64 performance.
+
+[Client discovery](clients.json) reproduced with the installed wheel in disposable projects and homes. Codex 0.179.0 listed the enabled server, Claude Code 2.1.352 required normal project approval, Pi 0.84.2 found the CLI skill and OpenCode 1.15.11 connected to stdio. All four CLI trials, previews, repeat installations and removals passed. Real client settings were left alone.
+
+### Parallel worktree checks at 70dcf59
+
+The [installed CLI stress check](../worktree_smoke.py) starts from identical source bytes on two branches of one synthetic Git repository. It shares a data directory, exchanges parents and references, changes one branch and reopens the original handles. A foreign reference must be stale. A foreign receipt must deliver full source even for identical code. Each completed request that issues a receipt must get a distinct one.
+
+Eight concurrent processes verified 64 results on [macOS](worktrees-macos.json) and another 64 on [Linux ARM64](worktrees-linux-arm64.json). Each run also observed four temporary `unavailable` responses during the edit. All eight refusals contained no source or receipt and the requests succeeded on retry. The [emulated x86-64 check](worktrees-linux-amd64.json) used four processes and verified 32 results with no refusals. The CLI does not silently retry. During a competing refresh, callers can retry or use native file tools.
