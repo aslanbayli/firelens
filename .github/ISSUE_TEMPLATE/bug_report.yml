@@ -13,7 +13,7 @@ body:
     attributes:
       label: FireLens version
       description: Run `git describe --tags --always --dirty` in the FireLens checkout.
-      placeholder: v1.0.0
+      placeholder: Release tag or commit
     validations:
       required: true
   - type: input

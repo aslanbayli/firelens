@@ -14,6 +14,7 @@
 
 - [ ] I kept the change focused and readable.
 - [ ] I added or updated tests for changed behavior.
-- [ ] I ran `uv run python -m unittest discover -s tests -v`.
+- [ ] I ran `uv run --frozen python -m unittest discover -s tests -v`.
+- [ ] I checked the corresponding negative case and fresh versus incremental results where relevant.
 - [ ] I updated public documentation when needed.
 - [ ] I did not add secrets, private source code, generated indexes, or build artifacts.

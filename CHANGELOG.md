@@ -7,15 +7,37 @@ All notable changes to FireLens are documented here. The project follows
 
 ### Breaking changes for 2.0
 
-- Rebuild the local cache with `firelens index .`. Format 5 uses a separate
+- Rebuild the local cache with `firelens index .` or a context request. Format 5 uses a separate
   subdirectory and leaves the version 1 database available for rollback.
 - Semantic search, both hybrid modes, embedding metadata, backend selection
   and the Mojo build have been removed. Use exact, lexical, fuzzy, graph or
   automatic search. Remove the old model and backend environment variables.
 - Export configuration in the launching process. Project dotenv files are
-  no longer loaded. Streamlit is available through the optional ui extra.
+  no longer loaded. Streamlit is available through the optional `ui` extra.
+- The compact MCP profile exposes one tool, `firelens_context`. Set
+  `FIRELENS_MCP_PROFILE=compat` to add the indexing, status and search tools.
+  Existing integrations should review the revised search modes and response fields.
+
+### Added
+
 - Graphify 0.9.130 supplies local structural extraction. Indexing requires
-  no model downloads, API key or network service.
+  no model downloads, API key or network service. See the
+  [language matrix](benchmarks/results/LANGUAGES.md) for tested capabilities.
+- `firelens context` and MCP share seven task presets, budgeted citations,
+  caller and test paths, ambiguity handling and explicit source expansion.
+- Review tracked worktree or staged changes against local HEAD. Deleted
+  declarations and their callers retain the source view they came from.
+- Optional, expiring receipts support explicit deltas. Reuse defaults to off.
+- `firelens client` previews reversible project configuration for Codex,
+  Claude Code, Pi and OpenCode. Only `--apply` writes a change.
+- [Offline checks and paired evaluation tools](benchmarks/README.md)
+  cover installation, public source subsets and provider usage accounting.
+
+### Fixed
+
+- Large exact hits keep a location or reference even when source will not fit.
+- Changed and removed definitions lose their old edges on refresh. Type-bound
+  callers and indirect test suggestions include their source and confidence.
 
 ## [1.0.0] - 2026-08-16
 

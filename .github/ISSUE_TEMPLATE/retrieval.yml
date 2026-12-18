@@ -1,0 +1,52 @@
+name: Retrieval regression
+description: Reproduce a missing edge, wrong target, stale citation or loss of evidence
+title: "[Retrieval] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic or public files. Report access outside an authorized project privately through SECURITY.md. Omit secrets, raw receipts, chat transcripts and private paths.
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What went wrong?
+      options:
+        - A relationship is missing
+        - A caller, direction or target is wrong
+        - A location or source is stale
+        - A result disappeared after a budget or detail change
+        - Reuse or forced reopening produced the wrong result
+        - Another reproducible regression
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: FireLens commit, Graphify version, Python, OS and architecture
+    validations:
+      required: true
+  - type: textarea
+    id: fixture
+    attributes:
+      label: Minimal source files or a pinned public revision
+      description: Include the target, its callers and any same-name alternatives. Use relative paths.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include exact CLI or MCP fields, edits, staging, index refreshes and request order. Refer to receipts by step number.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Expected and observed evidence
+      description: Cite declarations, call sites, source view and ranges. Include a short sanitized result and whether a fresh data directory behaves differently.
+    validations:
+      required: true
+  - type: input
+    id: previous
+    attributes:
+      label: Last known working revision or command, if known

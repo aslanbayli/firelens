@@ -1,0 +1,46 @@
+name: Language fixture
+description: Contribute a public example with independently checked source ranges and relationships
+title: "[Language] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Supply a self-contained original example or link a public project at a specific commit. Omit secrets and private source. See benchmarks/fixtures/languages.py for the fixture format.
+  - type: input
+    id: syntax
+    attributes:
+      label: Language, dialect and extension
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: FireLens revision, grammar and Graphify versions, platform and installed extras
+    validations:
+      required: true
+  - type: textarea
+    id: positive
+    attributes:
+      label: Minimal multi-file example
+      description: Include relative paths, required manifests, source, the expected declaration range, relationship direction and exact call or reference line.
+    validations:
+      required: true
+  - type: textarea
+    id: negative
+    attributes:
+      label: Which links should remain unconfirmed?
+      description: Give a same-name, shadowed or dynamically dispatched example and explain why it must stay separate.
+    validations:
+      required: true
+  - type: textarea
+    id: mutation
+    attributes:
+      label: Expected result after an edit
+      description: Rename, move, break or delete the declaration. State what a fresh build and an incremental update should show.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed result
+      description: Include the command, sanitized excerpt and any UTF-8, CRLF or embedded language details.

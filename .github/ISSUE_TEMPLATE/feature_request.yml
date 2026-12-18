@@ -35,5 +35,5 @@ body:
       options:
         - label: I searched existing issues and pull requests.
           required: true
-        - label: This proposal keeps FireLens focused on retrieval rather than chat behavior.
+        - label: This proposal keeps retrieval local and leaves the agent in control.
           required: true

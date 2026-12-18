@@ -1,91 +1,44 @@
 # Contributing to FireLens
 
-Thank you for helping improve FireLens. Contributions are welcome as bug
-reports, design discussions, documentation, tests, benchmarks, and code.
+Small public source examples are especially useful. Report a [retrieval regression](.github/ISSUE_TEMPLATE/retrieval.yml) when an edge is missing, a target is wrong or a citation comes from an old snapshot. Use a [language fixture](.github/ISSUE_TEMPLATE/language_fixture.yml) to document syntax the current matrix misses.
 
-## Before you start
+Please look for an existing issue before opening a new one. Discuss large changes early, follow the [code of conduct](CODE_OF_CONDUCT.md) and use the [private security process](SECURITY.md) for access-control failures or suspected vulnerabilities.
 
-- Search the existing issues and pull requests before opening a duplicate.
-- Open an issue before a large change so the approach can be discussed early.
-- Report security vulnerabilities privately according to
-  [SECURITY.md](SECURITY.md).
-- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+## Set up a checkout
 
-## Development setup
+Use Python 3.14, Git and [uv](https://docs.astral.sh/uv/). Start a focused branch on your fork.
 
-FireLens requires Python 3.14 and
-[uv](https://docs.astral.sh/uv/getting-started/installation/).
-
-1. Fork the repository and clone your fork.
-2. Create a focused branch from `main`.
-3. Install the locked dependencies.
-
-```bash
-git clone https://github.com/YOUR-USERNAME/firelens.git
-cd firelens
+```sh
 git switch -c feat/short-description
 uv sync --frozen
+uv run --frozen --offline python -m unittest discover -s tests -v
 ```
 
-The default environment is Python-only. To work on the optional Mojo kernels,
-install the pinned toolchain and build the shared library:
+Optional dependencies require a separate install. CI exercises the full language selection, including the separately licensed [Pascal grammar](THIRD_PARTY.md), and a headless UI check.
 
-```bash
-uv sync --frozen --extra mojo
-uv run --extra mojo python scripts/build_mojo.py
+```sh
+uv sync --frozen --extra languages --extra pascal
+uv run --frozen --offline --extra languages --extra pascal python -m unittest discover -s tests -v
+uv sync --frozen --extra ui
+uv run --frozen --offline --extra ui python -m unittest discover -s tests -p ui_smoke.py -v
 ```
 
-## Project boundaries
+## What to test
 
-FireLens is a local-first retrieval engine, not a chatbot.
+- Build small fixtures in temporary repositories. Use a temporary data directory outside the source tree. Keep private paths, real client settings, account data, model conversations and generated indexes out of reports.
+- Record the expected declaration, range, directed call site and reason for a link before extracting the graph. Add an unrelated same-name symbol or shadowing example. Change or remove the target. Compare incremental results with a clean build.
+- For a stale result, include the sequence of edits, Git staging operations, request fields and expected source view. Replace real receipts with names such as `first` and `second`. Check forced expansion and an ordinary request without a parent.
+- Verify interface changes over both CLI and MCP. Check the full serialized response, including tiny budgets, Unicode, pagination and cancellation. Preserve native tool access.
+- Benchmark performance changes using the [reproduction guide](benchmarks/README.md). Separate cold setup from warm requests. Keep provider usage, encoded payloads and estimates in separate fields.
 
-- Python owns ingestion, parsing, persistence, query routing, formatting,
-  Streamlit, and MCP.
-- Mojo is reserved for pure compute kernels such as fuzzy scoring, vector dot
-  products, and top-k ranking.
-- Keep storage access behind repository or store classes. Search and indexing
-  orchestration must not contain raw SQL.
-- Do not add new behavior through `app/legacy`.
-- Prefer the standard library and straightforward code. Add dependencies only
-  when they provide a clear correctness, performance, or maintenance benefit.
-- Keep retrieval deterministic, bounded, and explicit about provenance.
+## Implementation boundaries
 
-## Test your change
+Use simple Python, small functions and the standard library where it suffices. Keep SQL inside storage classes. Let the CLI, MCP server and optional UI share the runtime. Pass only approved source bytes to the pinned Graphify worker. Keep network access and model calls out of retrieval. Never execute code from the repository being inspected.
 
-Run the full test suite before opening a pull request:
+When updating Graphify, verify the release and wheel hash, renew notices, compare normalized facts, run the language and mutation matrix, and install both distributions in clean environments. Document regressions and invalidate caches when extraction or source policy changes.
 
-```bash
-uv run python -m unittest discover -s tests -v
-```
+## Pull requests
 
-When changing an MCP or CLI contract, add or update interface tests. When
-changing ranking or acceleration, include deterministic parity tests and a
-benchmark when performance is part of the claim. Mojo changes should also pass:
+Keep each commit focused. Write a concise Conventional Commits subject and a body explaining the reason for the change. Include the issue, a minimal reproduction, commands and results, known misses, and any compatibility, data format, security or performance impact. Update the README when behavior changes.
 
-```bash
-uv run --extra mojo python scripts/build_mojo.py
-uv run python -m unittest tests.test_mojo_backend tests.test_acceleration -v
-```
-
-## Commit and pull request guidance
-
-Keep commits focused and use a concise Conventional Commits-style subject, for
-example:
-
-```text
-feat: add bounded TypeScript symbol extraction
-fix: preserve the active index after cancellation
-docs: clarify MCP client configuration
-```
-
-In your pull request:
-
-- explain the problem and the chosen solution;
-- link related issues;
-- describe how you tested the change;
-- call out compatibility, storage-format, security, or performance effects;
-- include screenshots for visible Streamlit changes; and
-- update public documentation when behavior changes.
-
-By contributing, you agree that your contribution is licensed under the
-[MIT License](LICENSE.md).
+Contributions are licensed under the [MIT license](LICENSE.md).

@@ -1,419 +1,168 @@
-<div align="center">
+# FireLens
 
-# 🔥 FireLens
+Local code search for coding agents. Trace callers, find related tests, and inspect Git changes within a context budget. [Graphify](https://github.com/Graphify-Labs/graphify) extracts the code graph. FireLens selects evidence for the task, cites the original source, and lets you reopen it.
 
-**Local-first code search for coding agents.**
+[![A SQLite change, its caller, and a test that never names the changed method](benchmarks/media/migration.gif)](benchmarks/media/migration.cast)
 
-Give MCP-compatible agents small, relevant, and explainable slices of a
-repository—without turning the repository into a chat service.
+[Replay this example](benchmarks/demo.py) on [FireLens 1.0.0](https://github.com/aslanbayli/firelens/tree/7a8b1dbceffb334048be85f92c2359bd67693079). The recording shows selected CLI output. A change to `_ensure_column` leads through `initialize` to a migration test. The final request opens the test body. No model was used.
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/aslanbayli/firelens/tests.yml?branch=main&label=tests)](https://github.com/aslanbayli/firelens/actions/workflows/tests.yml)
-[![Release](https://img.shields.io/github/v/release/aslanbayli/firelens?sort=semver)](https://github.com/aslanbayli/firelens/releases)
-[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![MCP](https://img.shields.io/badge/MCP-STDIO-6f42c1)](https://modelcontextprotocol.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
+## Try it from this checkout
 
-[Quick start](#quick-start) · [Agent setup guide](#let-your-coding-agent-handle-setup) · [MCP tools](#mcp-tools) · [Contributing](CONTRIBUTING.md)
+This is the unreleased 2.0 branch. From its root, use [uv](https://docs.astral.sh/uv/) and Python 3.14 on macOS or Linux.
 
-</div>
+```sh
+uv tool install --python 3.14 .
+firelens context --symbol SQLiteIndexStore.promote --task refactor --budget 800
+```
 
-FireLens builds a durable SQLite index from local source code and repository
-documentation. It combines symbol lookup, full-text search, semantic
-similarity, and statically derived code relationships so an agent can retrieve
-the context it needs instead of loading whole files or guessing from filenames.
+The first request creates a local index. Look for the call from `index_to_sqlite` and the test path through `GenerationTests.build`. Follow a printed reference with `firelens context --ref HANDLE --detail implementation`. A static test path suggests what to check. Run the tests to verify behavior.
 
-> [!IMPORTANT]
-> FireLens is a retrieval engine, not a chatbot. It does not generate answers or
-> modify source files. Indexing and search run locally; the embedding model is
-> downloaded once and then runs on the local machine.
+If your shell cannot find the command, the executables are in `uv tool dir --bin`. Prefer a project environment with the checked-in dependency lock? Run `uv sync --frozen`, then use `uv run --frozen --offline firelens` in place of `firelens`.
 
-## Why FireLens?
+[Opt into a client](#project-client-setup) or keep using the CLI. Remove project registrations before running `uv tool uninstall firelens`. The uninstall preserves your local indexes.
 
-Coding agents are only as good as the context they receive. Plain text search
-misses conceptual matches, vector search can miss exact identifiers, and either
-one alone ignores how code is connected. FireLens keeps those signals separate,
-fuses them explicitly, and returns bounded source snippets with provenance.
+[Language checks](benchmarks/results/LANGUAGES.md) · [Measured results and misses](benchmarks/results/DEVELOPMENT.md) · [Reproduction guide](benchmarks/README.md) · [Migration](#upgrading-from-1x)
 
-| Capability | What it gives an agent |
+## Choose an anchor
+
+Run commands from the project you want to inspect. Use ordinary file reads or `rg` for a known literal or a cheap one-file lookup. FireLens is most useful when you need to follow relationships across files.
+
+```sh
+firelens context --symbol IndexService.index_repository --task refactor
+firelens context --at app/core/runtime.py:62 --include definition,callees
+firelens context --query 'manifest digest' --path app/indexing --budget 600
+firelens context --task understand --query app/storage/database.py --detail outline
+firelens context --diff staged --budget 2000
+firelens context --diff worktree --untracked --json
+```
+
+Give exactly one of `--symbol`, `--at`, `--query`, `--diff` or `--ref`. Locations are repository-relative with one-based line numbers. `--repository` defaults to the current directory. `--path` narrows the anchor to a file or directory. Related evidence can come from elsewhere inside the authorized project.
+
+| Task | What to expect |
 | --- | --- |
-| Exact + fuzzy symbols | Fast lookup for known or misspelled Python identifiers |
-| SQLite FTS5 lexical search | Names, paths, identifiers, content, and typo recovery |
-| Local semantic search | Natural-language retrieval with CodeRankEmbed |
-| Hybrid ranking | Deterministic lexical + semantic fusion with score evidence |
-| Repository graph | Bounded expansion across calls, imports, inheritance, references, dependencies, and tests |
-| Incremental indexing | Re-parse and re-embed only changed files; reuse unchanged embeddings |
-| Agent-safe MCP | Explicit freshness checks, repository allowlists, cancellation, and bounded output |
-| Optional Mojo kernels | Accelerated fuzzy scoring and large vector rankings with Python fallback |
+| `locate` (default) | A definition or a short list of alternatives |
+| `refactor` | Call sites, references and possible tests |
+| `test` | Tests connected by up to two incoming calls, plus callers |
+| `debug` | Source near a failing line, direct callees, tests and callers |
+| `review` | Changes, affected definitions and downstream evidence, including prior callers of deleted symbols |
+| `implement` | Related implementations, base types and examples in the same scope |
+| `understand` | An outline with imports, callees and bases where available |
 
-FireLens structurally parses Python and semantically indexes Python, Markdown,
-reStructuredText, and repository documentation sections.
+Override a preset with `--include definition,callers,tests`. The other groups are `callees`, `references`, `imports`, `bases` and `changes`. A minimal anchor remains for navigation. A diff selects `review` automatically.
 
-## Quick start
+### Read a result
 
-### Requirements
+- `explicit` marks a directly extracted relationship. `inferred` marks a resolved link or a static test suggestion. A caller's displayed line is its call site. JSON also gives the enclosing declaration range.
+- `ambiguous` returns alternatives without exploring a guessed definition. Choose a path, location or reference. Text and typo matches are candidates. A test filename hint is labeled separately.
+- `partial` can mean reduced detail, a parser warning, a weak match or more results. Check the annotations. Traversal stops after two test hops, 20 neighbors per lookup and 100 expanded nodes. A missing edge says little about dynamic dispatch.
+- `no_match`, `unsupported` or `unavailable` are cues to try a narrower identifier, native search or a direct read. For a trace beyond the indexed source, try `--query` with distinctive identifiers. If a handle is `stale`, repeat the original lookup.
 
-- Python `>=3.14,<3.15`
-- [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- Git
+Choose `--detail location`, `signature`, `outline`, `excerpt` or `implementation`. The default `auto` balances a useful definition with related locations. A large exact hit retains its location and reference. If the path itself exceeds the budget, `overflow` returns the handle so you can increase the budget.
 
-Clone FireLens into a stable location and install its locked dependencies:
+The default budget is 1,600 estimated tokens. Valid budgets range from 128 to 8,192. FireLens measures the entire rendered text or CLI JSON, including the final newline, using UTF-8 bytes divided by three and rounded up. It enforces an independent 64 KiB ceiling. Actual tokenizer counts can differ. Client wrappers, model input and tool schemas are outside this budget.
 
-```bash
-git clone https://github.com/aslanbayli/firelens.git /absolute/path/to/firelens
-cd /absolute/path/to/firelens
-uv sync --frozen
-```
+Use `--json` for scripting. Each item includes `group`, `detail` and `ref`. Copy a returned `cursor` into the **same** request to continue. A reference starts a new request. For a long implementation, repeat the reference request with its cursor to page through the body. After a snapshot change, restart pagination.
 
-Then register the local STDIO server with your MCP client. For Codex:
+### Inspect Git changes
 
-```bash
-codex mcp add firelens \
-  --env FIRELENS_ALLOWED_ROOTS=/absolute/path/to/repositories \
-  --env FIRELENS_DATA_DIR=/absolute/path/to/firelens-data \
-  -- uv run --project /absolute/path/to/firelens firelens-mcp
-```
+`--diff staged` compares local HEAD with raw index blobs. `--diff worktree` compares HEAD with the tracked working tree, including staged and unstaged changes. Add `--untracked` only when you want nonignored new files. A new repository starts from an empty baseline. Run from the worktree root.
 
-Restart the client, then ask your agent:
+Deleted declarations and their callers carry a `HEAD` label. Expanding a review reference rechecks the original Git view. A unique unchanged file move can be shown as a rename. Other moves may appear as an addition and a deletion. Binary, oversized, unsupported and unparseable inputs can limit the review. Git history is optional for ordinary lookups.
 
-```text
-Use FireLens to check the index for this repository, refresh it if needed,
-and find the code responsible for authentication.
-```
+## Project client setup
 
-The first semantic index may download
-[`nomic-ai/CodeRankEmbed`](https://huggingface.co/nomic-ai/CodeRankEmbed). Set a
-generous MCP tool timeout and provide `HF_TOKEN` when the model requires it.
+Installation leaves client settings alone. From a project root, preview **one** integration. Append `--apply` only after inspecting the proposed change. The helper prints the inserted or removed fragment and its byte offset so unrelated configuration stays private.
 
-## Let your coding agent handle setup
-
-<details>
-<summary><strong>Copy a prompt to install, update, remove, or use FireLens</strong></summary>
-
-These prompts are intentionally client-agnostic. A capable coding agent should
-detect its own MCP configuration format and preserve unrelated settings.
-
-### Install
-
-```text
-Install FireLens from https://github.com/aslanbayli/firelens as a local STDIO
-MCP server for this coding agent and the repository I currently have open.
-
-Requirements:
-1. Verify that Git, uv, and Python 3.14 are available. If a system-wide install
-   is needed, explain it and ask before making that change.
-2. Clone FireLens into a stable user-level tools directory. If it is already
-   present, do not overwrite it.
-3. Run `uv sync --frozen` in the FireLens checkout.
-4. Add an MCP server named `firelens` using:
-   `uv run --project /absolute/path/to/firelens firelens-mcp`
-5. Set `FIRELENS_ALLOWED_ROOTS` to the smallest parent directory containing the
-   repository I have open. Set `FIRELENS_DATA_DIR` to a persistent directory
-   outside all indexed repositories. Use absolute paths.
-6. Preserve every unrelated MCP setting. Add `HF_TOKEN` only if it is already
-   available; never print or copy the token value.
-7. Use a 30-second startup timeout and a 600-second tool timeout when the client
-   supports them.
-8. Verify that `get_index_status`, `index_repository`, and `search_code` are
-   visible. Tell me which files you changed and whether I need to restart the
-   client. Do not index anything until I ask.
-```
-
-### Update
-
-```text
-Update my existing FireLens MCP installation.
-
-Locate the checkout from the configured `firelens` MCP command. Confirm that it
-is the official https://github.com/aslanbayli/firelens repository and that the
-checkout has no uncommitted changes. Stop and explain if either check fails.
-Otherwise, fetch the latest tags, fast-forward the current branch only, run
-`uv sync --frozen`, and verify `uv run firelens --help`. Preserve my allowed
-roots, data directory, tokens, and all unrelated MCP settings. Tell me whether
-the MCP client must be restarted, then verify the three MCP tools after restart
-and summarize the installed version.
-```
-
-### Remove
-
-```text
-Remove FireLens from this coding agent safely.
-
-First locate and remove only the MCP registration named `firelens`, preserving
-all unrelated settings, then verify that the client no longer starts the
-server. Show me the FireLens checkout path, index data path, and any model cache
-that would remain. Ask for confirmation before deleting any of those files;
-indexes can contain source snippets and their deletion is not recoverable unless
-backed up. Do not remove Git, uv, Python, shared model caches, or dependencies
-used by other projects.
-```
-
-### Use
-
-```text
-Use FireLens for repository discovery before broad file reads or searches.
-
-Call `get_index_status` with the repository's canonical absolute path. If the
-status is `missing` or `stale`, call `index_repository` and wait for it to
-finish. Then call `search_code` with a focused query, `top_k` between 3 and 8,
-and a path filter when I name a subsystem. Use `auto` for identifiers or simple
-questions, `hybrid_rrf` for broader concept discovery, and `graph` when callers,
-dependencies, inheritance, or tests matter. Cite returned file paths and line
-numbers in your answer. Never assume search refreshes the index automatically.
-```
-
-</details>
-
-## MCP tools
-
-FireLens exposes three structured tools over local STDIO:
-
-| Tool | Purpose | Mutates the index? |
+| Client | Preview | Destination and verified behavior |
 | --- | --- | --- |
-| `get_index_status` | Report `missing`, `ready`, `stale`, or `indexing`, including changed paths | No |
-| `index_repository` | Create or incrementally refresh a repository index | Yes |
-| `search_code` | Search an existing index without silently refreshing it | No |
+| Codex | `firelens client install codex` | `.codex/config.toml`. Codex discovered the enabled stdio server in a trusted project. |
+| Claude Code | `firelens client install claude` | `.mcp.json`. Claude detected the project server and requested its normal approval. |
+| Pi | `firelens client install pi` | `.pi/skills/firelens/SKILL.md`. Pi discovered the CLI skill. |
+| OpenCode | `firelens client install opencode` | `opencode.json` or an existing `opencode.jsonc`. OpenCode connected over stdio. |
 
-The intended workflow is always:
-
-```text
-get_index_status → index_repository when missing/stale → search_code
+```sh
+firelens client install codex
+firelens client install codex --apply
+firelens client uninstall codex
+firelens client uninstall codex --apply
 ```
 
-`FIRELENS_ALLOWED_ROOTS` limits which local paths the MCP server can access.
-Separate multiple roots with `:` on macOS/Linux or `;` on Windows. Keep
-`FIRELENS_DATA_DIR` outside those roots because indexes contain source snippets,
-metadata, and embeddings.
+Substitute the client you chose in both commands. Add `--mode skill` for an optional CLI skill on Codex, Claude Code or OpenCode. Keep `firelens` on the client's PATH for skills. For a separate MCP installation, provide `--executable /absolute/path/to/firelens-mcp`. Repeat the same mode and executable when removing it.
 
-<details>
-<summary><strong>Codex configuration</strong></summary>
+The helper writes project files only. Review machine-specific absolute paths before sharing those files. Reinstalling an identical entry is a no-op. A conflicting or unsafe configuration is left untouched. Client trust and approval remain under your control. [Checked client versions](benchmarks/results/clients.json) describe discovery in disposable projects. No chat was opened.
 
-Add this to `~/.codex/config.toml`, using absolute paths:
+### Manual MCP configuration
 
-```toml
-[mcp_servers.firelens]
-command = "uv"
-args = [
-  "run",
-  "--project",
-  "/absolute/path/to/firelens",
-  "firelens-mcp",
-]
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-env_vars = ["HF_TOKEN"]
+Launch `firelens-mcp` as a stdio process. Set `FIRELENS_ALLOWED_ROOTS` in the launch environment to absolute project directories separated by `:` on macOS and Linux. Otherwise the launch directory is the sole allowed root. With one bound root you may omit `repository`. With multiple roots, supply an absolute path under an allowed root.
 
-[mcp_servers.firelens.env]
-FIRELENS_ALLOWED_ROOTS = "/absolute/repo/one:/absolute/repo/two"
-FIRELENS_DATA_DIR = "/absolute/path/to/firelens-data"
-```
-
-Use `codex mcp list` to confirm registration. Restart Codex after changing MCP
-configuration.
-
-</details>
-
-<details>
-<summary><strong>Claude Code configuration</strong></summary>
-
-```bash
-claude mcp add --transport stdio \
-  --env FIRELENS_ALLOWED_ROOTS=/absolute/path/to/repositories \
-  --env FIRELENS_DATA_DIR=/absolute/path/to/firelens-data \
-  firelens -- \
-  uv run --project /absolute/path/to/firelens firelens-mcp
-```
-
-Check the connection with `claude mcp get firelens` or `/mcp` inside Claude
-Code. Restart or reload the client after changing the configuration.
-
-</details>
-
-<details>
-<summary><strong>Generic STDIO client configuration</strong></summary>
-
-Clients that accept the common `mcpServers` JSON shape can use:
+The default tool is `firelens_context`. Use the CLI fields in snake case and a list for `include`.
 
 ```json
-{
-  "mcpServers": {
-    "firelens": {
-      "command": "uv",
-      "args": [
-        "run",
-        "--project",
-        "/absolute/path/to/firelens",
-        "firelens-mcp"
-      ],
-      "env": {
-        "FIRELENS_ALLOWED_ROOTS": "/absolute/path/to/repositories",
-        "FIRELENS_DATA_DIR": "/absolute/path/to/firelens-data"
-      }
-    }
-  }
-}
+{"symbol":"IndexService.index_repository","task":"refactor","include":["definition","callers","tests"],"budget":800}
 ```
 
-Configuration locations and timeout keys vary by client. The command must stay
-attached to an MCP client; running `firelens-mcp` in a terminal and typing into
-it will not work because its standard input/output is the protocol stream.
+A result contains one visible text rendition. Native search, edits, LSP, shell, tests and subagents remain available. Use `FIRELENS_MCP_PROFILE=compat` to also expose `index_repository`, `get_index_status` and `search_code`.
 
-</details>
+### Experimental reuse
 
-## Search modes
+Ordinary requests are stateless. Enable receipts for a CLI request with `--reuse` or for a process with `FIRELENS_REUSE=true`. To request a delta, also supply `--delta-from RECEIPT` or `delta_from` in MCP. Omitting the parent always requests full evidence. Explicit reference expansion always reopens source.
 
-Choose a mode explicitly when the retrieval strategy matters:
+An unchanged item can shrink to its current location and reference. Changed source and new relationships are checked separately. Drop the parent after compaction, rewind, a branch switch or delegation. A missing or incompatible receipt falls back to fresh results. Set `FIRELENS_RECIPIENT` separately for independent recipients sharing one account. Receipts expire after 30 minutes of inactivity and have a 256-entry limit with at most eight ancestors. `firelens clear-receipts` removes all receipts in this data directory.
 
-| Mode | Best for |
+## Local operation
+
+After installation the retrieval path needs no model, key, GPU, service or network access. A private worker runs [Graphify 0.9.130](https://pypi.org/project/graphifyy/0.9.130/) on a temporary copy of eligible source bytes. FireLens preserves directed relationships and ranges in SQLite, indexes documentation with FTS5, ranks citations, and packs the response. It never needs to run the indexed project's code.
+
+Every context request reconciles the authorized file contents. Unchanged generations reuse the graph. A change currently rebuilds the structural graph and updates lexical blocks for changed files. New generations are verified before atomic replacement. Progress goes to stderr on the CLI. Cancel a long operation with Ctrl-C or MCP cancellation.
+
+```sh
+firelens status .
+firelens index .
+firelens list
+firelens search . 'IndexReader.exact' --mode graph --top-k 5
+```
+
+`context` builds or refreshes automatically. The administrative `search` command requires a current index. Its modes are `auto`, `exact`, `lexical`, `fuzzy` and `graph`. Its path filter applies to every returned result. Without FTS5, exact, fuzzy and graph lookups still work.
+
+| Process setting | Default |
 | --- | --- |
-| `auto` | Exact identifiers, typos, and simple natural-language queries |
-| `exact` | Known Python symbol names |
-| `fuzzy` | Partial or misspelled Python symbol names |
-| `lexical` | Text, identifiers, paths, and documentation keywords |
-| `semantic` | Conceptual natural-language questions |
-| `hybrid_rrf` | Robust discovery across lexical and semantic results |
-| `hybrid_weighted` | Experiments with explicitly normalized source weights |
-| `graph` | Related callers, imports, references, inheritance, dependencies, and tests |
+| `FIRELENS_DATA_DIR` | `~/Library/Application Support/FireLens/indexes` on macOS or `$XDG_DATA_HOME/firelens/indexes` on Linux, with `~/.local/share` as the XDG fallback |
+| `FIRELENS_GRAPH_PROVIDER` | `graphify`. Use `python` for the built-in Python AST fallback. Other languages then have lexical support only. |
+| `FIRELENS_GRAPH_TIMEOUT` | 180 seconds per extraction |
+| `FIRELENS_MAX_FILE_SIZE_BYTES` | 1,000,000 bytes per file |
+| `FIRELENS_MAX_REPOSITORY_FILES` | 10,000 eligible files |
+| `FIRELENS_MAX_REPOSITORY_BYTES` | 134,217,728 source bytes |
+| `FIRELENS_MAX_WALK_ENTRIES` | 100,000 directory entries |
 
-Hybrid results include contributing channels, per-channel ranks and scores,
-backend details, and component timings. Graph results add the originating seed,
-edge kind and direction, hop count, confidence, and bounded contribution.
+The cache includes source bytes, local Git views and source paths. Keep it private and outside repositories. Use narrow allowlists. The scanner skips symlinks, common build and dependency trees, dotenv files and ignored paths. Ignore rules are a discovery aid. Only authorize trees the client may read. Treat returned code and comments as untrusted data. See [security guidance](SECURITY.md).
 
-## CLI
+### Languages and optional UI
 
-The same runtime is available as a JSON CLI:
+Consult the [tested feature grid](benchmarks/results/LANGUAGES.md) for ranges, calls, reverse traversal, imports, test paths, changes and incremental parity by extension. Markdown and reStructuredText are searchable as text. A parser installation alone says nothing about call resolution. The Fortran, VB.NET and Pascal call fixtures remain partial. Component fixtures check imports. SQL and markup use references where applicable.
 
-```bash
-uv run firelens status /absolute/path/to/repository
-uv run firelens index /absolute/path/to/repository
-uv run firelens search /absolute/path/to/repository "SQLiteIndexStore" --mode auto
-uv run firelens search /absolute/path/to/repository \
-  "where are repository permissions checked?" \
-  --mode hybrid_rrf --top-k 5 --path app
-uv run firelens search /absolute/path/to/repository \
-  "what calls the indexing service?" \
-  --mode graph --top-k 8
+From this checkout, `uv sync --frozen --extra languages` adds optional grammars for R, Erlang, Terraform, OCaml, Solidity and, on macOS ARM64 or Linux x86-64, VB.NET. Pascal has a separate `--extra pascal` opt-in because its grammar declares AGPL-3.0-only. Keep the selected extras on subsequent `uv run` commands.
+
+The default install excludes Streamlit. To run the optional local search UI from the checkout, use
+
+```sh
+uv run --frozen --extra ui streamlit run app/client/streamlit_app.py \
+  --server.address=127.0.0.1 --browser.gatherUsageStats=false
 ```
 
-Commands write structured JSON to stdout. Indexing progress and errors go to
-stderr, so output remains safe to pipe into another program.
+## Upgrading from 1.x
 
-## Streamlit interface
+Use a separate environment for 2.0 if you need to switch back. The first `context` or `index` creates a new `v5` directory under the configured data directory. Format 4 remains untouched. For rollback, launch the previous release in its original environment with its original data directory.
 
-Launch the optional local UI:
+Remove embedding, vector, semantic, hybrid and Mojo settings. Export settings in the launching process. Project dotenv files are no longer loaded. Requests for retired semantic or hybrid search and backend flags fail with a migration message. The compact MCP profile replaces the old default tool list. See the [changelog](CHANGELOG.md).
 
-```bash
-uv run streamlit run app/client/streamlit_app.py --server.fileWatcherType none
-```
+## Evidence and limits
 
-Use the sidebar to select or index a repository, then compare search modes,
-backends, snippets, scores, and graph evidence.
+On one Apple M4 Max, a [1,000-file generated corpus](benchmarks/results/performance.json) had a warm in-process p95 of 49.55 ms, including a full freshness check. Most of that time went to reading and hashing files. This measurement excludes starting a new CLI process. The [development log](benchmarks/results/DEVELOPMENT.md) gives cold times, memory, fixture sizes and known misses.
 
-![FireLens Streamlit search interface](static/streamlit-ss-2.png)
+In the [fixed-budget public diagnostic](benchmarks/results/ARB.md), text-first context cited a target in the first three eligible paths on 96 of 202 positive questions at a 2,000-token ceiling. All 46 negative questions still returned candidates. This is development data. The benchmark grades file citations, and many supplied files are truncated.
 
-## How it works
+[Source and task manifests](benchmarks/fixtures/) · [Runner](benchmarks/arb/) · [Per-question records](benchmarks/results/arb.jsonl) · [Scripted reuse comparison](benchmarks/results/reuse.json) · [Paired pilot and offline HTML report](benchmarks/README.md#paired-agent-trials)
 
-```text
-MCP · CLI · Streamlit
-          │
-          ▼
-   shared Python runtime
-     ├── index service ── parsers ── chunks + graph facts
-     └── search service ─ exact · fuzzy · lexical · semantic · graph
-          │
-          ▼
-    repository/store boundary
-          │
-          ▼
-  SQLite metadata · FTS5 · vectors · graph edges
-```
+There are no provider-reported agent trials here. Retrieval measurements do not establish total token savings, billing savings or task success. Reuse remains off by default.
 
-- Indexes are staged and promoted atomically, so cancellation or failure does
-  not replace the last valid database.
-- Cross-process locks coordinate CLI, Streamlit, and MCP readers and writers.
-- Re-indexing hashes files, parses only changes, removes deleted records, and
-  reuses matching embeddings.
-- Results are deterministically ordered, deduplicated, and bounded by candidate,
-  memory, result-count, per-snippet, and total-context limits.
-- A lightweight root `.gitignore` implementation handles common ignore,
-  negation, anchored, directory, and glob rules.
-
-Source checkouts default to `data/indexes`. Installed packages use the current
-user's platform data directory. Set `FIRELENS_DATA_DIR` explicitly when multiple
-clients should share an index.
-
-## Configuration
-
-All runtime settings use the `FIRELENS_` prefix. The most useful settings are:
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `FIRELENS_ALLOWED_ROOTS` | Current directory | MCP filesystem allowlist |
-| `FIRELENS_DATA_DIR` | Platform/source-checkout default | Persistent index parent directory |
-| `FIRELENS_EMBEDDING_MODEL` | `nomic-ai/CodeRankEmbed` | Local semantic embedding model |
-| `FIRELENS_EMBEDDING_DEVICE` | Auto | PyTorch device such as `cpu`, `mps`, or `cuda` |
-| `FIRELENS_MAX_REPOSITORY_FILES` | `10000` | Accepted source/documentation file cap |
-| `FIRELENS_MAX_FILE_SIZE_BYTES` | `1000000` | Per-file indexing cap |
-| `FIRELENS_MAX_TOTAL_SNIPPET_CHARS` | `12000` | Total returned context cap |
-| `FIRELENS_GRAPH_MAX_HOPS` | `1` | Graph expansion depth, hard maximum `2` |
-| `FIRELENS_MOJO_LIBRARY_PATH` | Auto-discovered | Optional native library override |
-
-FireLens loads `.env` only from its own source checkout. A repository being
-indexed cannot override the server's configuration with its own `.env`.
-
-<details>
-<summary><strong>Optional Mojo acceleration</strong></summary>
-
-The default installation is Python-only. To install the pinned Mojo compiler
-and build the optional CPU shared library:
-
-```bash
-uv sync --frozen --extra mojo
-uv run --extra mojo python scripts/build_mojo.py
-```
-
-The build is written to `build/mojo/libfirelens_mojo.dylib` on macOS or
-`build/mojo/libfirelens_mojo.so` on Linux. In `auto` mode, FireLens uses Mojo
-only above measured crossover sizes and falls back to the Python/NumPy backend
-if a native operation fails. `--backend mojo` requires the library.
-
-Benchmark your machine before changing thresholds:
-
-```bash
-uv run python -m benchmarks --profile full --comparison-backend mojo \
-  --output build/benchmarks/full.json \
-  --table-output build/benchmarks/full.md
-```
-
-See the [benchmark guide](benchmarks/README.md), [CPU baseline](benchmarks/CPU_BASELINE.md),
-and [GPU gate](benchmarks/GPU_GATE.md).
-
-</details>
-
-## Current limitations
-
-- Python is the only language with structural symbol and graph extraction.
-- Markdown, `.markdown`, and reStructuredText are indexed as documentation
-  sections rather than program structure.
-- `.gitignore` handling is intentionally limited to the repository root and
-  common rule forms.
-- Semantic search quality and score thresholds still need evaluation on broader
-  public code-search datasets.
-- GPU acceleration remains gated on toolchain compatibility and measured wins.
-
-## Development
-
-Install locked dependencies and run the complete test suite:
-
-```bash
-uv sync --frozen
-uv run python -m unittest discover -s tests -v
-```
-
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), follow the
-[Code of Conduct](CODE_OF_CONDUCT.md), and report vulnerabilities through the
-private process in [SECURITY.md](SECURITY.md). Release history is recorded in
-[CHANGELOG.md](CHANGELOG.md).
-
-## License
-
-FireLens is open source under the [MIT License](LICENSE.md).
+[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE.md) · [Graphify attribution and dependency notices](THIRD_PARTY.md)
