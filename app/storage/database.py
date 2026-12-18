@@ -118,6 +118,27 @@ class IndexReader:
     def manifest(self) -> dict[str, str]:
         return dict(self._db.execute("SELECT path,digest FROM files"))
 
+    def audit_digests(self) -> dict[str, str]:
+        """Compare logical content across builds, ignoring row IDs and timestamps."""
+        queries = {
+            "files": "SELECT path,language,digest,lines FROM files ORDER BY path",
+            "symbols": """SELECT id,path,language,kind,name,qualified_name,start,end,is_test,
+                            start_byte,end_byte,signature_end FROM symbols ORDER BY id""",
+            "edges": "SELECT * FROM edges ORDER BY 1,2,3,4,5,6,7,8",
+            "unresolved": "SELECT * FROM unresolved ORDER BY 1,2,3,4,5",
+        }
+        if self.metadata["fts5"]:
+            queries["blocks"] = "SELECT * FROM blocks ORDER BY path,start,end"
+        result = {}
+        for name, query in queries.items():
+            digest = hashlib.sha256()
+            for row in self._db.execute(query):
+                digest.update(
+                    json.dumps(tuple(row), separators=(",", ":")).encode() + b"\n"
+                )
+            result[name] = digest.hexdigest()
+        return result
+
     def source(self, path: str) -> bytes | None:
         row = self._db.execute(
             "SELECT content FROM files WHERE path=?", (path,)
