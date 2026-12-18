@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import platform
 import resource
 import statistics
@@ -139,13 +140,29 @@ def subject(root, data, count):
     }
 
 
-def resident(pid):
+def processes():
+    """Yield PID, parent and resident bytes, including in minimal Linux images."""
+    if sys.platform == "linux":
+        page = os.sysconf("SC_PAGE_SIZE")
+        for path in Path("/proc").glob("[0-9]*/stat"):
+            try:
+                # Field 2, the process name, can contain spaces and parentheses.
+                fields = path.read_bytes().rsplit(b") ", 1)[1].split()
+                yield int(path.parent.name), int(fields[1]), int(fields[21]) * page
+            except (OSError, ValueError, IndexError):
+                continue
+        return
     output = subprocess.check_output(["ps", "-A", "-o", "pid=,ppid=,rss="], text=True)
-    children = {}
-    sizes = {}
     for row in output.splitlines():
         ident, parent, size = map(int, row.split())
-        sizes[ident] = size * 1024
+        yield ident, parent, size * 1024
+
+
+def resident(pid):
+    children = {}
+    sizes = {}
+    for ident, parent, size in processes():
+        sizes[ident] = size
         children.setdefault(parent, []).append(ident)
     todo = [pid]
     total = 0
@@ -156,12 +173,61 @@ def resident(pid):
     return total
 
 
-def benchmark(count, deny_network):
+def observe(command, home, deny_network, *, cwd=None):
+    """Sample outside the subject so the macOS sandbox can deny process listing."""
+    if deny_network:
+        command = [
+            "sandbox-exec",
+            "-p",
+            "(version 1) (allow default) (deny network*)",
+            *command,
+        ]
+    env = {"PATH": os.defpath, "HOME": str(home)}
+    peak = 0
+    with tempfile.TemporaryFile(mode="w+") as log:
+        started = time.perf_counter()
+        with subprocess.Popen(command, stdout=log, env=env, cwd=cwd) as proc:
+            while proc.poll() is None:
+                peak = max(peak, resident(proc.pid))
+                try:
+                    proc.wait(timeout=0.05)
+                except subprocess.TimeoutExpired:
+                    pass
+        duration = elapsed(started)
+        if proc.returncode or not peak:
+            raise RuntimeError("Timing worker failed or could not be measured")
+        log.seek(0)
+        return log.read(), peak, round(duration, 3)
+
+
+def benchmark(count, deny_network, firelens=None):
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp).resolve()
         root = base / "source"
         identity, size = corpus(root)
-        peak = 0
+        cli = None
+        if firelens:
+            response, peak, duration = observe(
+                [
+                    firelens.resolve(),
+                    "context",
+                    "--symbol",
+                    "pkg_000.pricing.discount",
+                    "--task",
+                    "refactor",
+                    "--budget",
+                    "1600",
+                ],
+                base,
+                deny_network,
+                cwd=root,
+            )
+            if (
+                "caller pkg_000/checkout.py:4" not in response
+                or "test_total" not in response
+            ):
+                raise AssertionError("Unexpected evidence from the installed command")
+            cli = dict(first_usable_result_ms=duration, sampled_peak_tree_bytes=peak)
         command = [
             sys.executable,
             "-m",
@@ -171,34 +237,20 @@ def benchmark(count, deny_network):
             "--samples",
             str(count),
         ]
-        if deny_network:
-            command = [
-                "sandbox-exec",
-                "-p",
-                "(version 1) (allow default) (deny network*)",
-                *command,
-            ]
-        with (
-            tempfile.TemporaryFile(mode="w+") as log,
-            subprocess.Popen(command, stdout=log) as proc,
-        ):
-            while proc.poll() is None:
-                peak = max(peak, resident(proc.pid))
-                try:
-                    proc.wait(timeout=0.05)
-                except subprocess.TimeoutExpired:
-                    pass
-            if proc.returncode:
-                raise RuntimeError("Timing worker failed")
-            log.seek(0)
-            data = json.load(log)
-        cpu = platform.processor()
+        text, peak, _ = observe(command, base, deny_network)
+        data = json.loads(text)
+        cpu = platform.processor() or platform.machine()
         if sys.platform == "darwin":
             cpu = subprocess.check_output(
                 ["sysctl", "-n", "machdep.cpu.brand_string"], text=True
             ).strip()
+        if sys.platform == "linux" and Path("/sys/class/net").is_dir():
+            data["loopback_only"] = {
+                p.name for p in Path("/sys/class/net").iterdir()
+            } == {"lo"}
         data.update(
-            network_disabled=deny_network,
+            network_disabled=deny_network or data.get("loopback_only", False),
+            installed_cli=cli,
             cpu=cpu,
             corpus_sha256=identity,
             source_bytes=size,
@@ -216,6 +268,11 @@ def main():
         help="Disable networking for the timed process tree on macOS",
     )
     parser.add_argument("--samples", type=int, default=40)
+    parser.add_argument(
+        "--firelens",
+        type=Path,
+        help="Also time a fresh installed CLI process and cold cache",
+    )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--subject", type=Path, help=argparse.SUPPRESS)
     options = parser.parse_args()
@@ -230,7 +287,7 @@ def main():
             )
         )
         return
-    data = benchmark(options.samples, options.deny_network)
+    data = benchmark(options.samples, options.deny_network, options.firelens)
     text = json.dumps(data, indent=2)
     if options.output:
         options.output.write_text(text + "\n")
