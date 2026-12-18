@@ -156,14 +156,14 @@ On this small-file workload median edit time fell 25.1%, median initial indexing
 
 ## M6 client and distribution checks
 
-The installed application is FireLens 2.0.0 at `6c4c2b3`. The [package verifier](../package_smoke.py) and distributions for the table were built at `b381f92`. All four checks used the same wheel and source archive. Each JSON file includes the measured artifact hashes, installed versions, declared licenses and timings by installation method. Subsequent changes to documentation, tests and reports can change package digests. The checks used CPython 3.14.3 and local dependency wheels, with networking denied after setup.
+The [package verifier](../package_smoke.py) exercised FireLens 2.0.0 built at `1df24e1`. We pinned the wheel timestamp to the last commit affecting its contents. The [offline rebuild](../README.md#distribution-and-client-checks) from the resulting source distribution produced a byte-identical wheel. All four checks used the same wheel and source archive. Each JSON file includes the measured artifact hashes, installed versions, declared licenses and timings by installation method. Subsequent changes to documentation, tests and reports can change package digests. The checks used CPython 3.14.3 and local dependency wheels, with networking denied after setup.
 
 | Platform and verifier | Install methods passed | Installed wheel files | First query on four files |
 | --- | ---: | ---: | ---: |
-| [macOS ARM64 · uv 0.9.30](install-macos.json) | 3/3 | 152.1 MiB | 1.26 s |
-| [macOS ARM64 · pip 26.3.1](install-macos-pip.json) | 3/3 | 152.0 MiB | 1.31 s |
-| [Linux ARM64 VM · uv 0.9.30](install-linux-arm64.json) | 3/3 | 195.8 MiB | 0.97 s |
-| [Linux x86-64 emulated · pip 25.3](install-linux-amd64.json) | 3/3 | 202.0 MiB | 16.94 s |
+| [macOS ARM64 · uv 0.9.30](install-macos.json) | 3/3 | 152.1 MiB | 1.48 s |
+| [macOS ARM64 · pip 26.3.1](install-macos-pip.json) | 3/3 | 152.0 MiB | 1.33 s |
+| [Linux ARM64 VM · uv 0.9.30](install-linux-arm64.json) | 3/3 | 195.8 MiB | 1.12 s |
+| [Linux x86-64 emulated · pip 25.3](install-linux-amd64.json) | 3/3 | 202.0 MiB | 12.58 s |
 
 Each installer exercised a wheel, a source distribution and the extracted source directory under separate temporary homes. Each install included 64 distributions. The sizes sum installed files with dependencies. All passed help, status, index, search, first context, forced expansion, CLI/MCP equality, notice checks, source-tree cleanliness and uninstall. The wheel contains 52 application files plus package metadata and notices. Benchmarks and tests ship in the source distribution. No wheel was published. Under x86-64 emulation uv faulted before running the tests, so that environment used pip and a wheelhouse with locked runtime hashes. Its elapsed times include emulation and cannot be used to estimate native x86-64 performance.
 

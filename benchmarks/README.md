@@ -160,6 +160,16 @@ uv pip install --offline --no-index --find-links "$run/wheels" \
 
 The second check uses pip in fresh virtual environments. It can also run as `python -m benchmarks.package_smoke --installer pip` with the same arguments on a CPython 3.14 host that already has pip. Each installer must pass the same retrieval, notice and removal checks for the wheel, source distribution and extracted source directory.
 
+For an offline rebuild with the prepared wheelhouse, fix the archive timestamp for the wheel and compare it with a separate build from the source distribution. The recorded run used setuptools 84.2.1, wheel 0.48.0 and packaging 26.4. Repeat the check in clean output directories.
+
+```sh
+export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- app pyproject.toml README.md THIRD_PARTY.md notices LICENSE.md)
+uv build --offline --no-index --find-links "$run/wheels" --out-dir "$run/build"
+uv build --offline --no-index --find-links "$run/wheels" --wheel \
+  "$run/build/"*.tar.gz --out-dir "$run/from-source"
+cmp "$run/build/"*.whl "$run/from-source/"*.whl
+```
+
 Exercise [concurrent CLI requests](worktree_smoke.py) against two Git worktrees sharing a cache directory. The two copies start with identical code. The check exchanges references and receipts between the copies, edits only one of them and forces an explicit reread in each. Every transient `unavailable` response is counted and must contain no evidence. The check fails after four retries.
 
 ```sh

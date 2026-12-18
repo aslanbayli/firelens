@@ -5,19 +5,19 @@
   "scope": "Empty installer caches and disposable homes. Local wheels only. Four-file fixture. No model requests.",
   "artifacts": {
     "firelens-2.0.0-py3-none-any.whl": {
-      "bytes": 125698,
-      "sha256": "152484f2d9cfe6404a0344b82d0731c1aa631b4e4ba3da40996bba2dbbc240a0"
+      "bytes": 125952,
+      "sha256": "a16b2fd20253187b7969a55d191adcb7621ecf553734155bb5cf6fd8d145687b"
     },
     "firelens-2.0.0.tar.gz": {
-      "bytes": 694777,
-      "sha256": "e27713ffa15ad8dd0f32ffcf9804e84837c3caeee5a4f792e2993e4691c8f546"
+      "bytes": 719105,
+      "sha256": "6ef2bfd399c1563bf71267ff6920d10118aaf6cd3bde8c641f1272a5145b7d8e"
     }
   },
   "wheel": {
-    "install_ms": 381.824,
-    "installed_file_bytes": 205311715,
-    "first_context_ms": 968.547,
-    "warm_cli_json_ms": 124.824,
+    "install_ms": 508.163,
+    "installed_file_bytes": 205312492,
+    "first_context_ms": 1120.215,
+    "warm_cli_json_ms": 139.327,
     "cli_mcp_equal": true,
     "uninstalled": true,
     "provider": "graphifyy@0.9.130",
@@ -282,20 +282,20 @@
     }
   },
   "sdist": {
-    "install_ms": 857.77,
-    "installed_file_bytes": 205311789,
-    "first_context_ms": 1011.978,
-    "warm_cli_json_ms": 147.983,
+    "install_ms": 1179.523,
+    "installed_file_bytes": 205312566,
+    "first_context_ms": 1124.476,
+    "warm_cli_json_ms": 146.958,
     "cli_mcp_equal": true,
     "uninstalled": true,
     "provider": "graphifyy@0.9.130",
     "package_count": 64
   },
   "source": {
-    "install_ms": 1177.827,
-    "installed_file_bytes": 205311847,
-    "first_context_ms": 1348.783,
-    "warm_cli_json_ms": 184.581,
+    "install_ms": 825.717,
+    "installed_file_bytes": 205312624,
+    "first_context_ms": 1201.51,
+    "warm_cli_json_ms": 137.454,
     "cli_mcp_equal": true,
     "uninstalled": true,
     "provider": "graphifyy@0.9.130",
