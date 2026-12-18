@@ -17,8 +17,28 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(Settings().allowed_roots, [Path("/one"), Path("/two")])
 
     def test_process_config_uses_no_repository_dotenv(self):
-        self.assertIsNone(Settings.model_config["env_file"])
+        with self.assertRaises(ValueError):
+            Settings(_env_file="repository-settings.txt")
+        self.assertEqual(Settings(_env_file=None), Settings())
         self.assertFalse(default_data_directory().is_relative_to(Path.cwd()))
+
+    def test_settings_validate_environment_after_applying_explicit_overrides(self):
+        values = {
+            "firelens_graph_timeout": "72",
+            "FIRELENS_REUSE": "true",
+            "FIRELENS_MAX_WALK_ENTRIES": "invalid",
+            "FIRELENS_DATA_DIR": "./private-data",
+            "FIRELENS_UNKNOWN_KEY": "ignored",
+        }
+        with patch.dict(os.environ, values):
+            with self.assertRaises(ValueError):
+                Settings()
+            settings = Settings(max_walk_entries=42, reuse=False)
+            self.assertEqual(settings.max_walk_entries, 42)
+            self.assertFalse(settings.reuse)
+            self.assertTrue(Settings(max_walk_entries=42).reuse)
+            self.assertEqual(settings.graph_timeout, 72)
+            self.assertEqual(settings.data_dir, (Path.cwd() / "private-data").resolve())
 
     def test_retired_environment_keys_warn_without_values(self):
         retired = [

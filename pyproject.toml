@@ -31,7 +31,6 @@ dependencies = [
     "tree-sitter-html==0.23.2",
     "mcp>=2,<3",
     "pydantic>=2.12,<3",
-    "pydantic-settings>=2.3,<3",
 ]
 
 [project.optional-dependencies]

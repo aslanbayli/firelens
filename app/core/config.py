@@ -4,10 +4,9 @@ import os
 import sys
 import warnings
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.indexing.snapshot import Limits
 
@@ -36,15 +35,13 @@ def default_data_directory() -> Path:
     return base / "firelens" / "indexes"
 
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_prefix="FIRELENS_", env_file=None, extra="forbid"
+class Settings(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", validate_default=True, hide_input_in_errors=True
     )
 
     data_dir: Path = Field(default_factory=default_data_directory)
-    allowed_roots: Annotated[list[Path], NoDecode] = Field(
-        default_factory=lambda: [Path.cwd().resolve()]
-    )
+    allowed_roots: list[Path] = Field(default_factory=lambda: [Path.cwd()])
     graph_provider: Literal["graphify", "python"] = "graphify"
     graph_timeout: float = Field(default=180, ge=1, le=1800)
     max_file_size_bytes: int = Field(default=1_000_000, ge=1, le=8_000_000)
@@ -85,18 +82,29 @@ class Settings(BaseSettings):
             raise ValueError("Specify at least one allowed root")
         return paths
 
-    @model_validator(mode="after")
-    def warn_retired_options(self) -> "Settings":
+    @model_validator(mode="before")
+    @classmethod
+    def process_settings(cls, values):
+        """Load only declared FIRELENS_ variables. Explicit arguments take priority."""
+        if not isinstance(values, dict):
+            return values
+        options = {}
         retired = []
         for key in os.environ:
             prefix, _, field = key.lower().partition("_")
-            if prefix != "firelens" or field in type(self).model_fields:
+            if prefix != "firelens":
                 continue
-            if field in RETIRED_FIELDS or field.startswith(RETIRED_PREFIXES):
+            if field in cls.model_fields:
+                options[field] = os.environ[key]
+            elif field in RETIRED_FIELDS or field.startswith(RETIRED_PREFIXES):
                 retired.append(key)
         if retired:
             warnings.warn(
                 "Remove retired FireLens v1 settings: " + ", ".join(sorted(retired)),
                 stacklevel=2,
             )
-        return self
+        options.update(values)
+        # Accept the explicit v1 opt-out, but never allow a configuration file.
+        if options.get("_env_file") is None:
+            options.pop("_env_file", None)
+        return options
