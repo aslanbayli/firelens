@@ -78,6 +78,21 @@ At 2,000 tokens, text-first hit a target in the top three eligible paths on 96 o
 
 ## Retrieval recheck at a2e23cb
 
-The [latest run](ARB.md) repeated the comparison after correcting false edges from shadowed imports and overloaded methods. All 228 source digests and all 5,724 observed target rankings matched the previous recovery run. Counts of complete files in budget differed on 15 legacy graph responses and two context responses. Even a fixed-length reference can change the encoded length and clipping point. Status and abstention were unchanged.
+The run recorded in `77e64b5` repeated the comparison after correcting false edges from shadowed imports and overloaded methods. All 228 source digests and all 5,724 observed target rankings matched the previous recovery run. Counts of complete files in budget differed on 15 legacy graph responses and two context responses. Even a fixed-length reference can change the encoded length and clipping point. Status and abstention were unchanged.
 
 The [abstention check](abstention.json) projects a more selective text rule onto the recorded responses. Requiring a whole identifier or two co-occurring words would reject nine of the 46 negatives. It would also suppress eight positive responses, four of which had a correct top-three citation. The other 37 negatives already had that much lexical overlap. We kept weak candidates explicitly uncertain and did not adopt this filter. The measurements are from a development sample, with no held-out efficacy claim.
+
+## Public retrieval on separate repositories at f98f43f
+
+We froze the application at `6f4df29` and [declared the split and primary comparison](../README.md#separate-repository-sample) in `f98f43f` before inspecting any predictions from the new repositories. The commits differ only in benchmark code, instructions and tests. This check predates the later test-framework improvements. No tuning used its predictions.
+
+The [development rerun](ARB.md) matched all 228 source digests from the preceding run. Six target rankings out of 5,724 changed, all for `gin-gonic/gin` trace `8b885a7768cf6d48`. The frame strategy moved from rank two to three at each budget after the debug ranking and neighbor-limit changes. Recovery lost that target at 1,000 and moved from rank two to three at 2,000 and 4,000. Text-first hit@3 and abstentions were unchanged.
+
+The [separate run](disjoint/ARB.md) excluded all 14 earlier repositories, including different commits from each. It covered 85 questions, 61 release snapshots and 39 distinct repository and commit pairs across eight other projects. All 1,959 observations fit their measured 1K, 2K or 4K limits, as did all development responses. The following counts use the preselected 2K ceiling.
+
+| Sample | Text-first hit@3 | Lexical hit@3 | Graphify hit@3 | Frame hit@3 | Recovery hit@3 | Text-first correct abstentions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development | 96/202 | 87/202 | 57/202 | 12/202 | 95/202 | 0/46 |
+| Separate projects | 25/68 | 20/68 | 7/68 | 5/68 | 26/68 | 0/17 |
+
+Of the 68 positives, 41 came from etcd and 16 from Diffusers. All five extra top-three hits over lexical search came from those two repositories. Standalone Graphify found one target missed by text-first and both missed 42. A [post-run filter audit](disjoint/abstention.json) would reject only one of 17 negatives. Use weak matches to guide further inspection. They cannot establish that the requested behavior exists. These restricted file retrieval checks do not establish an agent success rate or total token savings.

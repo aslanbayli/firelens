@@ -1,0 +1,18 @@
+{
+  "budget": 2000,
+  "counts": {
+    "negative": {
+      "additional_abstentions": 1,
+      "identifier_or_pair": 16,
+      "lost_hit_at_3": 0,
+      "lost_target_in_budget": 0,
+      "one_per_block": 1,
+      "total": 17
+    },
+    "positive": {
+      "identifier_or_pair": 68,
+      "total": 68
+    }
+  },
+  "revision": "f98f43f26009f8e2d7f0d647b89b1f72c7070a3e"
+}

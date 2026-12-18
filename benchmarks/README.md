@@ -124,6 +124,8 @@ Freeze the retrieval implementation at `6f4df29`. Before examining predictions f
   --max-files 3000 --jobs 3 --output "$run/disjoint"
 ```
 
+The [separate report](results/disjoint/ARB.md), [source manifest](results/disjoint/arb-manifest.json), [individual results](results/disjoint/arb.jsonl) and [abstention audit](results/disjoint/abstention.json) use the runner at `f98f43f` with the same application code as `6f4df29`. The same source revisions can be rerun from a newer checkout as development checks. Reserve fresh repositories for any new independent comparison.
+
 ## Distribution and client checks
 
 Build on a clean checkout. Prepare wheels for the matching Python, OS and architecture while online. The package verifier creates an empty tool home and cache for each install. It checks notices, both entry points, the first query, expansion, search, CLI/MCP equality, absence of project writes and uninstall.

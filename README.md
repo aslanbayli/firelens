@@ -161,7 +161,7 @@ Remove embedding, vector, semantic, hybrid and Mojo settings. The old lexical an
 
 On one Apple M4 Max, a [1,000-file generated corpus](benchmarks/results/performance.json) had a warm in-process p95 of 49.55 ms, including a full freshness check. Most of that time went to reading and hashing files. This measurement excludes starting a new CLI process. The [development log](benchmarks/results/DEVELOPMENT.md) gives cold times, memory, fixture sizes and known misses.
 
-In the [fixed-budget public diagnostic](benchmarks/results/ARB.md), text-first context cited a target in the first three eligible paths on 96 of 202 positive questions at a 2,000-token ceiling. All 46 negative questions still returned candidates. This is development data. The benchmark grades file citations, and many supplied files are truncated.
+In the [development sample](benchmarks/results/ARB.md), text-first context cited a target in the first three eligible paths on 96 of 202 positive questions under a 2,000-token ceiling. On [eight separate repositories](benchmarks/results/disjoint/ARB.md), the same check found 25 of 68 with text-first context, 20 with lexical search and 7 with standalone Graphify. Two projects account for 57 of those 68 questions. FireLens returned candidates on every negative question in both samples. The benchmark grades file citations and many supplied files are truncated.
 
 [Source and task manifests](benchmarks/fixtures/) · [Runner](benchmarks/arb/) · [Per-question records](benchmarks/results/arb.jsonl) · [Scripted reuse comparison](benchmarks/results/reuse.json) · [Paired pilot and offline HTML report](benchmarks/README.md#paired-agent-trials)
 
