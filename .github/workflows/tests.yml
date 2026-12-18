@@ -5,6 +5,8 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  UV_NO_ENV_FILE: "1"
 
 jobs:
   offline:
@@ -17,8 +19,25 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.9.30"
+          python-version: "3.14"
+      - run: uv lock --check
       - run: uv sync --frozen
       - run: uv run --frozen --offline python -m unittest discover -s tests -v
       - run: uv build
+      - name: Collect locked runtime wheels and local build tools
+        run: |
+          uv export --frozen --no-emit-project --no-dev -o "$RUNNER_TEMP/runtime.txt"
+          uv run --no-project --python 3.14 --with pip python -m pip download \
+            --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/runtime.txt" -d "$RUNNER_TEMP/wheels"
+          uv run --no-project --python 3.14 --with pip python -m pip download \
+            --only-binary=:all: "setuptools>=77" wheel packaging -d "$RUNNER_TEMP/wheels"
+      - name: Check both distributions, both transports and removal offline
+        run: |
+          uv run --frozen --offline python -m benchmarks.package_smoke \
+            --dist dist --wheelhouse "$RUNNER_TEMP/wheels" --output "$RUNNER_TEMP/install.json"
       - run: uv sync --frozen --extra languages
-      - run: uv run --frozen --offline --extra languages python -m unittest discover -s tests -p 'test_graphify*.py' -v
+      - run: uv run --frozen --offline --extra languages python -m unittest discover -s tests -v
+      - run: uv sync --frozen --extra ui
+      - run: uv run --frozen --offline --extra ui python -m unittest discover -s tests -p ui_smoke.py -v

@@ -1,0 +1,75 @@
+"""Exercise a real stdio server as a client with no model connection."""
+
+import json
+import selectors
+import subprocess
+
+
+class StdioClient:
+    def __init__(self, command, env, *, cwd=None):
+        self.server = subprocess.Popen(
+            command,
+            cwd=cwd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=env,
+            text=True,
+        )
+        try:
+            self._initialize()
+        except BaseException:
+            self.close()
+            raise
+
+    def _initialize(self):
+        self.sequence = 0
+        self.rpc(
+            "initialize",
+            {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "structural-fixture", "version": "1"},
+            },
+        )
+        self.rpc("notifications/initialized", {}, notification=True)
+
+    def rpc(self, method, params, notification=False):
+        request = {"jsonrpc": "2.0", "method": method, "params": params}
+        if not notification:
+            self.sequence += 1
+            request["id"] = self.sequence
+        self.server.stdin.write(json.dumps(request) + "\n")
+        self.server.stdin.flush()
+        if notification:
+            return None
+        with selectors.DefaultSelector() as selector:
+            selector.register(self.server.stdout, selectors.EVENT_READ)
+            if not selector.select(30):
+                raise TimeoutError("MCP did not answer")
+        line = self.server.stdout.readline()
+        result = json.loads(line)
+        if result.get("id") != self.sequence or "result" not in result:
+            raise AssertionError(result)
+        return result["result"]
+
+    def close(self):
+        try:
+            self.server.stdin.close()
+        except BrokenPipeError:
+            pass
+        try:
+            self.server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.server.kill()
+            self.server.wait()
+        self.server.stdout.close()
+
+    def mcp(self, root, request):
+        return self.rpc(
+            "tools/call",
+            {
+                "name": "firelens_context",
+                "arguments": dict(request, repository=str(root)),
+            },
+        )

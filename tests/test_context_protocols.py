@@ -2,7 +2,6 @@
 
 import json
 import os
-import selectors
 import subprocess
 import sys
 import tempfile
@@ -11,9 +10,10 @@ from pathlib import Path
 
 from app.core.context import estimate
 from benchmarks.fixtures.repository import SCENARIOS, create, mutate
+from benchmarks.stdio import StdioClient
 
 
-class Protocols:
+class Protocols(StdioClient):
     def __init__(self, base: Path, *, reuse=False):
         self.env = dict(
             os.environ,
@@ -22,61 +22,7 @@ class Protocols:
             FIRELENS_MCP_PROFILE="compact",
             FIRELENS_REUSE=str(reuse).lower(),
         )
-        self.server = subprocess.Popen(
-            [sys.executable, "-m", "app.interfaces.mcp_server"],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            env=self.env,
-            text=True,
-        )
-        self.sequence = 0
-        self.rpc(
-            "initialize",
-            {
-                "protocolVersion": "2025-11-25",
-                "capabilities": {},
-                "clientInfo": {"name": "structural-fixture", "version": "1"},
-            },
-        )
-        self.rpc("notifications/initialized", {}, notification=True)
-
-    def rpc(self, method, params, notification=False):
-        request = {"jsonrpc": "2.0", "method": method, "params": params}
-        if not notification:
-            self.sequence += 1
-            request["id"] = self.sequence
-        self.server.stdin.write(json.dumps(request) + "\n")
-        self.server.stdin.flush()
-        if notification:
-            return None
-        with selectors.DefaultSelector() as selector:
-            selector.register(self.server.stdout, selectors.EVENT_READ)
-            if not selector.select(30):
-                raise TimeoutError("MCP did not answer")
-        line = self.server.stdout.readline()
-        result = json.loads(line)
-        if result.get("id") != self.sequence or "result" not in result:
-            raise AssertionError(result)
-        return result["result"]
-
-    def close(self):
-        self.server.stdin.close()
-        try:
-            self.server.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            self.server.kill()
-            self.server.wait()
-        self.server.stdout.close()
-
-    def mcp(self, root, request):
-        return self.rpc(
-            "tools/call",
-            {
-                "name": "firelens_context",
-                "arguments": dict(request, repository=str(root)),
-            },
-        )
+        super().__init__([sys.executable, "-m", "app.interfaces.mcp_server"], self.env)
 
     def cli(self, root, request, *, as_json=False):
         command = [

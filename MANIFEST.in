@@ -1,7 +1,8 @@
-include CHANGELOG.md THIRD_PARTY.md
+include CHANGELOG.md THIRD_PARTY.md SECURITY.md CONTRIBUTING.md uv.lock
 recursive-include notices *
 recursive-include tests *.py
-recursive-include benchmarks *.py *.json *.md *.txt
+recursive-include benchmarks *.py *.json *.jsonl *.md *.txt *.cjs *.cast *.gif
+prune benchmarks/tokenizer/node_modules
 prune docs
 prune FireLens-Blueprint
 prune app/legacy
