@@ -240,6 +240,8 @@ The [Go checker](trials/go_oracle.py) validates the unchanged supplied tests and
 
 Copy the plan into a separate JSONL file and complete every [run record](fixtures/run-record.json). Record `completed` with a Boolean `success`, or `timeout`, `abandoned` or `error` for failures. Retain the costs of failures. Keep unknown observations null. Use `usage_source` set to `provider` only for reconciled provider counters.
 
+Record the harness's total `tool_calls` and the subsets `firelens_calls` and `graphify_calls`. Count direct requests to the standalone Graphify control only in `graphify_calls`. Internal extraction during FireLens indexing counts toward index cost. Enter zero for a verified unused tool. Older records with an omitted count leave its adoption unknown. Include `schema_tokens` even when the harness never calls the installed tool.
+
 For each unique parent or child invocation in `model_calls` supply a stable `call_id`, numeric `input`, `cached_read`, `cache_write`, `output` and `reasoning` counters where available, and Boolean `input_includes_read`, `input_includes_write` and `output_includes_reasoning` flags. Do not also submit aggregate parent usage. [The accounting code](trials/accounting.py) counts each call once, rejects conflicting duplicates and reconciles optional summary counters. A provider summary without individual calls requires a separately reconciled `unique_model_calls` count. Keep estimated FireLens payload tokens separate.
 
 ```sh
@@ -250,6 +252,8 @@ For each unique parent or child invocation in `model_calls` supply a stable `cal
 Use fresh output filenames. Supplying the original plan catches missing attempts, even when every arm dropped the same task. Omitting `--html` writes JSON alone. The offline HTML uses hashed group identifiers, aggregate metrics and no external assets or scripts.
 
 [Paired analysis](trials/paired.py) compares identical task and repeat sets. Tokens per success include all attempts divided by successes. Relative saving is one minus the candidate's tokens per success divided by the baseline's. Missing usage or zero successes can leave a ratio undefined. The report also shows both success rates, jointly successful differences, new failures, tool adoption, indexing and elapsed costs. Percentile 95% intervals resample whole tasks with repeats grouped together over 5,000 draws. An undefined draw leaves that interval unavailable.
+
+Read C versus B for the incremental effect of task presets, D versus C for receipt reuse, and C or D versus G for standalone Graphify. Compare each arm separately against A. The report separates joint-success token differences from all-attempt totals and one-file overhead.
 
 ### Decision criteria
 

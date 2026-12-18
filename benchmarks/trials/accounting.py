@@ -31,6 +31,7 @@ TASK = ("task_id", "task_family", "repository", "commit", "language", "oracle")
 COSTS = (
     "tool_calls",
     "firelens_calls",
+    "graphify_calls",
     "index_ms",
     "elapsed_ms_including_index",
     "peak_rss_mib",
@@ -170,11 +171,11 @@ def prepare(record):
             integer=name
             not in ("index_ms", "elapsed_ms_including_index", "peak_rss_mib"),
         )
-    if (
-        row["tool_calls"] is not None
-        and (row["firelens_calls"] or 0) > row["tool_calls"]
-    ):
-        raise ValueError("FireLens calls exceed all tool calls")
+    # Count calls made by the harness. FireLens parsing a file with Graphify
+    # is internal work and never counts as a separate tool invocation.
+    retrieval_calls = (row["firelens_calls"] or 0) + (row["graphify_calls"] or 0)
+    if row["tool_calls"] is not None and retrieval_calls > row["tool_calls"]:
+        raise ValueError("Retrieval calls exceed all tool calls")
     ids = set()
     row["unique_model_calls"] = amount(row.get("unique_model_calls"))
     if row.get("usage_source") == "provider":
@@ -246,9 +247,15 @@ def summarize(rows):
         tokens_per_success=total / successes
         if total is not None and successes
         else None,
-        used_firelens=sum(r["firelens_calls"] > 0 for r in rows)
-        if all(r["firelens_calls"] is not None for r in rows)
-        else None,
+        used_firelens=adoption(rows, "firelens_calls"),
+        used_graphify=adoption(rows, "graphify_calls"),
         outcomes=dict(outcomes),
         **sums,
     )
+
+
+def adoption(rows, field):
+    """Count attempts with a direct call, preserving missing observations."""
+    if any(row[field] is None for row in rows):
+        return None
+    return sum(row[field] > 0 for row in rows)

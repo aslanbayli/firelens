@@ -100,7 +100,7 @@ def compare_group(rows, draws, seed):
     for r in rows:
         by_arm[r["arm"]].append(r)
     comparisons = {}
-    for a, b in ("AB", "AC", "AD", "AG", "GC", "GD", "CD"):
+    for a, b in ("AB", "AC", "AD", "AG", "GC", "GD", "BC", "CD"):
         if a in by_arm and b in by_arm:
             comparisons[f"{b} vs {a}"] = compare(
                 by_arm[a], by_arm[b], draws=draws, seed=seed

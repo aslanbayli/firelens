@@ -38,6 +38,7 @@
   "schema_tokens": null,
   "tool_calls": null,
   "firelens_calls": null,
+  "graphify_calls": null,
   "index_ms": null,
   "elapsed_ms_including_index": null,
   "peak_rss_mib": null,

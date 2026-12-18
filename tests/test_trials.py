@@ -200,6 +200,35 @@ class PairedTests(unittest.TestCase):
         self.assertIsNone(pair["ci95"]["relative_saving"])
         self.assertEqual(report["arms"]["C"]["outcomes"]["timeout"], 1)
 
+    def test_preset_comparison_and_standalone_graphify_adoption(self):
+        observations = [
+            attempt("B", 100, tool_calls=3, firelens_calls=1),
+            attempt("C", 90, tool_calls=4, firelens_calls=2),
+            attempt("G", 120, tool_calls=3, graphify_calls=2),
+            attempt("B", 120, 1, tool_calls=1, firelens_calls=0),
+            attempt("C", 110, 1, tool_calls=1, firelens_calls=1),
+            attempt("G", 110, 1, tool_calls=1, graphify_calls=0),
+        ]
+        report = evaluate(observations, draws=20)
+        comparison = report["comparisons"]["C vs B"]
+        self.assertEqual(comparison["joint_success_mean_token_difference"], -10)
+        self.assertAlmostEqual(comparison["one_file_median_overhead"], -0.1)
+        self.assertEqual(report["arms"]["G"]["graphify_calls"], 2)
+        self.assertEqual(report["arms"]["G"]["used_graphify"], 1)
+        self.assertIsNone(report["arms"]["C"]["used_graphify"])
+        self.assertEqual(report["arms"]["C"]["used_firelens"], 2)
+        self.assertEqual(report["arms"]["B"]["used_firelens"], 1)
+        html = render(report)
+        self.assertIn("C vs B", html)
+        self.assertIn("Graphify", html)
+        self.assertIn("-10.0%", html)
+        observations[2]["graphify_calls"] = None
+        missing = evaluate(observations, draws=0)["arms"]["G"]
+        self.assertIsNone(missing["used_graphify"])
+        self.assertIsNone(missing["graphify_calls"])
+        with self.assertRaisesRegex(ValueError, "exceed all tool calls"):
+            prepare(attempt("G", 120, tool_calls=1, graphify_calls=2))
+
     def test_no_success_no_partner_and_missing_usage_do_not_generate_savings(self):
         for row in (
             attempt("C", 30, success=False),
