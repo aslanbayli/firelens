@@ -5,11 +5,36 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from benchmarks.trials.live import MCP_TOOL, cases, command, schedule, summarize
+from benchmarks.trials.live import (
+    MCP_TOOL,
+    cases,
+    command,
+    prepare_source,
+    schedule,
+    summarize,
+)
 from benchmarks.trials.live_report import scored, summary
 
 
 class LiveTrialTests(unittest.TestCase):
+    def test_guidance_applies_only_to_the_isolated_mcp_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            source = base / "source"
+            source.mkdir()
+            (source / "example.py").write_text("def method(): pass\n")
+            (source / "AGENTS.md").write_text("original instructions")
+            root, _, info = prepare_source("snapshot", source, base, "codex")
+            self.assertEqual(
+                (source / "AGENTS.md").read_text(), "original instructions"
+            )
+            self.assertNotIn("original instructions", (root / "AGENTS.md").read_text())
+            self.assertIn("firelens_context", (root / "AGENTS.md").read_text())
+            self.assertFalse((base / "snapshot/AGENTS.md").exists())
+            self.assertNotEqual(info["digest"], info["native_digest"])
+            arms = schedule([{"id": "q"}], 1, 0, first=False, guidance=True)
+            self.assertCountEqual([r["arm"] for r in arms], ["native", "guided"])
+
     def test_scored_pairs_preserve_failures_and_alternative_solutions(self):
         plan = schedule([{"id": "probe"}], 1, 7, True)
         records = []

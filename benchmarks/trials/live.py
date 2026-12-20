@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import random
+import shutil
 import signal
 import subprocess
 import sys
@@ -15,6 +16,7 @@ from pathlib import Path
 from app.core.config import Settings
 from app.core.runtime import build_runtime
 from app.indexing.snapshot import Limits, scan
+from app.interfaces.client_setup import plan as client_plan
 from benchmarks.fixtures.reference import write_reference
 from benchmarks.trials.pilot import ROOT, TASKS
 
@@ -51,9 +53,9 @@ def cases(path):
     return tasks
 
 
-def schedule(tasks, repeats, seed, first):
+def schedule(tasks, repeats, seed, first, guidance=False):
     rng = random.Random(seed)
-    arms = ["native", "optional"]
+    arms = ["native", "guided" if guidance else "optional"]
     if first:
         arms.append("first")
     plan = []
@@ -64,7 +66,7 @@ def schedule(tasks, repeats, seed, first):
     return plan
 
 
-def prepare_source(source, path, folder):
+def prepare_source(source, path, folder, guidance=None):
     """Never expose the original checkout, hooks, client settings or answers."""
     root = folder / source
     if source == "reference":
@@ -83,11 +85,18 @@ def prepare_source(source, path, folder):
             target = root / p
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes(body)
+    native_digest = scan(root, Limits()).digest
+    if guidance:
+        guided = root.with_name(source + "-guided")
+        shutil.copytree(root, guided)
+        client_plan(guided, guidance, "install", mode="guidance").apply()
+        root = guided
     cache = folder / (source + "-index")
     runtime = build_runtime(Settings(allowed_roots=[root], data_dir=cache, reuse=False))
     result = runtime.index_repository(root)
     digest = scan(root, Limits()).digest
     info = {
+        "native_digest": native_digest,
         "digest": digest,
         "files": result.file_count,
         "index_seconds": result.elapsed_time,
@@ -329,13 +338,22 @@ async def run(opts, tasks, plan):
     with tempfile.TemporaryDirectory() as tmp:
         sources = {}
         for source in sorted({task["source"] for task in tasks}):
-            sources[source] = prepare_source(source, opts.snapshot, Path(tmp).resolve())
+            sources[source] = prepare_source(
+                source,
+                opts.snapshot,
+                Path(tmp).resolve(),
+                client if opts.guidance else None,
+            )
         meta["sources"] = {source: info for source, (_, _, info) in sources.items()}
         (output / "plan.json").write_text(json.dumps(meta, indent=2))
         with (output / "attempts.jsonl").open("x") as records:
             for i, row in enumerate(plan):
                 task = by_id[row["id"]]
                 root, cache, info = sources[task["source"]]
+                digest = info["digest"]
+                if row["arm"] == "native":
+                    root = root.parent / task["source"]
+                    digest = info["native_digest"]
                 prefix = output / f"trial-{i:03}"
                 cmd = command(
                     client, opts.model, row["arm"], task["question"], root, cache
@@ -364,7 +382,7 @@ async def run(opts, tasks, plan):
                     metrics["mcp_successes"],
                     flush=True,
                 )
-                if scan(root, Limits()).digest != info["digest"]:
+                if scan(root, Limits()).digest != digest:
                     raise RuntimeError("Source changed during a read-only trial")
 
 
@@ -387,8 +405,14 @@ def main():
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--seed", type=int, default=7897)
     parser.add_argument("--timeout", type=int, default=180)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--first", action="store_true", help="Add a separate FireLens-first diagnostic"
+    )
+    mode.add_argument(
+        "--guidance",
+        action="store_true",
+        help="Compare native with MCP plus opt-in project guidance in a separate source copy",
     )
     parser.add_argument(
         "--run", action="store_true", help="Allow model calls and usage charges"
@@ -397,7 +421,7 @@ def main():
     if not 1 <= opts.repeats <= 100 or opts.timeout <= 0:
         parser.error("Use 1–100 repeats and a positive timeout")
     tasks = cases(opts.tasks)
-    plan = schedule(tasks, opts.repeats, opts.seed, opts.first)
+    plan = schedule(tasks, opts.repeats, opts.seed, opts.first, opts.guidance)
     if not opts.run:
         print(json.dumps(plan, indent=2))
         return
