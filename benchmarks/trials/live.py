@@ -18,6 +18,7 @@ from app.core.runtime import build_runtime
 from app.indexing.snapshot import Limits, scan
 from app.interfaces.client_setup import plan as client_plan
 from benchmarks.fixtures.reference import write_reference
+from benchmarks.trials import visible
 from benchmarks.trials.pilot import ROOT, TASKS
 
 MCP_TOOL = "mcp__firelens__firelens_context"
@@ -337,6 +338,7 @@ async def run(opts, tasks, plan):
     by_id = {task["id"]: task for task in tasks}
     with tempfile.TemporaryDirectory() as tmp:
         sources = {}
+        unique, markers = {}, {}
         for source in sorted({task["source"] for task in tasks}):
             sources[source] = prepare_source(
                 source,
@@ -344,6 +346,14 @@ async def run(opts, tasks, plan):
                 Path(tmp).resolve(),
                 client if opts.guidance else None,
             )
+            # Exclude generated guidance. Keep evidence labels out of every prompt.
+            snapshot = scan(Path(tmp).resolve() / source, Limits())
+            unique[source] = visible.unique_lines(snapshot.sources)
+            for task in tasks:
+                if task["source"] == source:
+                    markers[task["id"]] = visible.markers(
+                        snapshot.sources, task.get("markers", {})
+                    )
         meta["sources"] = {source: info for source, (_, _, info) in sources.items()}
         (output / "plan.json").write_text(json.dumps(meta, indent=2))
         with (output / "attempts.jsonl").open("x") as records:
@@ -360,6 +370,9 @@ async def run(opts, tasks, plan):
                 )
                 events, status, elapsed = await attempt(cmd, root, prefix, opts.timeout)
                 metrics, answer = summarize(client, events)
+                evidence = visible.measure(
+                    client, events, unique[task["source"]], markers[row["id"]]
+                )
                 if status == "completed" and not metrics["answered"]:
                     status = "error"
                 if answer:
@@ -370,6 +383,7 @@ async def run(opts, tasks, plan):
                     "status": status,
                     "seconds": elapsed,
                     **metrics,
+                    **evidence,
                 }
                 print(json.dumps(record), file=records, flush=True)
                 print(

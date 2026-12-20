@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from benchmarks.trials import visible
 from benchmarks.trials.live import (
     MCP_TOOL,
     cases,
@@ -17,6 +18,62 @@ from benchmarks.trials.live_report import scored, summary
 
 
 class LiveTrialTests(unittest.TestCase):
+    def test_only_unique_source_lines_repeated_across_results_count(self):
+        text = "def read_customer_record():"
+        duplicate = "    return duplicate_value"
+        sources = {"store.py": f"{text}\n{duplicate}\n{duplicate}\nshort".encode()}
+        unique = visible.unique_lines(sources)
+        self.assertEqual(unique, {text})
+        markers = visible.markers(sources, {"store.py": [1, 2]})
+        with self.assertRaises(ValueError):
+            visible.markers(sources, {"store.py": [0]})
+
+        def completed(kind, **values):
+            item = dict(status="completed", type=kind, **values)
+            return {"type": "item.completed", "item": item}
+
+        mcp = completed(
+            "mcp_tool_call",
+            server="firelens",
+            result={"content": [{"text": f"1 {text}\n1 {text}"}]},
+        )
+        native = completed(
+            "command_execution",
+            aggregated_output=f"store.py:1: {text}\n2-{duplicate}",
+        )
+        first = visible.measure("codex", [(1, mcp)], unique, markers)
+        self.assertEqual(first["repeated_lines"], 0)
+        result = visible.measure("codex", [(1, mcp), (4, native)], unique, markers)
+        for key in (
+            "visible_lines",
+            "repeated_lines",
+            "shared_lines",
+            "eligible_markers",
+            "visible_markers",
+            "first_marker_seconds",
+        ):
+            self.assertEqual(result[key], 1)
+        self.assertEqual(result["first_marker_source"], "firelens")
+
+    def test_claude_ignores_tool_discovery_and_errors_when_matching_lines(self):
+        line = "    return original_sources"
+        events = []
+        for n, name in enumerate(["ToolSearch", "Read", "Grep", MCP_TOOL]):
+            request = {"type": "tool_use", "name": name, "id": str(n)}
+            response = {
+                "type": "tool_result",
+                "tool_use_id": str(n),
+                "content": [{"text": f"9\t{line}"}],
+                "is_error": n == 1,
+            }
+            events.append((n, {"type": "assistant", "message": {"content": [request]}}))
+            events.append((n, {"type": "user", "message": {"content": [response]}}))
+        known = {line.strip()}
+        result = visible.measure("claude", events, known, known)
+        self.assertEqual(result["first_marker_seconds"], 2)
+        self.assertEqual(result["first_marker_source"], "native")
+        self.assertEqual(result["shared_lines"], 1)
+
     def test_guidance_applies_only_to_the_isolated_mcp_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
