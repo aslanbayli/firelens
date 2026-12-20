@@ -80,6 +80,17 @@ class PresetTests(unittest.TestCase):
         self.assertIn("def near()", callees[0]["source"])
         self.assertIn("test_operation", result.render())
 
+    def test_line_lookup_includes_its_target_and_debug_shows_the_surrounding_branch(
+        self,
+    ):
+        located = self.ask(at="main.py:14")
+        self.assertIn("14     return first / near()", located.render())
+        debug = self.ask(at="main.py:10", task="debug")
+        self.assertIn("first = early()", debug.items[0]["source"])
+        self.assertIn("return first / near()", debug.items[0]["source"])
+        explicit = self.ask(at="main.py:10", task="debug", detail="excerpt")
+        self.assertNotIn("first = early()", explicit.items[0]["source"])
+
     def test_hub_shares_neighbor_limit_across_directions_and_keeps_a_test(self):
         result = self.ask(
             symbol="hub.route",

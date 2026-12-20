@@ -145,6 +145,10 @@ class Packer:
             return "location"
         if entry.lines:
             return "location" if self.request.detail == "location" else "excerpt"
+        if self.request.detail == "auto" and entry.role == "definition" and entry.focus:
+            # A line lookup should show the cited line, even deep in a body.
+            if self.request.task in ("debug", "locate"):
+                return "excerpt"
         if self.request.task == "understand" and self.request.detail in (
             "auto",
             "implementation",
@@ -237,6 +241,19 @@ class Packer:
                 return source.section(
                     max(node.start, focus - 1), min(focus + 1, node.end)
                 )
+            if (
+                entry.role == "definition"
+                and entry.focus
+                and self.request.task == "debug"
+                and self.request.detail == "auto"
+            ):
+                # Include the enclosing condition and the code following the
+                # failing line, retaining the smaller window on tight budgets.
+                window = source.section(
+                    max(node.start, focus - 12), min(node.end, focus + 12)
+                )
+                if len(window.text.encode()) <= self.request.budget:
+                    return window
             first = max(node.start, focus - 2)
             return source.section(first, min(first + 6, node.end))
         return None
