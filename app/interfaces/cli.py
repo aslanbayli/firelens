@@ -87,7 +87,26 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=description)
         command.add_argument("repository", nargs="?", default=".")
-    commands.add_parser("list", help="List authorized indexes")
+    listing = commands.add_parser("list", help="List authorized indexes")
+    listing.add_argument(
+        "--all",
+        action="store_true",
+        help="Include missing projects and database sizes",
+    )
+    remove = commands.add_parser(
+        "remove", help="Delete a project's cached indexes"
+    )
+    remove.add_argument("repository")
+    prune = commands.add_parser(
+        "prune", help="Preview cleanup of missing projects"
+    )
+    mode = prune.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--dry-run", action="store_true", help="Preview only (default)"
+    )
+    mode.add_argument(
+        "--apply", action="store_true", help="Delete missing projects' indexes"
+    )
     commands.add_parser(
         "clear-receipts",
         help="Clear all local receipts without changing source indexes",
@@ -157,13 +176,29 @@ def run(
             )
         elif args.command == "status":
             response = services.get_index_status(args.repository)
-        elif args.command == "list":
+        elif args.command == "remove":
             print(
-                json.dumps(
-                    [entry.model_dump() for entry in services.list_available_indexes()],
-                    indent=2,
-                )
+                json.dumps(services.catalog.remove(args.repository), indent=2)
             )
+            return 0
+        elif args.command == "prune":
+            entries = services.catalog.prune(apply=args.apply)
+            print(json.dumps(entries, indent=2))
+            if not args.apply:
+                print(
+                    "Preview only. Use prune --apply to delete these indexes.",
+                    file=sys.stderr,
+                )
+            return 0
+        elif args.command == "list":
+            if args.all:
+                entries = services.catalog.list_indexes()
+            else:
+                entries = [
+                    entry.model_dump()
+                    for entry in services.list_available_indexes()
+                ]
+            print(json.dumps(entries, indent=2))
             return 0
         else:
             if args.backend is not None or args.mode in RETIRED_MODES:

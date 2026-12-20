@@ -126,6 +126,21 @@ firelens search . 'IndexReader.exact' --mode graph --top-k 5
 
 `context` builds or refreshes automatically. The administrative `search` command requires a current index. Its modes are `auto`, `exact`, `lexical`, `fuzzy` and `graph`. Its path filter applies to every returned result. Without FTS5, exact, fuzzy and graph lookups still work.
 
+### Manage local indexes
+
+Run these commands from a parent directory that covers the projects you want to manage, or set `FIRELENS_ALLOWED_ROOTS`. By default only the current directory and its descendants are authorized.
+
+```sh
+firelens list --all             # Include missing projects and database sizes in bytes
+firelens remove ./project       # Immediately remove one index, even after deletion
+firelens prune                  # Preview missing projects (same as --dry-run)
+firelens prune --apply          # Recheck and remove missing projects' indexes
+```
+
+`list --all` reports whether the project directory exists, without checking index freshness. It counts the current-format database and cached Git views. Listing and pruning skip unreadable or unauthorized indexes. Check for disconnected drives before applying a prune, since a missing mount can look like a deleted project.
+
+Cleanup leaves source files, persistent lock files, older index formats and receipts in place. Use `firelens clear-receipts` to clear receipts across projects.
+
 | Process setting | Default |
 | --- | --- |
 | `FIRELENS_DATA_DIR` | `~/Library/Application Support/FireLens/indexes` on macOS or `$XDG_DATA_HOME/firelens/indexes` on Linux, with `~/.local/share` as the XDG fallback |
