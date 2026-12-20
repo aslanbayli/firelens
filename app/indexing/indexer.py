@@ -56,6 +56,7 @@ def is_current(
     return (
         meta["root"] == str(root)
         and meta["policy"] == policy
+        and meta.get("symbol_terms") is True
         and meta["digest"] == snapshot.digest
     )
 
