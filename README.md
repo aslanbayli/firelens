@@ -30,13 +30,15 @@ Run commands from the project you want to inspect. Use ordinary file reads or `r
 ```sh
 firelens context --symbol IndexService.index_repository --task refactor
 firelens context --at app/core/runtime.py:62 --include definition,callees
-firelens context --query 'manifest digest' --path app/indexing --budget 600
+firelens context --query 'parse gitignore' --task understand
+firelens context --literal max_file_size --path app/indexing
+firelens context --queries parse_gitignore is_gitignored --task understand --budget 2400
 firelens context --task understand --query app/storage/database.py --detail outline
 firelens context --diff staged --budget 2000
 firelens context --diff worktree --untracked --json
 ```
 
-Give exactly one of `--symbol`, `--at`, `--query`, `--diff` or `--ref`. Locations are repository-relative with one-based line numbers. `--repository` defaults to the current directory. `--path` narrows the anchor to a file or directory. Related evidence can come from elsewhere inside the authorized project.
+Give exactly one of `--symbol`, `--at`, `--query`, `--queries`, `--literal`, `--diff` or `--ref`. Locations are repository-relative with one-based line numbers. `--repository` defaults to the current directory. `--path` narrows the anchor to a file or directory. Related evidence can come from elsewhere inside the authorized project.
 
 | Task | What to expect |
 | --- | --- |
@@ -46,9 +48,17 @@ Give exactly one of `--symbol`, `--at`, `--query`, `--diff` or `--ref`. Location
 | `debug` | Source near a failing line, direct callees, tests and callers |
 | `review` | Changes, affected definitions and downstream evidence, including prior callers of deleted symbols |
 | `implement` | Related implementations, base types and examples in the same scope |
-| `understand` | An outline with imports, callees and bases where available |
+| `understand` | Short implementation or focused excerpt, with a sample of callers, callees, tests and bases. A module can show its public outline and imports |
 
 Override a preset with `--include definition,callers,tests`. The other groups are `callees`, `references`, `imports`, `bases` and `changes`. A minimal anchor remains for navigation. A diff selects `review` automatically.
+
+### Find an implementation or exact usage
+
+With `--query`, use a few distinctive words. FireLens checks exact names first. On multiword questions it compares declaration names, file paths and matching lines. Names split at underscores and camel-case boundaries. Limited English plural, `-ed` and `-ing` variants help match words such as “rounding” and `round`. A sufficiently clear name match can lead to callers and tests. Tied candidates, weak matches and requests for documentation stay unexpanded. A `name match` identifies a likely subject. It does not prove the declaration implements the behavior in question.
+
+Use `--literal` for case-sensitive occurrences, including repeated calls inside one function. Identifiers match whole words. Other text matches a fixed single-line substring. Results include comments and strings. Scope is limited to eligible indexed files, so a miss cannot rule out dynamic uses or occurrences in ignored files. Results show up to 200 matching **lines**, with a cursor when a page fills. `--detail location` omits the source. The same lookup handles an unresolved code-shaped identifier such as `trace_label` in `query` or `symbol`. Use `literal` explicitly to get mentions even when a definition exists.
+
+Use `--queries` for two to five independent `query` values. They share a single verified snapshot, path filter, task, detail and overall budget. Allow at least 128 units per query plus 48 for framing. The remainder is split equally. Results are in input order. For a continuation, use the individual `--query`, its displayed per-query budget, the same options and its cursor. Supply a receipt only with an individual lookup. A subsequent request checks source freshness again.
 
 ### Read a result
 
@@ -57,11 +67,11 @@ Override a preset with `--include definition,callers,tests`. The other groups ar
 - `partial` can mean reduced detail, a parser warning, a weak match or more results. Check the annotations. Traversal stops after two test hops, 20 distinct neighbors per node across requested directions and 100 expanded nodes. A missing edge says little about dynamic dispatch.
 - `no_match`, `unsupported` or `unavailable` are cues to try a narrower identifier, native search or a direct read. For a trace beyond the indexed source, try `--query` with distinctive identifiers. If a handle is `stale`, repeat the original lookup.
 
-Choose `--detail location`, `signature`, `outline`, `excerpt` or `implementation`. The default `auto` balances a useful definition with related locations. A large exact hit retains its location and reference. If the path itself exceeds the budget, `overflow` returns the handle so you can increase the budget.
+Choose `--detail location`, `signature`, `outline`, `excerpt` or `implementation`. With `understand`, `auto` prefers complete declarations of up to 32 lines. Supporting excerpts can include uses of a call result, a possible field assignment, test inputs and assertions. These lines may be nonconsecutive. Follow the printed numbers or the JSON `lines` array. A test path is a static suggestion. A candidate field assignment is a text match. On a line lookup, automatic detail includes the surrounding condition when space permits. Asking for callers or tests in `locate` also shows the relevant source lines. Use explicit `include` groups for more neighbors, or reopen a single `ref` with `detail=implementation` for its full source. A large exact hit retains its location and reference. If the path itself exceeds the budget, `overflow` returns the handle so you can increase the budget.
 
 The default budget is 1,600 estimated tokens. Valid budgets range from 128 to 8,192. FireLens measures the entire rendered text or CLI JSON, including the final newline, using UTF-8 bytes divided by three and rounded up. It enforces an independent 64 KiB ceiling. Actual tokenizer counts can differ. Client wrappers, model input and tool schemas are outside this budget.
 
-Use `--json` for scripting. Each item includes `group`, `detail` and `ref`. Copy a returned `cursor` into the **same** request to continue. A reference starts a new request. For a long implementation, repeat the reference request with its cursor to page through the body. After a snapshot change, restart pagination.
+Use `--json` for scripting. Each item includes `group`, `detail` and `ref`. JSON preserves fully qualified names when the text view shortens repeated directory prefixes. Batches return `results` and `budget_each`. Copy a returned `cursor` into the **same** request to continue. A reference starts a new request. For a long implementation, repeat the reference request with its cursor to page through the body. After a snapshot change, restart pagination.
 
 ### Inspect Git changes
 
@@ -90,15 +100,36 @@ firelens client uninstall codex --apply
 
 Substitute the client you chose in both commands. Add `--mode skill` for an optional CLI skill on Codex, Claude Code, Cursor or OpenCode. Keep `firelens` on the client's PATH for skills. For a separate MCP installation, provide `--executable /absolute/path/to/firelens-mcp`. Repeat the same mode and executable when removing it.
 
+For Claude Code and Codex, optional project instructions suggest FireLens for cross-file behavior and native tools for exact searches and simple reads. This is separate from server registration. It cannot guarantee that a client will select MCP. Preview the block in `CLAUDE.md` or `AGENTS.md` with one of these commands.
+
+```sh
+firelens client install claude --mode guidance
+firelens client install codex --mode guidance
+```
+
+Add `--apply` to install it. Use `uninstall` with the same client and mode to preview removal. An edited or duplicated block will be left in place. The [client trials](benchmarks/results/AGENT-RETRIEVAL.md) distinguish available tools from actual use. For a specific question, you can explicitly request “Start with FireLens MCP to find the implementation and its test. Read any missing lines directly.”
+
 For Cursor, run `firelens client install cursor --apply` in the project you open in the editor. Check that `firelens` is enabled in Cursor's MCP settings and that `firelens_context` is available. The optional skill goes in `.cursor/skills/firelens/SKILL.md`.
 
-The helper writes project files only. Review machine-specific absolute paths before sharing those files. Reinstalling an identical entry is a no-op. A conflicting or unsafe configuration is left untouched. Client trust and approval remain under your control. [Checked client versions](benchmarks/results/clients.json) describe discovery in disposable projects. No chat was opened.
+The helper writes project files only. Review machine-specific absolute paths before sharing those files. Reinstalling an identical entry is a no-op. A conflicting or unsafe configuration is left untouched. Client trust and approval remain under your control. [Checked client versions](benchmarks/results/clients.json) describe registration checks in disposable projects. The separate live benchmark uses fresh read-only conversations.
 
 ### Manual MCP configuration
 
 Launch `firelens-mcp` as a stdio process. Set `FIRELENS_ALLOWED_ROOTS` in the launch environment to absolute project directories separated by `:` on macOS and Linux. Otherwise the launch directory is the sole allowed root. With one bound root you may omit `repository`. With multiple roots, supply an absolute path under an allowed root.
 
-The default tool is `firelens_context`. Use the CLI fields in snake case and a list for `include`.
+The default tool is `firelens_context`. Use the CLI fields in snake case and lists for `include` and `queries`. Each example below is a separate request.
+
+```json
+{"query":"parse gitignore","task":"understand"}
+```
+
+```json
+{"literal":"max_file_size","path":"app/indexing"}
+```
+
+```json
+{"queries":["parse_gitignore","is_gitignored"],"task":"understand","budget":2400}
+```
 
 ```json
 {"symbol":"IndexService.index_repository","task":"refactor","include":["definition","callers","tests"],"budget":800}
@@ -116,7 +147,7 @@ An unchanged item can shrink to its current location and reference. Changed sour
 
 After installation the retrieval path needs no model, key, GPU, service or network access. A private worker runs [Graphify 0.9.130](https://pypi.org/project/graphifyy/0.9.130/) on a temporary copy of eligible source bytes. FireLens preserves directed relationships and ranges in SQLite, indexes documentation with FTS5, ranks citations, and packs the response. It never needs to run the indexed project's code.
 
-Every context request reconciles the authorized file contents. Unchanged generations reuse the graph. After edits, FireLens updates lexical blocks for changed files and resolves cross-file links across the full current project. When only existing Python files change, the worker can reuse Graphify's AST cache and matching source ranges for unchanged Python files. Added, moved or deleted files and other source or configuration changes trigger a full structural rebuild. The `reused_ast_count` in `status` describes the most recent build.
+Every context request reconciles the authorized file contents. Ignore patterns with the same effect are grouped within each directory, preserving exceptions. A restored timestamp cannot bypass content verification. Unchanged generations reuse the graph. After edits, FireLens updates lexical blocks for changed files and resolves cross-file links across the full current project. When only existing Python files change, the worker can reuse Graphify's AST cache and matching source ranges for unchanged Python files. Added, moved or deleted files and other source or configuration changes trigger a full structural rebuild. The `reused_ast_count` in `status` describes the most recent build.
 
 New generations are verified before atomic replacement. Progress goes to stderr on the CLI. Cancel a long operation with Ctrl-C or MCP cancellation.
 
@@ -127,7 +158,7 @@ firelens list
 firelens search . 'IndexReader.exact' --mode graph --top-k 5
 ```
 
-`context` builds or refreshes automatically. The administrative `search` command requires a current index. Its modes are `auto`, `exact`, `lexical`, `fuzzy` and `graph`. Its path filter applies to every returned result. Without FTS5, exact, fuzzy and graph lookups still work.
+`context` builds or refreshes automatically. The first request after upgrading an older format 5 cache rebuilds its declaration-name index. The administrative `search` command requires a current index. Its `auto` mode shares declaration ranking and exact identifier fallback with context. Its modes are `auto`, `exact`, `lexical`, `fuzzy` and `graph`. Its path filter applies to every returned result. Without FTS5, exact, fuzzy and graph lookups still work.
 
 ### Explore the Graphify graph
 
@@ -204,6 +235,6 @@ In the [development sample](benchmarks/results/ARB.md), text-first context cited
 
 [Source and task manifests](benchmarks/fixtures/) · [Runner](benchmarks/arb/) · [Per-question records](benchmarks/results/arb.jsonl) · [Scripted reuse comparison](benchmarks/results/replay-release.json) · [Paired pilot and offline HTML report](benchmarks/README.md#paired-agent-trials)
 
-There are no provider-reported agent trials here. Retrieval measurements do not establish total token savings, billing savings or task success. Reuse remains off by default.
+The [read-only client trials](benchmarks/results/AGENT-RETRIEVAL.md) measure Claude Code and Codex separately. They distinguish optional MCP access from an explicit instruction to start with FireLens. These small trials cannot establish savings across repositories. Reuse remains off by default.
 
 [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE.md) · [Graphify attribution and dependency notices](THIRD_PARTY.md)
