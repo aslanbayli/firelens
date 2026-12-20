@@ -126,6 +126,21 @@ firelens search . 'IndexReader.exact' --mode graph --top-k 5
 
 `context` builds or refreshes automatically. The administrative `search` command requires a current index. Its modes are `auto`, `exact`, `lexical`, `fuzzy` and `graph`. Its path filter applies to every returned result. Without FTS5, exact, fuzzy and graph lookups still work.
 
+### Explore the Graphify graph
+
+From the project root, run `firelens graph --open` to refresh the index and open
+an interactive HTML snapshot in your browser. Search by symbol or file, then
+select a neighbor to follow an incoming or outgoing relationship. Filter by
+relationship type to isolate calls, imports or other links. Dashed arrows mark
+inferred relationships. Only resolved edges appear.
+
+Without `--open`, the command prints the file path for you to open later.
+Each run saves a new file under `graphs/` in the FireLens data directory.
+Use `firelens graph ./project --output ~/project-graph.html` to choose a new
+file instead. The page works offline and contains project-relative paths,
+symbol names and relationships. Keep it private and delete it separately
+when you no longer need it. Removing an index leaves exported files in place.
+
 ### Manage local indexes
 
 Run these commands from a parent directory that covers the projects you want to manage, or set `FIRELENS_ALLOWED_ROOTS`. By default only the current directory and its descendants are authorized.
