@@ -137,6 +137,35 @@ Freeze the retrieval implementation at `6f4df29`. Before examining predictions f
 
 The [separate report](results/disjoint/ARB.md), [source manifest](results/disjoint/arb-manifest.json), [individual results](results/disjoint/arb.jsonl) and [abstention audit](results/disjoint/abstention.json) use the runner at `f98f43f` with the same application code as `6f4df29`. The same source revisions can be rerun from a newer checkout as development checks. Reserve fresh repositories for any new independent comparison.
 
+### Reproduce the retrieval update
+
+The [retrieval comparison](results/AGENT-RETRIEVAL.md#public-repository-check) treats the 3,000-file sample as development data. For the new holdout, exclude every project in both historical manifests and allow up to 10,000 release files. Run the following in each trusted checkout, first at `8f18cce` and then at `ef579e3`, using the verified archives and tokenizer above. Use different output directories for each revision.
+
+```sh
+"$py" - "$run/excluded.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path("benchmarks/results")
+base = json.loads((root / "arb-manifest.json").read_text())
+extra = json.loads((root / "disjoint/arb-manifest.json").read_text())
+base["snapshots"].extend(extra["snapshots"])
+Path(sys.argv[1]).write_text(json.dumps(base))
+PY
+revision=$(git rev-parse --short HEAD)
+"$py" -m benchmarks.arb --cache "$run/arb" --meter "$run/meter" \
+  --disjoint-from benchmarks/results/arb-manifest.json \
+  --max-files 3000 --jobs 2 --output "$run/development-$revision"
+"$py" -m benchmarks.arb --cache "$run/arb" --meter "$run/meter" \
+  --disjoint-from "$run/excluded.json" \
+  --max-files 10000 --jobs 2 --output "$run/holdout-$revision"
+```
+
+Filter each output `arb.jsonl` to `budget == 2000` and methods `context_text` and `literal`. Pair rows by `task`. We ran [those adapters](arb/adapters.py) directly and reused identical snapshots by digest. The full runner above also produces other budgets and controls. Opaque references can change token counts slightly. The [published rows](results/retrieval-coverage.jsonl) group both abstention subtypes together. Use `sample` and `task` as the joint key. A positive hit in the first three needs a value at most 3 in `ranks`. The `literal` control is a fixed line-ranking script, independent of the MCP `literal` parameter.
+
+For the separate `sensitivity` rows, use only the ten Ruff tasks from the holdout. Keep the same projection and budgets. In a temporary copy of [the corpus reader](arb/corpus.py), omit only the final Python-only narrowing in `sources`. This retains other supported languages, including Rust, on both sides of the comparison. These repeated questions must stay out of the primary totals.
+
 ## Distribution and client checks
 
 See [the installation and concurrent worktree results](results/DEVELOPMENT.md#m6-client-and-distribution-checks) for the measured revisions, artifact digests, dependency inventories, installation sizes, first requests and emulation limits. The [client inventory](results/clients.json) and [pilot transport report](results/pilot-transport.json) record the separate integration checks.
