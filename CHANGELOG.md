@@ -10,11 +10,16 @@ All notable changes to FireLens are documented here. The project follows
 - Multiword queries rank declaration names and matching source lines before
   applying file diversity. Clear name matches can now surface callers and tests.
   Existing format 5 indexes refresh once to add the declaration-name index.
+  A missing declaration table or capability marker also triggers a rebuild.
+- Keyword lists preserve compound names and spread matches across files.
+  Competing identifiers stay separate. A filename-only result is labeled
+  `path match` and does not imply a relationship.
 - `understand` favors short implementations and numbered evidence from a
   caller and test. Ask for `imports` explicitly on a function. File outlines
   retain their import context. Automatic trace lookups include the cited line.
 - The text view shortens redundant name prefixes and numbers implementation
   and excerpt lines. JSON clients should use `lines` for nonconsecutive excerpts.
+  A page ending immediately after a newline cites only the lines it contains.
 - Freshness scans group like ignore patterns while retaining full content
   checks, nested rule order and symlink protections.
 - FireLens is now distributed under the [Apache License 2.0](LICENSE.md).
