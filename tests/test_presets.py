@@ -35,6 +35,19 @@ class PresetTests(unittest.TestCase):
             ),
             "helpers.py": "def early(): return 1\ndef near(): return 2\n",
             "start.py": "from helpers import near\n\nprint(near())\n",
+            "gates.py": (
+                "def admit(rows, limit):\n"
+                + "    # Details of the request\n" * 22
+                + "    if len(rows) > limit:\n"
+                + "        # Check the configured limit first\n" * 6
+                + "        return False\n"
+                + "    return True\n"
+                + "def accept(request):\n"
+                + "    return admit(\n"
+                + "        request.rows,\n"
+                + "        request.max_rows,\n"
+                + "    )\n"
+            ),
             "exports.py": "".join(f"def _helper{i}(): pass\n" for i in range(16))
             + "def published(): pass\n",
             "main.py": (
@@ -106,6 +119,24 @@ class PresetTests(unittest.TestCase):
         )
         self.assertIn("test_route", result.render())
         self.assertFalse(result.cursor)
+
+    def test_auto_trace_includes_condition_and_caller_arguments(self):
+        args = dict(at="gates.py:31", include=["definition", "callers"])
+        result = self.ask(**args)
+        body, caller = result.items
+        self.assertIn("if len(rows) > limit:", body["source"])
+        self.assertIn("return False", body["source"])
+        self.assertIn("request.max_rows,\n    )", caller["source"])
+        self.assertNotIn("if len(rows)", self.ask(**args, detail="excerpt").render())
+        self.assertNotIn("source", self.ask(**args, detail="location").items[1])
+
+    def test_explicit_caller_and_test_trace_shows_linked_lines(self):
+        result = self.ask(
+            symbol="helpers.near", include=["definition", "callers", "tests"]
+        )
+        self.assertIn("def near(): return 2", result.render())
+        self.assertIn("return first / near()", result.render())
+        self.assertIn("assert operation()", result.render())
 
     def test_debug_ranks_call_sites_before_bounding_and_deduplicating(self):
         for line, callee in ((49, "hub.h23"), (50, "hub.h0")):

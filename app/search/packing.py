@@ -60,18 +60,27 @@ class Source:
             if "parametrize" in self.lines[n - 1] or ".each(" in self.lines[n - 1]:
                 numbers.update(range(n, min(n + 6, node.end + 1)))
                 break
+        else:
+            # Keep the local setup for a call without a parameter table.
+            numbers.add(max(node.start, focus - 1))
         checks = [
             n
             for n in range(focus, min(focus + 100, node.end + 1))
             if re.search(r"\b(?:assert\w*|expect)\b", self.lines[n - 1])
         ]
         numbers.update(checks[-2:])
-        if len(numbers) < 2:
+        if not checks and len(numbers) <= 2:
             return self.section(max(node.start, focus - 1), min(node.end, focus + 3))
         return self.selected(numbers)
 
     def caller_excerpt(self, node, focus) -> Slice:
         first, last = max(node.start, focus - 1), min(node.end, focus + 2)
+        # Retain arguments and the closing delimiter of a short multiline call.
+        if self.lines[focus - 1].rstrip().endswith("("):
+            for n in range(focus + 1, min(node.end, focus + 7) + 1):
+                if self.lines[n - 1].lstrip().startswith(")"):
+                    last = max(last, n)
+                    break
         # Show nearby uses of the returned value. These are textual hints
         # within this declaration, not additional resolved graph edges.
         assignment = re.match(
@@ -145,10 +154,25 @@ class Packer:
             return "location"
         if entry.lines:
             return "location" if self.request.detail == "location" else "excerpt"
-        if self.request.detail == "auto" and entry.role == "definition" and entry.focus:
-            # A line lookup should show the cited line, even deep in a body.
-            if self.request.task in ("debug", "locate"):
+        if self.request.detail == "auto":
+            groups = self.request.include or ()
+            trace = self.request.task == "locate" and (
+                "callers" in groups or "tests" in groups
+            )
+            if trace and entry.role in ("caller", "test") and entry.focus:
                 return "excerpt"
+            if entry.role == "definition":
+                node = entry.node
+                if (
+                    (trace or self.request.task == "understand")
+                    and node.kind not in ("file", "block")
+                    and node.end is not None
+                    and node.end - node.start < 32
+                ):
+                    return "implementation"
+                # A line lookup must show the cited line even deep in a body.
+                if entry.focus and self.request.task in ("debug", "locate"):
+                    return "excerpt"
         if self.request.task == "understand" and self.request.detail in (
             "auto",
             "implementation",
@@ -161,13 +185,6 @@ class Packer:
             ):
                 return "excerpt"
             if self.request.detail == "auto" and entry.role == "definition":
-                node = entry.node
-                if (
-                    node.kind not in ("file", "block")
-                    and node.end
-                    and node.end - node.start < 32
-                ):
-                    return "implementation"
                 return "outline" if self.outline(entry) else "excerpt"
         if self.request.detail != "auto":
             return self.request.detail
@@ -244,7 +261,7 @@ class Packer:
             if (
                 entry.role == "definition"
                 and entry.focus
-                and self.request.task == "debug"
+                and self.request.task in ("debug", "locate")
                 and self.request.detail == "auto"
             ):
                 # Include the enclosing condition and the code following the
