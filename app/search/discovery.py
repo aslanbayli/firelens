@@ -172,6 +172,39 @@ def passages(reader, concepts, path, guides, prefer_tests, cancel):
     return results
 
 
+def call_setting(reader, selection, cancel) -> Evidence | None:
+    """Find a plausible assignment for a compound field passed at a call site."""
+    caller = next(
+        (e for e in selection.entries if e.role == "caller" and e.focus), None
+    )
+    if not caller or not reader.metadata["fts5"]:
+        return None
+    source = reader.source(caller.node.path).split(b"\n")
+    if not 1 <= caller.focus <= len(source):
+        return None
+    line = source[caller.focus - 1].decode("utf-8", "replace")
+    arguments = line.partition("(")[2]
+    fields = [
+        n for n in re.findall(r"\.(\w{1,128})\b", arguments) if len(name_parts(n)) > 1
+    ][:3]
+    if not fields:
+        return None
+    # Text search cannot establish the type of the receiver. Show at most
+    # one candidate, and abstain if the shortlist has competing assignments.
+    found = None
+    for name, start, end, content in reader.matching_blocks(tuple(fields), None, 12):
+        raise_if_cancelled(cancel)
+        if test_path(name) or language_for(name) in TEXT_ONLY:
+            continue
+        for number, value in enumerate(content.split("\n"), start):
+            if (match := ASSIGNMENT.match(value)) and match[1] in fields:
+                if found:
+                    return None
+                node = reader.at(name, number) or block(reader, name, start, end)
+                found = Evidence(node, "match", "candidate", focus=number)
+    return found
+
+
 def discover(
     reader: IndexReader,
     request: ContextRequest,
@@ -217,7 +250,12 @@ def discover(
     if anchor:
         # Add only complementary evidence, never a long tail of one-word mentions.
         docs = [hit for hit in hits if hit.document and hit.matches >= 2]
-        extras.extend(hit.evidence(reader) for hit in fields[:1] + docs[:1])
+        setting = call_setting(reader, selection, cancel)
+        if setting:
+            extras.append(setting)
+        elif fields:
+            extras.append(fields[0].evidence(reader))
+        extras.extend(hit.evidence(reader) for hit in docs[:1])
         extras.extend(candidates[:3])
     else:
         if not guides and not prefer_tests:
@@ -234,6 +272,8 @@ def discover(
     single_file = path and reader.file_info(path)
     text_paths = set()
     for item in extras:
+        if len(seen) >= (3 if guides else 6):
+            break
         if item.node.id in seen:
             continue
         if item.node.kind == "block":
@@ -242,6 +282,4 @@ def discover(
             text_paths.add(item.node.path)
         seen.add(item.node.id)
         selection.entries.append(item)
-        if len(seen) >= (3 if guides else 6):
-            break
     return selection

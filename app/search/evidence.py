@@ -280,6 +280,10 @@ class Traversal:
                 if group == "callers" and "tests" in groups:
                     batch = [entry for entry in batch if not entry.node.is_test]
                 related.append(batch)
+        if not request.include and request.task == "understand" and node.kind != "file":
+            # A first explanation needs an example of each relationship.
+            # Explicit groups still return the full bounded traversal.
+            related = [batch[:1] for batch in related]
         # Give every requested group one chance before a high-degree group
         # receives its second entry. Never send the same source twice.
         seen = {node.id}
@@ -289,6 +293,14 @@ class Traversal:
                     seen.add(items[rank].node.id)
                     entries.append(items[rank])
         notes = []
+        if request.include:
+            for group in groups:
+                if group in DIRECT:
+                    role = DIRECT[group][2]
+                    if not any(entry.role == role for entry in entries):
+                        notes.append(
+                            f"No resolved {group} shown. Use literal for text occurrences."
+                        )
         if "callees" in groups and (count := self.reader.unresolved_count(node.id)):
             notes.append(f"{count} unresolved call site(s)")
         return Selection(entries, notes, self.capped)

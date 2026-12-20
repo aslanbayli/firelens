@@ -16,7 +16,7 @@ from app.indexing.graph_provider import test_path
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService, warnings_for
 from app.search.candidates import block, fuzzy, lexical_hits
-from app.search.discovery import code_identifier, discover
+from app.search.discovery import call_setting, code_identifier, discover
 from app.search.evidence import Evidence, Selection, Traversal
 from app.search.handles import Navigation
 from app.search.packing import Packer
@@ -265,6 +265,10 @@ class ContextService:
             )
             return packer.pack(selection, "ambiguous")
         selection = Traversal(reader, cancel).select(nodes[0], request, line)
+        if request.task == "understand" and not request.include:
+            setting = call_setting(reader, selection, cancel)
+            if setting and all(e.node.id != setting.node.id for e in selection.entries):
+                selection.entries.append(setting)
         if issue := reader.file_issue(nodes[0].path):
             selection.notes.append(f"{nodes[0].path}: {issue}")
         for warning in warnings_for(reader.metadata):

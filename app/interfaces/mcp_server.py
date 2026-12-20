@@ -31,7 +31,10 @@ PROGRESS_REPORT_TIMEOUT_SECONDS = 30.0
 PROGRESS_WAIT_INTERVAL_SECONDS = 0.1
 WorkerResult = TypeVar("WorkerResult")
 
-SERVER_INSTRUCTIONS = "Use FireLens for structural context. Use native file and search tools for simple reads."
+SERVER_INSTRUCTIONS = (
+    "Use firelens_context to locate implementations, follow relationships, or find exact occurrences. "
+    "Cite numbered source directly. Use native reads for missing context."
+)
 
 
 class _ProgressThrottle:
@@ -261,7 +264,7 @@ def create_mcp_server(
         delta_from: str | None = None,
         untracked: bool = False,
     ) -> str:
-        """Find callers, dependencies and tests, or inspect a local diff. Supply one symbol, at (path:line), query, literal, diff or ref. Use literal for exact identifier occurrences in indexed files. Use native tools for simple reads."""
+        """Find code with line citations. Supply one anchor. For how something works, use a short query with task=understand for the implementation, a caller and a suggested test. Use symbol or at (path:line) with include for specific relationships. Use literal for exact occurrences in indexed files, including repeated sites. Reopen a ref with detail=implementation or inspect a local diff. Use native tools for simple reads."""
         if repository is not None and not Path(repository).is_absolute():
             raise ValueError("MCP requires an absolute repository path")
         request = ContextRequest(

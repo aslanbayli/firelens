@@ -42,9 +42,13 @@ class ContextRequest(BaseModel):
     symbol: str | None = Field(default=None, min_length=1, max_length=2000)
     at: str | None = Field(default=None, min_length=3, max_length=4110)
     query: str | None = Field(default=None, min_length=1, max_length=2000)
-    literal: Annotated[
-        str, StringConstraints(strip_whitespace=False, min_length=1, max_length=2000)
-    ] | None = None
+    literal: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=False, min_length=1, max_length=2000),
+        ]
+        | None
+    ) = None
     diff: Literal["staged", "worktree"] | None = None
     ref: str | None = Field(default=None, min_length=1, max_length=256)
     path: str | None = Field(default=None, min_length=1, max_length=4096)
@@ -107,6 +111,26 @@ def safe_text(value: str) -> str:
     )
 
 
+def display_names(items: list[dict]) -> dict[str, str]:
+    """Drop long, redundant directory prefixes only where paths disambiguate."""
+    names = {}
+    for item in items:
+        if not (name := item.get("name")):
+            continue
+        folder = item["location"].rpartition("/")[0].replace("/", ".")
+        if "." in folder:
+            names[name] = name.removeprefix(folder + ".")
+    all_names = {n for item in items for n in item.get("via", ())} | set(names)
+    used = {}
+    for name in all_names:
+        short = names.get(name, name)
+        if short in used:
+            names.pop(used[short], None)
+            names.pop(name, None)
+        used[short] = name
+    return names
+
+
 @dataclass
 class ContextResult:
     status: Status = "ok"
@@ -132,18 +156,20 @@ class ContextResult:
         lines = []
         if self.status != "ok":
             lines.append(self.status)
+        names = display_names(self.items)
         for item in self.items:
             location = item.get("location", "")
             role = item["group"]
-            if numbers := item.get("lines"):
+            numbers = item.get("lines")
+            if role == "literal" and numbers:
                 location = (
                     location.rsplit(":", 1)[0] + ":" + ",".join(map(str, numbers))
                 )
             if item.get("site") and role in ("caller", "reference"):
                 location = item["site"]
             line = f"{role} {location}"
-            if item.get("name") and not numbers:
-                line += " " + item["name"]
+            if (name := item.get("name")) and name != location.rpartition(":")[0]:
+                line += " " + names.get(name, name)
             if item.get("snapshot"):
                 line = item["snapshot"] + " " + line
             if item.get("action"):
@@ -162,14 +188,21 @@ class ContextResult:
             line += f" [{detail} {item['ref']}]"
             lines.append(line)
             if item.get("via"):
-                lines.append("  " + " → ".join(item["via"]))
+                lines.append("  " + " → ".join(names.get(n, n) for n in item["via"]))
             if item.get("source"):
+                source = item["source"].split("\n")
+                if (
+                    not numbers
+                    and item["detail"] in ("excerpt", "implementation")
+                    and item.get("range")
+                    and not item.get("action")
+                ):
+                    first = int(item["range"].rsplit(":", 1)[1].split("-")[0])
+                    numbers = range(first, first + len(source))
                 if numbers:
                     lines.extend(
                         f"{number} {text}"
-                        for number, text in zip(
-                            numbers, item["source"].split("\n"), strict=True
-                        )
+                        for number, text in zip(numbers, source, strict=True)
                     )
                     continue
                 if item.get("range") and item["range"] != location:

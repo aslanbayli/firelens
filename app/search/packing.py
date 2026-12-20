@@ -1,5 +1,6 @@
 """Fit whole, cited source evidence under both serialized output limits."""
 
+import re
 import sqlite3
 from dataclasses import dataclass
 
@@ -25,6 +26,7 @@ class Slice:
     first: int
     last: int
     text: str
+    numbers: tuple[int, ...] = ()
 
     def location(self, path):
         return f"{path}:{self.first}" + (
@@ -42,6 +44,51 @@ class Source:
             line.removesuffix("\r") for line in self.lines[first - 1 : last]
         )
         return Slice(first, last, safe_text(text))
+
+    def selected(self, numbers) -> Slice:
+        """Keep the mapping to the original source across gaps in an excerpt."""
+        ordered = tuple(sorted(set(numbers)))
+        text = "\n".join(self.lines[n - 1].removesuffix("\r") for n in ordered)
+        return Slice(ordered[0], ordered[-1], safe_text(text), ordered)
+
+    def test_excerpt(self, node, focus) -> Slice:
+        if node.end - node.start < 10:
+            return self.section(node.start, node.end)
+        # Parameter tables and the final checks can be far from the call.
+        numbers = {focus}
+        for n in range(node.start, min(node.start + 8, node.end + 1)):
+            if "parametrize" in self.lines[n - 1] or ".each(" in self.lines[n - 1]:
+                numbers.update(range(n, min(n + 6, node.end + 1)))
+                break
+        checks = [
+            n
+            for n in range(focus, min(focus + 100, node.end + 1))
+            if re.search(r"\b(?:assert\w*|expect)\b", self.lines[n - 1])
+        ]
+        numbers.update(checks[-2:])
+        if len(numbers) < 2:
+            return self.section(max(node.start, focus - 1), min(node.end, focus + 3))
+        return self.selected(numbers)
+
+    def caller_excerpt(self, node, focus) -> Slice:
+        first, last = max(node.start, focus - 1), min(node.end, focus + 2)
+        # Show nearby uses of the returned value. These are textual hints
+        # within this declaration, not additional resolved graph edges.
+        assignment = re.match(
+            r"\s*(?:(?:let|const|var)\s+)?(\w+)\s*:?=(?!=)", self.lines[focus - 1]
+        )
+        if not assignment or last == node.end:
+            return self.section(first, last)
+        name = re.compile(rf"\b{re.escape(assignment[1])}\b")
+        numbers = set(range(first, last + 1))
+        for n in range(last + 1, min(node.end + 1, focus + 81)):
+            if name.search(self.lines[n - 1]):
+                numbers.add(n)
+                if re.match(r"\s*(?:while|for|if)\b", self.lines[n - 2]):
+                    numbers.add(n - 1)
+                if len(numbers) >= 10:
+                    break
+        return self.selected(numbers)
 
     def signature(self, node: Declaration) -> Slice | None:
         if node.end is None or node.kind in {"file", "block"}:
@@ -98,14 +145,31 @@ class Packer:
             return "location"
         if entry.lines:
             return "location" if self.request.detail == "location" else "excerpt"
+        if self.request.task == "understand" and self.request.detail in (
+            "auto",
+            "implementation",
+        ):
+            if not self.request.include and entry.role in (
+                "caller",
+                "test",
+                "match",
+                "callee",
+            ):
+                return "excerpt"
+            if self.request.detail == "auto" and entry.role == "definition":
+                node = entry.node
+                if (
+                    node.kind not in ("file", "block")
+                    and node.end
+                    and node.end - node.start < 32
+                ):
+                    return "implementation"
+                return "outline" if self.outline(entry) else "excerpt"
         if self.request.detail != "auto":
             return self.request.detail
         if entry.role == "definition":
-            if self.request.task == "understand":
-                if self.outline(entry):
-                    return "outline"
-                if entry.node.kind in ("file", "block"):
-                    return "excerpt"
+            if entry.confidence == "name match":
+                return "excerpt"
             if self.request.task == "debug" or entry.node.kind in ("file", "block"):
                 return "excerpt"
             return "signature"
@@ -156,16 +220,23 @@ class Packer:
         if entry.lines:
             if level != "excerpt":
                 return None
-            text = "\n".join(
-                source.lines[line - 1].removesuffix("\r") for line in entry.lines
-            )
-            return Slice(entry.lines[0], entry.lines[-1], safe_text(text))
+            return source.selected(entry.lines)
         if level == "signature":
             return source.signature(node)
         if level == "implementation" and node.end is not None:
             return source.section(node.start, node.end)
         if level == "excerpt" and node.end is not None:
             focus = entry.focus or node.start
+            if not node.start <= focus <= node.end:
+                return None
+            if entry.role == "test" and entry.focus:
+                return source.test_excerpt(node, focus)
+            if entry.role == "caller" and entry.focus:
+                return source.caller_excerpt(node, focus)
+            if entry.role == "match" and entry.focus:
+                return source.section(
+                    max(node.start, focus - 1), min(focus + 1, node.end)
+                )
             first = max(node.start, focus - 2)
             return source.section(first, min(first + 6, node.end))
         return None
@@ -313,6 +384,8 @@ class Packer:
                     detail=level,
                     range=piece.location(path),
                 )
+                if piece.numbers:
+                    item["lines"] = list(piece.numbers)
                 if level == wanted:
                     item.pop("reduced", None)
                 result.items[index] = item

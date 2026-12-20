@@ -118,6 +118,36 @@ class DiscoveryTests(unittest.TestCase):
                 self.assertEqual(test["via"][-2:], caller["via"])
                 self.assertNotIn("Migration proposal", result.render())
 
+    def test_short_symbol_answer_includes_numbered_test_and_setting(self):
+        for as_json in (False, True):
+            result = self.ask(as_json, symbol="payout_round_amount", task="understand")
+            primary, caller, test, setting = result.items
+            self.assertEqual(primary["detail"], "implementation")
+            self.assertIn("return units * step", primary["source"])
+            self.assertIn("Policy.payout_round_step", caller["source"])
+            self.assertIn("payout_round_step: int = 25", setting["source"])
+            self.assertEqual(setting["confidence"], "candidate")
+            self.assertNotIn("via", setting)
+            self.assertIn("5     (12, 0), (13, 25), (38, 50),", result.render())
+            self.assertIn("36     assert actual == expected", result.render())
+            lines = (self.root / "tests/test_billing.py").read_text().splitlines()
+            self.assertEqual(
+                test["source"].splitlines(), [lines[i - 1] for i in test["lines"]]
+            )
+            self.assertNotIn(15, test["lines"])
+            reopened = self.ask(as_json, ref=test["ref"], detail="implementation")
+            self.assertEqual(reopened.items[0]["source"], "\n".join(lines[3:]))
+
+    def test_automatic_evidence_does_not_displace_explicit_groups(self):
+        result = self.ask(
+            symbol="payout_round_amount",
+            task="understand",
+            include=["definition", "references"],
+        )
+        self.assertEqual([e["group"] for e in result.items], ["definition"])
+        self.assertIn("No resolved references", result.render())
+        self.assertNotIn("payout_round_step", result.render())
+
     def test_do_not_traverse_ties_unrelated_words_or_product_questions(self):
         for query in (
             "lookup profile",
