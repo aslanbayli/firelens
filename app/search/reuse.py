@@ -76,7 +76,7 @@ class Reuse:
     def _fingerprints(self, packer: "Packer", entry: Evidence):
         node = entry.node
         nav = packer.navigation(entry)
-        if node.end is None or entry.role in {"alternative", "match"}:
+        if node.end is None or entry.role in {"alternative", "match", "literal"}:
             return None
         if (
             node.kind not in {"file", "block"}

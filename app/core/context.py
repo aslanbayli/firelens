@@ -3,9 +3,9 @@
 import json
 import re
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Task = Literal[
     "locate", "refactor", "test", "review", "debug", "implement", "understand"
@@ -42,6 +42,9 @@ class ContextRequest(BaseModel):
     symbol: str | None = Field(default=None, min_length=1, max_length=2000)
     at: str | None = Field(default=None, min_length=3, max_length=4110)
     query: str | None = Field(default=None, min_length=1, max_length=2000)
+    literal: Annotated[
+        str, StringConstraints(strip_whitespace=False, min_length=1, max_length=2000)
+    ] | None = None
     diff: Literal["staged", "worktree"] | None = None
     ref: str | None = Field(default=None, min_length=1, max_length=256)
     path: str | None = Field(default=None, min_length=1, max_length=4096)
@@ -58,11 +61,24 @@ class ContextRequest(BaseModel):
         if (
             sum(
                 value is not None
-                for value in (self.symbol, self.at, self.query, self.diff, self.ref)
+                for value in (
+                    self.symbol,
+                    self.at,
+                    self.query,
+                    self.literal,
+                    self.diff,
+                    self.ref,
+                )
             )
             != 1
         ):
-            raise ValueError("Provide exactly one of symbol, at, query, diff or ref")
+            raise ValueError(
+                "Provide exactly one of symbol, at, query, literal, diff or ref"
+            )
+        if self.literal and (
+            not self.literal.strip() or "\n" in self.literal or "\r" in self.literal
+        ):
+            raise ValueError("Literal lookup accepts a single line")
         if self.at and not re.fullmatch(r".+:[1-9]\d{0,8}", self.at):
             raise ValueError(
                 "Use a relative path and a one-based line, e.g. src/file.py:12"
@@ -119,9 +135,15 @@ class ContextResult:
         for item in self.items:
             location = item.get("location", "")
             role = item["group"]
+            if numbers := item.get("lines"):
+                location = (
+                    location.rsplit(":", 1)[0] + ":" + ",".join(map(str, numbers))
+                )
             if item.get("site") and role in ("caller", "reference"):
                 location = item["site"]
-            line = f"{role} {location} {item.get('name', '')}"
+            line = f"{role} {location}"
+            if item.get("name") and not numbers:
+                line += " " + item["name"]
             if item.get("snapshot"):
                 line = item["snapshot"] + " " + line
             if item.get("action"):
@@ -142,6 +164,14 @@ class ContextResult:
             if item.get("via"):
                 lines.append("  " + " → ".join(item["via"]))
             if item.get("source"):
+                if numbers:
+                    lines.extend(
+                        f"{number} {text}"
+                        for number, text in zip(
+                            numbers, item["source"].split("\n"), strict=True
+                        )
+                    )
+                    continue
                 if item.get("range") and item["range"] != location:
                     lines.append("  " + item["range"])
                 lines.append(item["source"])

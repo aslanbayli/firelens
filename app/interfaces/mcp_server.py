@@ -249,6 +249,7 @@ def create_mcp_server(
         symbol: str | None = None,
         at: str | None = None,
         query: str | None = None,
+        literal: str | None = None,
         diff: Literal["worktree", "staged"] | None = None,
         ref: str | None = None,
         path: str | None = None,
@@ -260,7 +261,7 @@ def create_mcp_server(
         delta_from: str | None = None,
         untracked: bool = False,
     ) -> str:
-        """Find callers, dependencies and tests, or inspect a local diff. Supply one symbol, at (path:line), query, diff or ref. Use native tools for simple reads. Pass a receipt only for changes."""
+        """Find callers, dependencies and tests, or inspect a local diff. Supply one symbol, at (path:line), query, literal, diff or ref. Use literal for exact identifier occurrences in indexed files. Use native tools for simple reads."""
         if repository is not None and not Path(repository).is_absolute():
             raise ValueError("MCP requires an absolute repository path")
         request = ContextRequest(
@@ -268,6 +269,7 @@ def create_mcp_server(
             symbol=symbol,
             at=at,
             query=query,
+            literal=literal,
             diff=diff,
             ref=ref,
             path=path,

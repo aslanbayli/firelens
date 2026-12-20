@@ -115,6 +115,13 @@ class ContextProtocolTests(unittest.TestCase):
                 if name == "indirect-test":
                     self.assertEqual(text.count("def discount("), 1)
 
+    def test_exact_occurrences_across_transports(self):
+        root = create(self.base / "literal", "python")
+        text = self.same_answer(root, {"literal": "discount", "path": "pricing.py"})
+        self.assertIn("literal pricing.py:1", text)
+        self.assertIn("1 def discount(total):", text)
+        self.assertNotIn("checkout.py", text)
+
     def test_no_access_oracle_for_traversal(self):
         root = create(self.base / "scope", "python")
         request = SCENARIOS["scope"]["steps"][0]["request"]

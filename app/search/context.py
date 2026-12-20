@@ -1,6 +1,8 @@
 """Resolve a validated anchor, select evidence, and render one authorized snapshot."""
 
 import sqlite3
+from itertools import batched, groupby
+from operator import itemgetter
 
 from app.core.cancellation import (
     CancellationCallback,
@@ -8,6 +10,7 @@ from app.core.cancellation import (
     raise_if_cancelled,
 )
 from app.core.context import ContextRequest, ContextResult
+from app.indexing.blocks import CAMEL_BOUNDARY
 from app.indexing.git import GitUnavailable
 from app.indexing.git_snapshot import capture
 from app.indexing.graph_provider import test_path
@@ -19,6 +22,32 @@ from app.search.handles import Navigation
 from app.search.packing import Packer
 from app.search.reuse import Reuse
 from app.search.review import ReviewSelection
+
+MAX_LITERAL_LINES = 200
+
+
+def code_identifier(text: str) -> bool:
+    return text.isidentifier() and (
+        "_" in text or text.isupper() or bool(CAMEL_BOUNDARY.search(text))
+    )
+
+
+def literal_result(reader, packer, text, path, cancel, *, implicit=False):
+    hits = reader.occurrences(text, path, MAX_LITERAL_LINES + 1, cancel)
+    if not hits:
+        return ContextResult(
+            "no_match", notes=["No exact occurrence in the indexed scope."]
+        )
+    selection = Selection([], capped=len(hits) > MAX_LITERAL_LINES)
+    for name, rows in groupby(hits[:MAX_LITERAL_LINES], key=itemgetter(0)):
+        for lines in batched((line for _, line in rows), 8):
+            node = block(reader, name, lines[0], lines[-1])
+            selection.entries.append(Evidence(node, "literal", lines=lines))
+        if issue := reader.file_issue(name):
+            selection.notes.append(f"{name}: {issue}")
+    count = f"First {MAX_LITERAL_LINES}" if selection.capped else str(len(hits))
+    selection.notes.append(f"{count} matching lines in indexed scope. Text only.")
+    return packer.pack(selection, "partial" if implicit or selection.capped else "ok")
 
 
 class ContextService:
@@ -140,6 +169,8 @@ class ContextService:
             return ContextResult(
                 "stale", notes=["Cursor expired. Repeat without cursor."]
             )
+        if request.literal:
+            return literal_result(reader, packer, request.literal, path, cancel)
         weak = False
         focus = {}
         if request.ref:
@@ -176,6 +207,10 @@ class ContextService:
                 nodes = [reader.module(query) or block(reader, query, 1, info[1])]
             if not nodes:
                 weak = True
+                if code_identifier(query):
+                    return literal_result(
+                        reader, packer, query, path, cancel, implicit=True
+                    )
                 if request.query:
                     hits = lexical_hits(
                         reader,

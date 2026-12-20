@@ -48,6 +48,7 @@ class Evidence:
     anchor_only: bool = False
     historical: bool = False
     change: Change | None = None
+    lines: tuple[int, ...] = ()
 
 
 @dataclass

@@ -54,6 +54,9 @@ def build_parser() -> argparse.ArgumentParser:
     anchor.add_argument("--symbol", help="Qualified or exact short name")
     anchor.add_argument("--at", metavar="PATH:LINE")
     anchor.add_argument("--query", help="Text or identifier")
+    anchor.add_argument(
+        "--literal", help="Case-sensitive identifier or single-line text occurrences"
+    )
     anchor.add_argument("--ref", help="Reopen an evidence reference")
     anchor.add_argument("--diff", choices=("worktree", "staged"))
     context.add_argument(

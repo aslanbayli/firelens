@@ -96,6 +96,8 @@ class Packer:
     def desired(self, entry: Evidence) -> str:
         if entry.anchor_only:
             return "location"
+        if entry.lines:
+            return "location" if self.request.detail == "location" else "excerpt"
         if self.request.detail != "auto":
             return self.request.detail
         if entry.role == "definition":
@@ -151,6 +153,13 @@ class Packer:
             edit = entry.change
             return Slice(edit.first, edit.last, safe_text(edit.text))
         source = self.source(entry)
+        if entry.lines:
+            if level != "excerpt":
+                return None
+            text = "\n".join(
+                source.lines[line - 1].removesuffix("\r") for line in entry.lines
+            )
+            return Slice(entry.lines[0], entry.lines[-1], safe_text(text))
         if level == "signature":
             return source.signature(node)
         if level == "implementation" and node.end is not None:
@@ -180,6 +189,9 @@ class Packer:
             item["confidence"] = entry.confidence
         if entry.site:
             item["site"] = entry.site
+        if entry.lines:
+            item["lines"] = list(entry.lines)
+            item.pop("name")
         if entry.via:
             item["via"] = list(entry.via)
         if self.reuse and self.reuse.consider(self, entry, item["ref"]):

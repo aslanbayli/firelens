@@ -257,6 +257,36 @@ class IndexReader:
         ).fetchone()
         return row[0] if row else None
 
+    def occurrences(
+        self,
+        text: str,
+        path: str | None,
+        limit: int,
+        cancel: CancellationCallback | None,
+    ) -> list[tuple[str, int]]:
+        """Return matching lines from the authorized generation, independent of FTS."""
+        scope, args = _scope(path)
+        word = (
+            re.compile(r"(?<!\w)" + re.escape(text) + r"(?!\w)")
+            if text.isidentifier()
+            else None
+        )
+        rows = self._db.execute(
+            f"SELECT path,content FROM files WHERE instr(content,?)>0 {scope} ORDER BY path",
+            [text.encode(), *args],
+        )
+        hits = []
+        for name, data in rows:
+            raise_if_cancelled(cancel)
+            for line, value in enumerate(
+                data.decode("utf-8", "replace").split("\n"), 1
+            ):
+                if text in value and (word is None or word.search(value)):
+                    hits.append((name, line))
+                    if len(hits) == limit:
+                        return hits
+        return hits
+
     def file_digest(self, path: str) -> str:
         return self._db.execute(
             "SELECT digest FROM files WHERE path=?", (path,)
