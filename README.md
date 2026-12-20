@@ -129,16 +129,18 @@ firelens search . 'IndexReader.exact' --mode graph --top-k 5
 ### Explore the Graphify graph
 
 From the project root, run `firelens graph --open` to refresh the index and open
-an interactive HTML snapshot in your browser. Search by symbol or file, then
-select a neighbor to follow an incoming or outgoing relationship. Filter by
-relationship type to isolate calls, imports or other links. Dashed arrows mark
-inferred relationships. Only resolved edges appear.
+Graphify's interactive HTML viewer in your browser. FireLens passes indexed
+symbols and resolved relationships to Graphify for community detection,
+labeling and rendering. Search for a symbol, inspect its neighbors or filter
+by community. Graphify shows a community overview above 5,000 nodes by
+default. Set `GRAPHIFY_VIZ_NODE_LIMIT` to change that threshold.
 
 Without `--open`, the command prints the file path for you to open later.
 Each run saves a new file under `graphs/` in the FireLens data directory.
 Use `firelens graph ./project --output ~/project-graph.html` to choose a new
-file instead. The page works offline and contains project-relative paths,
-symbol names and relationships. Keep it private and delete it separately
+file instead. Graphify's standard viewer loads vis-network from unpkg.com
+and may need internet access to display the graph. The HTML contains project-relative
+paths, symbol names and relationships. Keep it private and delete it separately
 when you no longer need it. Removing an index leaves exported files in place.
 
 ### Manage local indexes
