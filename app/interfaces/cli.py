@@ -87,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=description)
         command.add_argument("repository", nargs="?", default=".")
-    graph = commands.add_parser("graph", help="Export an interactive offline code graph")
+    graph = commands.add_parser("graph", help="Export an interactive Graphify HTML graph")
     graph.add_argument("repository", nargs="?", default=".")
     graph.add_argument("--output", help="New HTML file (default: in the data directory)")
     graph.add_argument("--open", action="store_true", help="Open in the default browser")
@@ -175,10 +175,14 @@ def run(
             print(result.render(args.json))
             return 0
         if args.command == "graph":
+            from contextlib import redirect_stdout
+
             from app.interfaces.graph import write_graph
 
             graph = services.graph(args.repository, progress_callback=_print_progress)
-            path = write_graph(graph, services.settings.data_dir, args.output)
+            # Graphify prints progress when it aggregates large graphs.
+            with redirect_stdout(sys.stderr):
+                path = write_graph(graph, services.settings.data_dir, args.output)
             print(path)
             if args.open:
                 import webbrowser

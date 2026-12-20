@@ -60,6 +60,3 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["app*"]
 exclude = ["app.legacy*", "app.acceleration*"]
-
-[tool.setuptools.package-data]
-"app.interfaces" = ["graph.html"]

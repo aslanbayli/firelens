@@ -27,13 +27,16 @@ class GraphViewerTests(unittest.TestCase):
             ):
                 self.assertEqual(run(["graph", str(root)], runtime), 0)
             page = Path(output.getvalue().strip()).read_text()
-            data = json.loads(page.split('id="graph-data">')[1].split("</script>")[0])
-            names = {node["id"]: node["name"] for node in data["nodes"]}
+            nodes = json.loads(page.split("const RAW_NODES = ")[1].split(";\n")[0])
+            edges = json.loads(page.split("const RAW_EDGES = ")[1].split(";\n")[0])
+            names = {node["id"]: node["label"] for node in nodes}
             calls = [
-                (names[e["source"]], names[e["target"]], e["line"], e["confidence"])
-                for e in data["edges"] if e["kind"] == "calls"
+                (names[e["from"]], names[e["to"]], e["confidence"])
+                for e in edges if e["label"] == "calls"
             ]
-            self.assertIn(("checkout.checkout", "pricing.discount", 4, "explicit"), calls)
+            self.assertIn(("checkout.checkout", "pricing.discount", "EXTRACTED"), calls)
+            self.assertTrue(all(node["community_name"] for node in nodes))
+            self.assertIn("pricing.py:1", {node["source_file"] for node in nodes})
             (root / "checkout.py").write_text("def changed(): pass\n")
             updated = runtime.graph(root)
             self.assertIn("checkout.changed", {n["name"] for n in updated["nodes"]})
@@ -45,7 +48,9 @@ class GraphViewerTests(unittest.TestCase):
             base = Path(tmp)
             path = base / "view.html"
             label = "</script><script>alert(1)</script>"
-            write_graph({"project": label, "nodes": [], "edges": []}, base, str(path))
+            node = {"id": "a", "name": label, "path": "a.py", "start": 1}
+            graph = {"nodes": [node], "edges": []}
+            write_graph(graph, base, str(path))
             self.assertNotIn(label, path.read_text())
             with self.assertRaises(FileExistsError):
-                write_graph({}, base, str(path))
+                write_graph(graph, base, str(path))

@@ -74,7 +74,7 @@ class FireLensRuntime:
     ) -> dict:
         repo = self.resolver.resolve(repository_path)
         with self.index_service.current(repo, progress=progress_callback) as reader:
-            return {"project": repo.root.name, **reader.visualization()}
+            return reader.visualization()
 
     def get_index_status(
         self,
