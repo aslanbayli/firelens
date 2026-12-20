@@ -33,6 +33,9 @@ Status = Literal[
     "unavailable",
     "overflow",
 ]
+Query = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+# Reserve the outer JSON or text framing before assigning individual budgets.
+BATCH_OVERHEAD = 48
 
 
 class ContextRequest(BaseModel):
@@ -41,7 +44,8 @@ class ContextRequest(BaseModel):
     repository: str | None = Field(default=None, min_length=1, max_length=4096)
     symbol: str | None = Field(default=None, min_length=1, max_length=2000)
     at: str | None = Field(default=None, min_length=3, max_length=4110)
-    query: str | None = Field(default=None, min_length=1, max_length=2000)
+    query: Query | None = None
+    queries: list[Query] | None = Field(default=None, min_length=2, max_length=5)
     literal: (
         Annotated[
             str,
@@ -69,6 +73,7 @@ class ContextRequest(BaseModel):
                     self.symbol,
                     self.at,
                     self.query,
+                    self.queries,
                     self.literal,
                     self.diff,
                     self.ref,
@@ -77,8 +82,13 @@ class ContextRequest(BaseModel):
             != 1
         ):
             raise ValueError(
-                "Provide exactly one of symbol, at, query, literal, diff or ref"
+                "Provide exactly one of symbol, at, query, queries, literal, diff or ref"
             )
+        if self.queries:
+            if self.cursor or self.delta_from:
+                raise ValueError("Continue a single query with its cursor or receipt")
+            if self.budget < 128 * len(self.queries) + BATCH_OVERHEAD:
+                raise ValueError("Allow 128 per query plus 48 for batch framing")
         if self.literal and (
             not self.literal.strip() or "\n" in self.literal or "\r" in self.literal
         ):
@@ -139,13 +149,25 @@ class ContextResult:
     cursor: str | None = None
     receipt: str | None = None
     truncated: bool = False
+    results: list["ContextResult"] = field(default_factory=list)
+    budget_each: int | None = None
+
+    def data(self) -> dict:
+        if self.results:
+            return {
+                "status": self.status,
+                "budget_each": self.budget_each,
+                "results": [result.data() for result in self.results],
+            }
+        data = {"status": self.status, "items": self.items}
+        for key in ("notes", "cursor", "receipt", "truncated"):
+            if value := getattr(self, key):
+                data[key] = value
+        return data
 
     def render(self, as_json: bool = False) -> str:
         if as_json:
-            data = {"status": self.status, "items": self.items}
-            for key in ("notes", "cursor", "receipt", "truncated"):
-                if value := getattr(self, key):
-                    data[key] = value
+            data = self.data()
             data["estimated_tokens"] = 0
             while True:
                 text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
@@ -153,6 +175,11 @@ class ContextResult:
                 if data["estimated_tokens"] == count:
                     return text
                 data["estimated_tokens"] = count
+        if self.results:
+            lines = [f"Budget per query {self.budget_each}"]
+            for i, result in enumerate(self.results, 1):
+                lines.extend((f"Query {i}", result.render()))
+            return "\n".join(lines)
         lines = []
         if self.status != "ok":
             lines.append(self.status)

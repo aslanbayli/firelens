@@ -252,6 +252,7 @@ def create_mcp_server(
         symbol: str | None = None,
         at: str | None = None,
         query: str | None = None,
+        queries: Annotated[list[str], Field(min_length=2, max_length=5)] | None = None,
         literal: str | None = None,
         diff: Literal["worktree", "staged"] | None = None,
         ref: str | None = None,
@@ -264,7 +265,7 @@ def create_mcp_server(
         delta_from: str | None = None,
         untracked: bool = False,
     ) -> str:
-        """Find code with line citations. Supply one anchor. For how something works, use a short query with task=understand for the implementation, a caller and a suggested test. Use symbol or at (path:line) with include for specific relationships. Use literal for exact occurrences in indexed files, including repeated sites. Reopen a ref with detail=implementation or inspect a local diff. Use native tools for simple reads."""
+        """Find code with line citations. Supply one anchor. For how something works, use a short query with task=understand for the implementation, a caller and a suggested test. Batch 2–5 related queries to share one snapshot and budget. Use symbol or at (path:line) with include for specific relationships. Use literal for exact occurrences in indexed files, including repeated sites. Reopen a ref with detail=implementation or inspect a local diff. Use native tools for simple reads."""
         if repository is not None and not Path(repository).is_absolute():
             raise ValueError("MCP requires an absolute repository path")
         request = ContextRequest(
@@ -272,6 +273,7 @@ def create_mcp_server(
             symbol=symbol,
             at=at,
             query=query,
+            queries=queries,
             literal=literal,
             diff=diff,
             ref=ref,

@@ -122,6 +122,22 @@ class ContextProtocolTests(unittest.TestCase):
         self.assertIn("1 def discount(total):", text)
         self.assertNotIn("checkout.py", text)
 
+    def test_queries_share_one_budget_across_transports(self):
+        root = create(self.base / "batch", "python")
+        request = {
+            "queries": ["pricing.discount", "checkout.checkout", "missing_name"],
+            "task": "understand",
+            "budget": 1200,
+        }
+        text = self.same_answer(root, request)
+        self.assertIn("Query 1\ndefinition pricing.py", text)
+        self.assertIn("Query 2\ndefinition checkout.py", text)
+        self.assertIn("Query 3\nno_match", text)
+        data = json.loads(self.tools.cli(root, request, as_json=True).stdout)
+        self.assertEqual(data["budget_each"], 384)
+        self.assertEqual(len(data["results"]), 3)
+        self.assertLessEqual(data["estimated_tokens"], request["budget"])
+
     def test_no_access_oracle_for_traversal(self):
         root = create(self.base / "scope", "python")
         request = SCENARIOS["scope"]["steps"][0]["request"]

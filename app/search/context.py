@@ -9,7 +9,7 @@ from app.core.cancellation import (
     OperationCancelledError,
     raise_if_cancelled,
 )
-from app.core.context import ContextRequest, ContextResult
+from app.core.context import BATCH_OVERHEAD, ContextRequest, ContextResult
 from app.indexing.git import GitUnavailable
 from app.indexing.git_snapshot import capture
 from app.indexing.graph_provider import test_path
@@ -82,6 +82,10 @@ class ContextService:
                     request, repo, path, as_json, progress, cancel, recipient
                 )
             with self.indexes.current(repo, cancel, progress) as reader:
+                if request.queries:
+                    return self._batch(
+                        request, reader, path, as_json, cancel, recipient
+                    )
                 nav = Navigation(reader, request)
                 return self._resolve(
                     request, nav, path, location, line, as_json, cancel, recipient
@@ -100,6 +104,34 @@ class ContextService:
                 "unavailable",
                 notes=["Index unavailable. Retry or use native file tools."],
             )
+
+    def _batch(self, request, reader, path, as_json, cancel, recipient):
+        """Resolve each query independently against the same verified generation."""
+        budget = (request.budget - BATCH_OVERHEAD) // len(request.queries)
+        batch = ContextResult(budget_each=budget)
+        for query in request.queries:
+            raise_if_cancelled(cancel)
+            child = request.model_copy(
+                update={"queries": None, "query": query, "budget": budget}
+            )
+            result = self._resolve(
+                child,
+                Navigation(reader, child),
+                path,
+                None,
+                None,
+                as_json,
+                cancel,
+                recipient,
+            )
+            if not result.fits(budget, as_json):
+                result = ContextResult(
+                    "overflow", notes=["Repeat individually with a larger budget."]
+                )
+            if result.status != "ok":
+                batch.status = "partial"
+            batch.results.append(result)
+        return batch
 
     def _review(self, request, repo, path, as_json, progress, cancel, recipient):
         if request.diff:

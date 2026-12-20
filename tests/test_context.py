@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from app.core.config import Settings
 from app.core.context import ContextRequest, estimate
 from app.core.runtime import build_runtime
 from app.indexing.graph_provider import ProviderError
+from app.indexing.snapshot import scan
 from benchmarks.fixtures.repository import create
 
 
@@ -46,10 +48,76 @@ class ContextTests(unittest.TestCase):
             {"symbol": "x", "include": ["everything"]},
             {"symbol": "x", "include": []},
             {"symbol": "x", "untracked": True},
+            {"queries": ["one"]},
+            {"queries": ["one", "   "]},
+            {"queries": ["one", "two"], "query": "three"},
+            {"queries": ["one", "two"], "cursor": "old"},
+            {"queries": ["one", "two"], "delta_from": "old"},
+            {"queries": ["one", "two"], "budget": 303},
+            {"queries": ["one"] * 6},
         ]
         for item in invalid:
             with self.subTest(item=item), self.assertRaises(ValueError):
                 ContextRequest(**item)
+
+    def test_batch_uses_one_reader_and_rechecks_content_on_next_request(self):
+        self.runtime.index_repository(self.root)
+        options = dict(
+            queries=["pricing.discount", "unknown_name"], detail="implementation"
+        )
+        with patch("app.indexing.service.scan", wraps=scan) as verify:
+            result = self.ask(**options)
+            self.assertEqual(verify.call_count, 1)
+        self.assertEqual(result.status, "partial")
+        self.assertEqual([r.status for r in result.results], ["ok", "no_match"])
+        self.assertIn("return total - 5", result.render())
+        path = self.root / "pricing.py"
+        old = path.stat()
+        path.write_text(path.read_text().replace("total - 5", "total - 7"))
+        os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns))
+        refreshed = self.ask(**options)
+        self.assertIn("return total - 7", refreshed.render())
+        self.assertNotIn("total - 5", refreshed.render())
+
+    def test_batch_partitioning_limits_and_individual_cursors(self):
+        (self.root / "repeated.py").write_text("value = repeat_me\n" * 75)
+        for as_json in (True, False):
+            result = self.ask(
+                as_json,
+                queries=[
+                    "repeat_me",
+                    "pricing.discount",
+                    "checkout.checkout",
+                    "discount",
+                    "missing_id",
+                ],
+                budget=688,
+            )
+            self.assertEqual(result.budget_each, 128)
+            self.assertEqual(len(result.results), 5)
+            self.assertTrue(result.results[0].cursor)
+            for r in result.results:
+                self.assertTrue(r.fits(128, as_json))
+            next_page = self.ask(
+                as_json,
+                query="repeat_me",
+                cursor=result.results[0].cursor,
+                budget=result.budget_each,
+            )
+            self.assertNotEqual(next_page.status, "stale")
+            self.assertEqual(
+                next_page.items[0]["lines"][0],
+                result.results[0].items[-1]["lines"][-1] + 1,
+            )
+            self.assertEqual(
+                self.ask(
+                    as_json,
+                    query="discount",
+                    cursor=result.results[0].cursor,
+                    budget=128,
+                ).status,
+                "stale",
+            )
 
     def test_reject_escape_before_scanning(self):
         with patch("app.indexing.indexer.scan", side_effect=AssertionError):
