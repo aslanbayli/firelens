@@ -19,6 +19,7 @@ from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService
 from app.search.context import ContextService
 from app.search.service import SearchService
+from app.storage.catalog import IndexCatalog
 
 
 class FireLensRuntime:
@@ -27,6 +28,7 @@ class FireLensRuntime:
     ):
         self.settings = settings or Settings()
         self.resolver = RepositoryResolver(self.settings)
+        self.catalog = IndexCatalog(self.resolver)
         self.index_service = IndexService(
             self.settings, self.resolver, RepositoryCoordinator(), provider
         )

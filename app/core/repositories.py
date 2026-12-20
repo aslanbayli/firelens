@@ -1,6 +1,7 @@
 """Resolve and validate repository paths used by public interfaces."""
 
 import os
+import stat
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -27,7 +28,9 @@ class RepositoryResolver:
             root.expanduser().resolve() for root in settings.allowed_roots
         )
 
-    def resolve(self, repository_path: str | Path) -> ResolvedRepository:
+    def resolve(
+        self, repository_path: str | Path, *, allow_missing: bool = False
+    ) -> ResolvedRepository:
         """Return a canonical allowed directory and its SQLite index path."""
 
         path_text = str(repository_path)
@@ -64,8 +67,13 @@ class RepositoryResolver:
                 raise ValueError(REPOSITORY_UNAVAILABLE_MESSAGE)
 
         try:
-            root = lexical_root.resolve(strict=True)
-            is_directory = root.is_dir()
+            root = lexical_root.resolve(strict=not allow_missing)
+            try:
+                is_directory = stat.S_ISDIR(root.stat().st_mode)
+            except FileNotFoundError:
+                if not allow_missing:
+                    raise
+                is_directory = True
         except (OSError, RuntimeError, ValueError) as error:
             raise ValueError(REPOSITORY_UNAVAILABLE_MESSAGE) from error
 

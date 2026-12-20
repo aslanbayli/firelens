@@ -461,6 +461,13 @@ class SQLiteIndexStore:
             yield IndexReader(db)
 
     @contextmanager
+    def removal_lock(self):
+        self._validate_path()
+        with exclusive_database_lock(self.db_path, blocking=False):
+            self._validate_path()
+            yield
+
+    @contextmanager
     def writer(self, cancel: CancellationCallback | None = None):
         self._validate_path()
         self.db_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
