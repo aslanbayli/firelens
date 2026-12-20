@@ -194,6 +194,11 @@ For [the client discovery check](clients.py), have the selected executables alre
 "$py" -m benchmarks.demo --firelens "$run/installed/bin/firelens" --output "$run/media"
 ```
 
+The default discovery check covers Codex, Claude Code, Pi and OpenCode. To check
+Cursor separately, add `--clients cursor` to the first command with `cursor-agent`
+installed on PATH. This checks the project server listing in the agent CLI
+without launching the editor.
+
 The recording needs the historical Git commit locally. It shows a real SQLite helper change, a path to an indirect test and a source expansion. The default output is [an asciicast](media/migration.cast). To also regenerate [the GIF](media/migration.gif), install Pillow 12.3.0 in a separate benchmark environment and append `--font /absolute/path/to/a/monospace-font`. The recorded run used Menlo on macOS.
 
 ## Paired agent trials

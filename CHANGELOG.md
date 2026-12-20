@@ -37,7 +37,7 @@ All notable changes to FireLens are documented here. The project follows
   declarations and their callers retain the source view they came from.
 - Optional, expiring receipts support explicit deltas. Reuse defaults to off.
 - `firelens client` previews reversible project configuration for Codex,
-  Claude Code, Pi and OpenCode. Only `--apply` writes a change.
+  Claude Code, Cursor, Pi and OpenCode. Only `--apply` writes a change.
 - [Offline checks and paired evaluation tools](benchmarks/README.md)
   cover installation, public source subsets and provider usage accounting.
 

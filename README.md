@@ -77,6 +77,7 @@ Installation leaves client settings alone. From a project root, preview **one** 
 | --- | --- | --- |
 | Codex | `firelens client install codex` | `.codex/config.toml`. Codex discovered the enabled stdio server in a trusted project. |
 | Claude Code | `firelens client install claude` | `.mcp.json`. Claude detected the project server and requested its normal approval. |
+| Cursor | `firelens client install cursor` | `.cursor/mcp.json`. The generated stdio command was tested with an MCP client. Cursor discovery is unverified. |
 | Pi | `firelens client install pi` | `.pi/skills/firelens/SKILL.md`. Pi discovered the CLI skill. |
 | OpenCode | `firelens client install opencode` | `opencode.json` or an existing `opencode.jsonc`. OpenCode connected over stdio. |
 
@@ -87,7 +88,9 @@ firelens client uninstall codex
 firelens client uninstall codex --apply
 ```
 
-Substitute the client you chose in both commands. Add `--mode skill` for an optional CLI skill on Codex, Claude Code or OpenCode. Keep `firelens` on the client's PATH for skills. For a separate MCP installation, provide `--executable /absolute/path/to/firelens-mcp`. Repeat the same mode and executable when removing it.
+Substitute the client you chose in both commands. Add `--mode skill` for an optional CLI skill on Codex, Claude Code, Cursor or OpenCode. Keep `firelens` on the client's PATH for skills. For a separate MCP installation, provide `--executable /absolute/path/to/firelens-mcp`. Repeat the same mode and executable when removing it.
+
+For Cursor, run `firelens client install cursor --apply` in the project you open in the editor. Check that `firelens` is enabled in Cursor's MCP settings and that `firelens_context` is available. The optional skill goes in `.cursor/skills/firelens/SKILL.md`.
 
 The helper writes project files only. Review machine-specific absolute paths before sharing those files. Reinstalling an identical entry is a no-op. A conflicting or unsafe configuration is left untouched. Client trust and approval remain under your control. [Checked client versions](benchmarks/results/clients.json) describe discovery in disposable projects. No chat was opened.
 
