@@ -17,6 +17,22 @@ class DiscoveryTests(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         base = Path(tmp.name).resolve()
         cls.root = create(base / "repo")
+        mixed = cls.root / "formats"
+        mixed.mkdir()
+        (mixed / "formats.py").write_text(
+            "def writeEnvelope(value): return value\n"
+            "def openEnvelope(value): return value\n"
+            "def send(): return writeEnvelope(1)\n"
+        )
+        (mixed / "test_write_envelope.py").write_text(
+            "# The test body is unavailable.\n"
+        )
+        (mixed / "client.py").write_text(
+            "def dispatch(payload): return writeEnvelope(payload)\n"
+        )
+        (mixed / "notes.md").write_text(
+            "Envelope format and version details for transport.\nNo codecs installed.\n"
+        )
         (cls.root / "more.py").write_text(
             "theLabel = 'étiquette'\n"
             "other = 'étiquetteB'\n"
@@ -194,3 +210,36 @@ class DiscoveryTests(unittest.TestCase):
             self.runtime.search_code(self.root, "missing_trace_label").ranked_results,
             [],
         )
+
+    def test_multiple_identifiers_preserve_both_definitions_without_traversal(self):
+        result = self.ask(
+            query="writeEnvelope openEnvelope formats transport",
+            path="formats",
+            task="understand",
+        )
+        self.assertTrue(all(item["group"] == "match" for item in result.items))
+        self.assertFalse(any("via" in item for item in result.items))
+        self.assertIn("def writeEnvelope", result.render())
+        self.assertIn("def openEnvelope", result.render())
+        self.assertIn("formats/client.py", result.render())
+
+    def test_keyword_lookup_distinguishes_path_support_and_missing_identifiers(self):
+        result = self.ask(
+            query="writeEnvelope openEnvelope formats", task="test", path="formats"
+        )
+        first = result.items[0]
+        self.assertIn("formats/test_write_envelope.py:", first["location"])
+        self.assertEqual(first["confidence"], "path match")
+        self.assertNotIn("source", first)
+        self.assertNotIn("via", first)
+        missing = self.ask(
+            query="zipEnvelope zipFormat version transport", path="formats"
+        )
+        self.assertEqual(missing.status, "no_match")
+
+    def test_natural_question_does_not_collapse_into_a_keyword_list(self):
+        result = self.ask(
+            query="How are payouts rounded for different amounts during billing?",
+            task="understand",
+        )
+        self.assertIn("return units * step", result.render())

@@ -2,10 +2,11 @@
 
 import re
 from dataclasses import dataclass, replace
+from itertools import islice, pairwise
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
 from app.core.context import ContextRequest
-from app.indexing.blocks import CAMEL_BOUNDARY, name_parts
+from app.indexing.blocks import CAMEL_BOUNDARY, components, name_parts, terms
 from app.indexing.graph_provider import Declaration, test_path
 from app.indexing.languages import TEXT_ONLY, language_for
 from app.search.candidates import block
@@ -40,6 +41,26 @@ def variants(word: str) -> tuple[str, ...]:
             stem = word[: -len(ending)]
             return word, stem, stem + "e"
     return (word,)
+
+
+@dataclass(frozen=True)
+class Keywords:
+    """Preserve whole spellings for a list of terms without a clear subject."""
+
+    words: tuple[str, ...]
+    pairs: frozenset[tuple[str, str]]
+
+    @classmethod
+    def from_query(cls, query, identifiers):
+        # BM25 can use intact camel-case terms. For snake case FTS splits on
+        # underscores, so also check for neighboring components in source.
+        words = tuple(word for word in terms(query) if word not in STOP)
+        pairs = frozenset(
+            pair
+            for identifier in identifiers
+            for pair in pairwise(components(identifier))
+        )
+        return cls(words, pairs)
 
 
 @dataclass(frozen=True)
@@ -115,6 +136,9 @@ class Passage:
     document: bool
 
     def evidence(self, reader, prefer_tests=False):
+        if not self.matches:
+            node = reader.module(self.path) or block(reader, self.path, 1, 1)
+            return Evidence(node, "match", "path match", anchor_only=True)
         node = reader.at(self.path, self.line) or block(
             reader, self.path, self.start, self.end
         )
@@ -126,16 +150,29 @@ class Passage:
         return Evidence(node, "match", label, focus=self.line)
 
 
-def passages(reader, concepts, path, guides, prefer_tests, cancel):
+def passages(reader, concepts, path, guides, prefer_tests, cancel, keywords=None):
     lookup = {word: i for i, forms in enumerate(concepts) for word in forms}
     results = []
-    for name, start, end, content in reader.matching_blocks(tuple(lookup), path, 64):
+    words = keywords.words if keywords else tuple(lookup)
+    # Accept whole identifiers or neighboring name components in another
+    # naming style. Unrelated parts in different files are insufficient.
+    pairs = keywords.pairs if keywords else frozenset()
+    supported = not pairs
+    for name, start, end, content in reader.matching_blocks(
+        words, path, 64, term_weight=3 if keywords else 1
+    ):
         raise_if_cancelled(cancel)
-        path_terms = {lookup[t] for t in name_parts(name) if t in lookup}
-        best = (0, 0, False, 0)
+        parts = tuple(islice(components(name), 32))
+        if not supported:
+            supported = not pairs.isdisjoint(pairwise(parts))
+        path_terms = {lookup[t] for t in parts if t in lookup}
+        best = (0, len(path_terms), False, 0)
         focus = start
         for line, value in enumerate(content.split("\n"), start):
-            found = {lookup[t] for t in name_parts(value, 128) if t in lookup}
+            parts = tuple(islice(components(value), 128))
+            if not supported:
+                supported = not pairs.isdisjoint(pairwise(parts))
+            found = {lookup[t] for t in parts if t in lookup}
             if not found:
                 continue
             assignment = ASSIGNMENT.match(value)
@@ -146,7 +183,7 @@ def passages(reader, concepts, path, guides, prefer_tests, cancel):
             score = (len(found), len(found | path_terms), assigns, guide_terms)
             if score > best:
                 best, focus = score, line
-        if best[0]:
+        if best[0] or (keywords and len(path_terms) >= 2):
             results.append(
                 Passage(
                     name,
@@ -157,7 +194,16 @@ def passages(reader, concepts, path, guides, prefer_tests, cancel):
                     language_for(name) in TEXT_ONLY,
                 )
             )
-    # The stable sort leaves BM25 as the final tiebreaker.
+    if not supported:
+        return []
+    if keywords:
+        # For keyword lists, keep BM25's weighting of rare identifiers.
+        body_paths = {hit.path for hit in results if hit.matches and hit.coverage >= 2}
+        results = [hit for hit in results if hit.matches or hit.path not in body_paths]
+        if prefer_tests:
+            results.sort(key=lambda hit: not test_path(hit.path))
+        return results
+    # On natural questions let line evidence break ties before BM25.
     results.sort(
         key=lambda hit: (
             prefer_tests and test_path(hit.path),
@@ -212,7 +258,8 @@ def discover(
     cancel: CancellationCallback | None,
 ) -> Selection | None:
     """Return None for single-term and path lookups handled by the ordinary resolver."""
-    words = [w for w in name_parts(request.query) if w not in STOP]
+    parts = name_parts(request.query)
+    words = [w for w in parts if w not in STOP]
     if (
         len(words) < 2
         or "/" in request.query
@@ -223,8 +270,18 @@ def discover(
     guides = bool(GUIDE_WORDS.intersection(words))
     prefer_tests = request.task == "test" and not request.include
     names = rank_names(reader, concepts, path)
-    hits = passages(reader, concepts, path, guides, prefer_tests, cancel)
-    anchor = None if guides else unique_anchor(reader, names, len(words))
+    identifiers = {
+        word for word in re.findall(r"\w+", request.query) if code_identifier(word)
+    }
+    # Multiple explicit names can denote competing declarations. Never infer
+    # a graph root just because one of them has more component words.
+    multiple = len(identifiers) > 1
+    anchor = None if guides or multiple else unique_anchor(reader, names, len(words))
+    keywords = None
+    keyword_list = len(words) >= 4 and len(parts) == len(words)
+    if not anchor and not guides and (multiple or keyword_list):
+        keywords = Keywords.from_query(request.query, identifiers)
+    hits = passages(reader, concepts, path, guides, prefer_tests, cancel, keywords)
     fields = [hit for hit in hits if hit.assignment and not test_path(hit.path)]
     if (
         fields
@@ -244,7 +301,7 @@ def discover(
     candidates = [
         Evidence(hit.node, "match", "name match")
         for hit in names
-        if not hit.node.is_test
+        if not hit.node.is_test and (not multiple or hit.node.name in identifiers)
     ]
     extras = []
     if anchor:
@@ -258,7 +315,7 @@ def discover(
         extras.extend(hit.evidence(reader) for hit in docs[:1])
         extras.extend(candidates[:3])
     else:
-        if not guides and not prefer_tests:
+        if not guides and not prefer_tests and not keywords:
             if fields and fields[0].matches == len(words):
                 extras.append(fields[0].evidence(reader))
             extras.extend(candidates[:3])
@@ -266,17 +323,22 @@ def discover(
             if hit.coverage < 2 or (guides and not hit.document and hit.matches < 2):
                 continue
             extras.append(hit.evidence(reader, prefer_tests))
-        if prefer_tests or guides:
+        if prefer_tests or guides or keywords:
             extras.extend(candidates[:3])
     # Prefer a second file for repetitive text without losing distinct declarations.
     single_file = path and reader.file_info(path)
+    limit = 12 if keywords else 6
+    if guides:
+        limit = 3
     text_paths = set()
     for item in extras:
-        if len(seen) >= (3 if guides else 6):
+        if len(seen) >= limit:
             break
         if item.node.id in seen:
             continue
-        if item.node.kind == "block":
+        if item.node.kind == "block" or (
+            keywords and item.node.name not in identifiers
+        ):
             if item.node.path in text_paths and not single_file:
                 continue
             text_paths.add(item.node.path)

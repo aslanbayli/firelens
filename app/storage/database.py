@@ -411,7 +411,12 @@ class IndexReader:
         return [_node(row) for row in rows]
 
     def matching_blocks(
-        self, words: tuple[str, ...], path: str | None, limit: int
+        self,
+        words: tuple[str, ...],
+        path: str | None,
+        limit: int,
+        *,
+        term_weight: int = 1,
     ) -> Iterator[tuple[str, int, int, str]]:
         if not self.metadata["fts5"] or not words:
             return
@@ -419,8 +424,8 @@ class IndexReader:
         match = " OR ".join('"' + word.replace('"', '""') + '"' for word in words)
         for row in self._db.execute(
             f"""SELECT path,start,end,content FROM blocks WHERE blocks MATCH ? {scope}
-                ORDER BY bm25(blocks,0,0,0,1,1),path,start LIMIT ?""",
-            [match, *args, limit],
+                ORDER BY bm25(blocks,0,0,0,?,1),path,start LIMIT ?""",
+            [match, *args, term_weight, limit],
         ):
             yield tuple(row)
 
@@ -436,7 +441,7 @@ class IndexReader:
             results.extend(TextHit(p, 1, end, 1) for p, end in rows)
         words = terms(query)
         for name, start, end, content in self.matching_blocks(
-            words, path, limit - len(results)
+            words, path, limit - len(results), term_weight=3
         ):
             body = content.casefold().split("\n")
             best = max(range(len(body)), key=lambda i: sum(w in body[i] for w in words))
