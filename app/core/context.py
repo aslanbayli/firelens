@@ -224,8 +224,12 @@ class ContextResult:
                     and item.get("range")
                     and not item.get("action")
                 ):
-                    first = int(item["range"].rsplit(":", 1)[1].split("-")[0])
-                    numbers = range(first, first + len(source))
+                    start, _, end = item["range"].rsplit(":", 1)[1].partition("-")
+                    numbers = range(int(start), int(end or start) + 1)
+                    # Paged implementations retain the newline joining two
+                    # chunks. It does not cite the first line of the next page.
+                    if len(source) > len(numbers) and source[-1] == "":
+                        source.pop()
                 if numbers:
                     lines.extend(
                         f"{number} {text}"

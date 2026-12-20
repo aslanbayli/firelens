@@ -458,7 +458,7 @@ class Packer:
             section = text[offset:end]
             item["source"] = section
             item["range"] = Slice(
-                first, first + section.rstrip("\n").count("\n"), section
+                first, first + section.removesuffix("\n").count("\n"), section
             ).location(entry.node.path)
             result.cursor = self.nav.cursor(end, "s") if end < len(text) else None
             return self.fits(result)

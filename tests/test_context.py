@@ -260,6 +260,8 @@ class ContextTests(unittest.TestCase):
                     cursor=cursor,
                 )
                 chunks.append(page.items[0]["source"])
+                final_line = page.items[0]["range"].rsplit(":", 1)[1].split("-")[-1]
+                self.assertNotIn(f"\n{int(final_line) + 1} ", page.render())
                 self.assertLess(len(chunks), 10)
                 cursor = page.cursor
                 if not cursor:
