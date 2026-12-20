@@ -67,6 +67,15 @@ class FireLensRuntime:
             cancellation_callback=cancellation_callback,
         )
 
+    def graph(
+        self,
+        repository_path: str | Path,
+        progress_callback: ProgressCallback | None = None,
+    ) -> dict:
+        repo = self.resolver.resolve(repository_path)
+        with self.index_service.current(repo, progress=progress_callback) as reader:
+            return {"project": repo.root.name, **reader.visualization()}
+
     def get_index_status(
         self,
         repository_path: str | Path,

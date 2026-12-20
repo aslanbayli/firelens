@@ -182,6 +182,21 @@ class IndexReader:
             raise
         return True
 
+    def visualization(self) -> dict[str, list[dict]]:
+        """Export graph metadata only, without cached file contents."""
+        nodes = self._db.execute(
+            "SELECT id, qualified_name AS name, kind, path, start, end "
+            "FROM symbols ORDER BY path, start, id"
+        )
+        edges = self._db.execute(
+            "SELECT source, target, kind, line, confidence FROM edges "
+            "ORDER BY source, line, kind, target"
+        )
+        return {
+            "nodes": [dict(row) for row in nodes],
+            "edges": [dict(row) for row in edges],
+        }
+
     def manifest(self) -> dict[str, str]:
         return dict(self._db.execute("SELECT path,digest FROM files"))
 
