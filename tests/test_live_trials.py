@@ -1,12 +1,61 @@
 """Exercise planning and accounting locally without making provider calls."""
 
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
 from benchmarks.trials.live import MCP_TOOL, cases, command, schedule, summarize
+from benchmarks.trials.live_report import scored, summary
 
 
 class LiveTrialTests(unittest.TestCase):
+    def test_scored_pairs_preserve_failures_and_alternative_solutions(self):
+        plan = schedule([{"id": "probe"}], 1, 7, True)
+        records = []
+        grades = []
+        for i, row in enumerate(plan):
+            failed = row["arm"] == "first"
+            records.append(
+                {
+                    **row,
+                    "trial": i,
+                    "status": "timeout" if failed else "completed",
+                    "seconds": 1,
+                    "tool_turns": 1,
+                    "mcp_calls": int(failed),
+                    "mcp_successes": 0,
+                    "native_calls": 1,
+                    "input": 8,
+                    "output": 2,
+                    "total": 10,
+                }
+            )
+            grades.append(
+                {"first": "fail", "native": "pass", "optional": "alternative"}[
+                    row["arm"]
+                ]
+            )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "plan.json").write_text(
+                json.dumps({"plan": plan, "client": "codex"})
+            )
+            (root / "attempts.jsonl").write_text("\n".join(map(json.dumps, records)))
+            with self.assertRaises(ValueError):
+                scored(root, grades[:-1])
+            with self.assertRaises(ValueError):
+                scored(root, ["pass"] * len(grades))
+            rows = scored(root, grades)
+        self.assertEqual(summary(rows)["arms"]["optional"]["passed"], 1)
+        self.assertEqual(summary(rows, strict=True)["arms"]["optional"]["passed"], 0)
+        self.assertIsNone(summary(rows)["arms"]["first"]["tokens_per_pass"])
+        self.assertEqual(
+            summary(rows)["vs_native"]["first"]["pass_rate_difference"], -1
+        )
+        with self.assertRaises(ValueError):
+            summary(rows + [{**rows[0], "client": "claude"}])
+
     def test_balanced_schedule_shared_prompt_and_isolated_server(self):
         tasks = cases(None)
         plan = schedule(tasks, 2, 17, True)
