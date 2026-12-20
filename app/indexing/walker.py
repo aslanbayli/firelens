@@ -11,6 +11,7 @@ import glob
 import os
 import re
 import stat
+from dataclasses import dataclass
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
@@ -65,38 +66,20 @@ def is_binary(path: Path, sample_size: int = 8192) -> bool:
     return b"\x00" in sample
 
 
+@dataclass(frozen=True)
 class GitIgnoreRule:
-    """One parsed .gitignore rule."""
+    """Patterns with the same effect and input within a run of like rules."""
 
-    def __init__(
-        self,
-        pattern: str,
-        negated: bool,
-        directory_only: bool,
-        anchored: bool,
-        base: Path = Path(),
-    ) -> None:
-        self.base = base
-        self.negated = negated
-        self.directory_only = directory_only
-        self.match_path = anchored or "/" in pattern
-        # A backslash escapes the next character in a Git pattern. A slash
-        # anywhere except the directory suffix anchors the rule to its folder.
-        unescaped = re.sub(r"\\(.)", lambda match: glob.escape(match[1]), pattern)
-        self.pattern = re.compile(
-            glob.translate(unescaped, recursive=True, include_hidden=True, seps="/")
-        )
+    pattern: re.Pattern[str]
+    negated: bool
+    directory_only: bool
+    match_path: bool
+    prefix: str
+    count: int
 
-    def matches(self, relative_path: Path, is_directory: bool) -> bool:
-        # The walker and blob policy both check every parent before its child.
-        if self.directory_only and not is_directory:
-            return False
-        if self.base.parts:
-            if not relative_path.is_relative_to(self.base):
-                return False
-            relative_path = relative_path.relative_to(self.base)
-        value = relative_path.as_posix() if self.match_path else relative_path.name
-        return self.pattern.fullmatch(value) is not None
+
+def rule_count(rules: list[GitIgnoreRule]) -> int:
+    return sum(rule.count for rule in rules)
 
 
 def load_gitignore_rules(
@@ -134,7 +117,10 @@ def parse_gitignore(
     max_rules: int = MAX_GITIGNORE_RULES,
     cancellation_callback: CancellationCallback | None = None,
 ) -> list[GitIgnoreRule]:
-    rules: list[GitIgnoreRule] = []
+    # An exception is an ordering barrier. Between barriers the result is the
+    # same for any matching pattern, so match whole groups in one regex pass.
+    runs: list[tuple[bool, dict[tuple[bool, bool], list[str]]]] = []
+    count = 0
 
     for line in gitignore_bytes.decode("utf-8-sig").split("\n"):
         raise_if_cancelled(cancellation_callback)
@@ -163,18 +149,34 @@ def parse_gitignore(
         if not stripped_line:
             continue
 
-        if len(rules) >= max_rules:
+        if count >= max_rules:
             raise ValueError(f".gitignore exceeds the {max_rules} rule limit")
-        rules.append(
-            GitIgnoreRule(
-                pattern=stripped_line,
-                negated=negated,
-                directory_only=directory_only,
-                anchored=anchored,
-                base=base,
-            )
+        count += 1
+        if not runs or runs[-1][0] != negated:
+            runs.append((negated, {}))
+        # A backslash escapes the next character in a Git pattern.
+        unescaped = re.sub(r"\\(.)", lambda match: glob.escape(match[1]), stripped_line)
+        expression = glob.translate(
+            unescaped, recursive=True, include_hidden=True, seps="/"
         )
+        flags = directory_only, anchored or "/" in stripped_line
+        runs[-1][1].setdefault(flags, []).append(expression)
 
+    prefix = base.as_posix() + "/" if base.parts else ""
+    rules = []
+    for negated, groups in runs:
+        for (directory_only, match_path), expressions in groups.items():
+            raise_if_cancelled(cancellation_callback)
+            rules.append(
+                GitIgnoreRule(
+                    re.compile("|".join(expressions)),
+                    negated,
+                    directory_only,
+                    match_path,
+                    prefix,
+                    len(expressions),
+                )
+            )
     return rules
 
 
@@ -186,14 +188,21 @@ def is_gitignored(
 ) -> bool:
     """Return True when .gitignore rules exclude a path."""
 
-    ignored = False
-
-    for rule in rules:
+    path = relative_path.as_posix()
+    name = relative_path.name
+    for rule in reversed(rules):
         raise_if_cancelled(cancellation_callback)
-        if rule.matches(relative_path, is_directory):
-            ignored = not rule.negated
-
-    return ignored
+        if rule.directory_only and not is_directory:
+            continue
+        if rule.prefix and not path.startswith(rule.prefix):
+            continue
+        if rule.match_path:
+            matched = rule.pattern.fullmatch(path, len(rule.prefix))
+        else:
+            matched = rule.pattern.fullmatch(name)
+        if matched:
+            return not rule.negated
+    return False
 
 
 def walk(
@@ -262,11 +271,16 @@ def walk(
                 cancellation_callback,
                 base=relative_directory,
             )
-            if len(local) + len(gitignore_rules) > MAX_GITIGNORE_RULES:
+            if (
+                local
+                and rule_count(local) + rule_count(gitignore_rules)
+                > MAX_GITIGNORE_RULES
+            ):
                 raise ValueError(
                     f".gitignore exceeds the {MAX_GITIGNORE_RULES} rule limit"
                 )
-            gitignore_rules = gitignore_rules + local
+            if local:
+                gitignore_rules = gitignore_rules + local
         with os.scandir(current_path) as entries:
             for entry in entries:
                 # Check and count immediately after scandir yields one entry.

@@ -13,6 +13,7 @@ from app.indexing.walker import (
     is_gitignored,
     load_gitignore_rules,
     parse_gitignore,
+    rule_count,
     safe_source_path,
 )
 
@@ -93,7 +94,10 @@ class IgnorePolicy:
                     self.git.root, self.limits.file_bytes, self.git.cancel, base=folder
                 )
             inherited = self.rules(folder.parent) if folder.parts else []
-            if len(local) + len(inherited) > MAX_GITIGNORE_RULES:
+            if (
+                local
+                and rule_count(local) + rule_count(inherited) > MAX_GITIGNORE_RULES
+            ):
                 raise GitUnavailable("Too many ignore rules")
             self.cache[folder] = inherited + local
         return self.cache[folder]
