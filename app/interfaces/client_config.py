@@ -6,11 +6,18 @@ import re
 import tomllib
 from pathlib import Path
 
-CLIENTS = ("codex", "claude", "pi", "opencode")
-SKILLS = {"codex": ".agents", "claude": ".claude", "pi": ".pi", "opencode": ".opencode"}
+SKILLS = {
+    "codex": ".agents",
+    "claude": ".claude",
+    "cursor": ".cursor",
+    "pi": ".pi",
+    "opencode": ".opencode",
+}
+CLIENTS = tuple(SKILLS)
 MCP_CONFIGS = {
     "codex": ".codex/config.toml",
     "claude": ".mcp.json",
+    "cursor": ".cursor/mcp.json",
     "opencode": "opencode.json",
 }
 
@@ -239,8 +246,10 @@ def edit(previous, root, relative, client, command, install):
             raise ValueError("Unsafe substitution in client path")
     if client == "codex":
         return codex(previous, env, command, install)
-    if client == "claude":
-        server = {"type": "stdio", "command": command, "args": [], "env": env}
+    if client in {"claude", "cursor"}:
+        server = {"command": command, "args": [], "env": env}
+        if client == "claude":
+            server = {"type": "stdio", **server}
         return json_config(previous, "mcpServers", server, install, comments=False)
     server = {"type": "local", "command": [command], "environment": env}
     return json_config(previous, "mcp", server, install, comments=True)

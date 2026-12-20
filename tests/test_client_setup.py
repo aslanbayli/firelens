@@ -80,8 +80,14 @@ class ClientSetupTests(unittest.TestCase):
                         server = tomllib.loads(file.read_text())["mcp_servers"][
                             "firelens"
                         ]
-                    elif client == "claude":
+                    elif client in {"claude", "cursor"}:
                         server = json.loads(file.read_text())["mcpServers"]["firelens"]
+                        self.assertEqual(server["args"], [])
+                        if client == "cursor":
+                            self.assertEqual(file, self.root / ".cursor/mcp.json")
+                            self.assertEqual(set(server), {"command", "args", "env"})
+                        else:
+                            self.assertEqual(server["type"], "stdio")
                     else:
                         server = json.loads(file.read_text())["mcp"]["firelens"]
                     self.assertEqual(
@@ -107,6 +113,8 @@ class ClientSetupTests(unittest.TestCase):
         for client in CLIENTS:
             with self.subTest(client=client):
                 path = self.path(client, mode="skill")
+                if client == "cursor":
+                    self.assertEqual(path, self.root / ".cursor/skills/firelens/SKILL.md")
                 self.call(client, "install", "--mode", "skill", "--apply")
                 self.assertIn("native search", path.read_text())
                 self.assertIn("--query", path.read_text())
@@ -131,6 +139,7 @@ class ClientSetupTests(unittest.TestCase):
             ),
             ("claude", '{"keys":["preserve-this"]}'),
             ("claude", "{}"),
+            ("cursor", '{"mcpServers":{"existing":{"url":"preserve-this"}}}\n'),
             ("opencode", '{"key":"preserve-this","mcp":{"other":{"command":["n"]}}}'),
             ("opencode", '{"mcp":{},"misc":123}'),
         ):
@@ -159,7 +168,11 @@ class ClientSetupTests(unittest.TestCase):
         self.call("opencode", "install", "--apply", code=2)
 
     def test_uninstall_preserves_later_unrelated_json_edits(self):
-        for client, outer in (("claude", "mcpServers"), ("opencode", "mcp")):
+        for client, outer in (
+            ("claude", "mcpServers"),
+            ("cursor", "mcpServers"),
+            ("opencode", "mcp"),
+        ):
             file = self.path(client)
             self.call(client, "install", "--apply")
             row = json.loads(file.read_text())
@@ -176,6 +189,7 @@ class ClientSetupTests(unittest.TestCase):
             ("codex", "[mcp_servers.firelens]\ncommand='private-existing'\n"),
             ("codex", "unknown = # private-existing"),
             ("claude", '{"mcpServers":{"firelens":{"cmd":"private-existing"}}}'),
+            ("cursor", '{"mcpServers":{"firelens":{"command":"private-existing"}}}'),
             ("opencode", '{"mcp":{},"mcp":{"firelens":{}}}'),
             ("opencode", '{"mcp":[1]}'),
             ("claude", '{"mcpServers":'),

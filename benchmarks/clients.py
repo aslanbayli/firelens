@@ -75,9 +75,11 @@ def command(args, root, env, stdin=""):
 
 
 def verify(client, bin_dir):
-    exe = shutil.which(client)
+    # The cursor editor launcher can auto-install the agent. Use its CLI directly.
+    executable = "cursor-agent" if client == "cursor" else client
+    exe = shutil.which(executable)
     if not exe:
-        raise RuntimeError(f"{client} is not installed")
+        raise RuntimeError(f"{executable} is not installed")
     with tempfile.TemporaryDirectory() as tmp:
         temp = Path(tmp).resolve()
         env = isolated_env(temp, bin_dir)
@@ -100,6 +102,8 @@ def verify(client, bin_dir):
                 )
             if client == "claude":
                 return "firelens:" in run(exe, "mcp", "list")
+            if client == "cursor":
+                return "firelens" in run(exe, "mcp", "list")
             if client == "pi":
                 output = run(
                     exe,
@@ -162,6 +166,8 @@ def verify(client, bin_dir):
             raise RuntimeError(f"{client} did not discover the registration")
 
         status = "project CLI skill discovered via RPC"
+        if client == "cursor":
+            status = "project server listed by cursor-agent"
         if client == "codex":
             detail = json.loads(run(exe, "mcp", "get", "firelens", "--json"))
             transport = detail["transport"]
@@ -213,7 +219,10 @@ def main():
         required=True,
         help="Bin directory of an installed FireLens wheel",
     )
-    parser.add_argument("--clients", nargs="+", choices=CLIENTS, default=list(CLIENTS))
+    parser.add_argument(
+        "--clients", nargs="+", choices=CLIENTS,
+        default=["codex", "claude", "pi", "opencode"],
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     results = []
