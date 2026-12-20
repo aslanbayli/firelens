@@ -7,9 +7,21 @@ IDENTIFIER = re.compile(r"[^\W_]+")
 CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 
+def name_parts(text: str, limit: int = 32) -> tuple[str, ...]:
+    """Split words and compound names without counting a camel-case name twice."""
+    parts = {}
+    for word in IDENTIFIER.finditer(text):
+        for part in CAMEL_BOUNDARY.split(word[0][:128]):
+            parts[part.casefold()] = None
+            if len(parts) == limit:
+                return tuple(parts)
+    return tuple(parts)
+
+
 def terms(text: str, limit: int = 32) -> tuple[str, ...]:
     parts = {}
-    for word in IDENTIFIER.findall(text):
+    for match in IDENTIFIER.finditer(text):
+        word = match[0]
         for part in [word, *CAMEL_BOUNDARY.split(word[:128])]:
             parts[part[:128].casefold()] = None
             if len(parts) >= limit:

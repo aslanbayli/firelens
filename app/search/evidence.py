@@ -15,7 +15,7 @@ PRESETS = {
     "debug": ("definition", "callees", "tests", "callers"),
     "review": ("changes", "definition", "callers", "tests", "references"),
     "implement": ("definition", "bases", "references", "tests"),
-    "understand": ("definition", "imports", "callees", "bases"),
+    "understand": ("definition", "callers", "callees", "tests", "bases"),
 }
 DIRECT = {
     "callers": ("incoming", ("calls",), "caller"),
@@ -230,6 +230,8 @@ class Traversal:
         self, node: Declaration, request: ContextRequest, focus: int | None = None
     ) -> Selection:
         groups = request.include or PRESETS[request.task]
+        if not request.include and request.task == "understand" and node.kind == "file":
+            groups = ("definition", "imports", "callees")
         lookups = []
         for group in groups:
             if group == "imports" and node.kind != "file":

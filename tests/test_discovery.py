@@ -92,3 +92,75 @@ class DiscoveryTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 ContextRequest(**args)
+
+    def test_question_finds_verified_declaration_caller_and_indirect_test(self):
+        for query in (
+            "payout rounding billing",
+            "How are payouts rounded in billing?",
+            "payout round amount",
+        ):
+            with self.subTest(query=query):
+                result = self.ask(
+                    query=query, task="understand", detail="implementation"
+                )
+                self.assertEqual(result.status, "partial")
+                primary = result.items[0]
+                self.assertTrue(primary["name"].endswith(".payout_round_amount"))
+                self.assertEqual(primary["confidence"], "name match")
+                self.assertIn("return units * step", primary["source"])
+                caller = next(
+                    item for item in result.items if item["group"] == "caller"
+                )
+                self.assertEqual(caller["site"], "billing/quotes.py:5")
+                self.assertEqual(caller["via"][-1], primary["name"])
+                test = next(item for item in result.items if item["group"] == "test")
+                self.assertEqual(test["confidence"], "inferred")
+                self.assertEqual(test["via"][-2:], caller["via"])
+                self.assertNotIn("Migration proposal", result.render())
+
+    def test_do_not_traverse_ties_unrelated_words_or_product_questions(self):
+        for query in (
+            "lookup profile",
+            "payout rounding admin settings",
+            "billing payout unknown other nothing completely unrelated",
+        ):
+            with self.subTest(query=query):
+                result = self.ask(query=query, task="understand")
+                self.assertFalse(any("via" in item for item in result.items))
+                self.assertNotIn("definition", {item["group"] for item in result.items})
+        choices = self.ask(query="lookup profile", task="understand")
+        self.assertEqual(
+            {item["name"] for item in choices.items},
+            {"other.identity.lookup_profile", "other.accounts.lookup_profile"},
+        )
+        guide = self.ask(query="payout rounding admin settings", task="understand")
+        self.assertIn("without a restart", guide.items[0]["source"])
+
+    def test_discovery_scope_and_explicit_groups(self):
+        known = self.ask(
+            query="payout rounding billing", include=["callers"], path="billing"
+        )
+        self.assertEqual([s["group"] for s in known.items], ["anchor", "caller"])
+        other = self.ask(query="payout rounding billing", path="other")
+        self.assertEqual(other.status, "no_match")
+        self.assertNotIn("quotes.py", other.render())
+
+    def test_name_index_does_not_depend_on_full_text_search(self):
+        with patch.object(IndexReader, "_can_read_fts", return_value=False):
+            result = self.ask(
+                query="wallet balance cents", task="understand", detail="implementation"
+            )
+            self.assertIn("walletBalanceCents", result.items[0]["source"])
+
+    def test_auto_search_uses_the_same_names_and_exact_sites(self):
+        name = self.runtime.search_code(
+            self.root, "payout rounding billing"
+        ).ranked_results[0]
+        self.assertIn("return units * step", name.snippet)
+        hits = self.runtime.search_code(self.root, "trace_label").ranked_results
+        self.assertEqual([hit.start_line for hit in hits], [2, 4])
+        self.assertTrue(all(hit.evidence == "literal" for hit in hits))
+        self.assertEqual(
+            self.runtime.search_code(self.root, "missing_trace_label").ranked_results,
+            [],
+        )

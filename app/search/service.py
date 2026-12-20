@@ -4,9 +4,11 @@ import time
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
+from app.core.context import ContextRequest
 from app.core.models import SearchRequest, SearchResponse, SearchResult
 from app.indexing.service import IndexService, warnings_for
-from app.search.candidates import fuzzy, lexical
+from app.search.candidates import block, fuzzy, lexical
+from app.search.discovery import code_identifier, discover
 from app.search.limits import MAX_FUZZY_QUERY_CHARS, bounded_symbol_name
 
 
@@ -42,8 +44,26 @@ class SearchService:
             evidence = {n.id: "exact" for n in nodes}
             if mode == "auto" and nodes:
                 mode = "exact"
-            if not nodes and mode in {"auto", "lexical", "graph"}:
-                nodes = lexical(reader, query, path, limit)
+            if not nodes and mode == "auto" and code_identifier(query):
+                nodes = [
+                    block(reader, name, line, line)
+                    for name, line in reader.occurrences(
+                        query, path, limit, cancellation_callback
+                    )
+                ]
+                evidence = {n.id: "literal" for n in nodes}
+                mode = "lexical"
+            elif not nodes and mode in {"auto", "lexical", "graph"}:
+                selection = None
+                if mode == "auto":
+                    selection = discover(
+                        reader, ContextRequest(query=query), path, cancellation_callback
+                    )
+                if selection is not None:
+                    nodes = [entry.node for entry in selection.entries]
+                    mode = "lexical"
+                else:
+                    nodes = lexical(reader, query, path, limit)
                 evidence = {n.id: "lexical" for n in nodes}
                 if mode == "auto" and nodes:
                     mode = "lexical"

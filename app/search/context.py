@@ -10,13 +10,13 @@ from app.core.cancellation import (
     raise_if_cancelled,
 )
 from app.core.context import ContextRequest, ContextResult
-from app.indexing.blocks import CAMEL_BOUNDARY
 from app.indexing.git import GitUnavailable
 from app.indexing.git_snapshot import capture
 from app.indexing.graph_provider import test_path
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService, warnings_for
 from app.search.candidates import block, fuzzy, lexical_hits
+from app.search.discovery import code_identifier, discover
 from app.search.evidence import Evidence, Selection, Traversal
 from app.search.handles import Navigation
 from app.search.packing import Packer
@@ -24,12 +24,6 @@ from app.search.reuse import Reuse
 from app.search.review import ReviewSelection
 
 MAX_LITERAL_LINES = 200
-
-
-def code_identifier(text: str) -> bool:
-    return text.isidentifier() and (
-        "_" in text or text.isupper() or bool(CAMEL_BOUNDARY.search(text))
-    )
 
 
 def literal_result(reader, packer, text, path, cancel, *, implicit=False):
@@ -212,6 +206,17 @@ class ContextService:
                         reader, packer, query, path, cancel, implicit=True
                     )
                 if request.query:
+                    selection = discover(reader, request, path, cancel)
+                    if selection is not None:
+                        if not selection.entries:
+                            return ContextResult(
+                                "no_match", notes=["No matching indexed evidence."]
+                            )
+                        if issue := reader.file_issue(selection.entries[0].node.path):
+                            selection.notes.append(
+                                f"{selection.entries[0].node.path}: {issue}"
+                            )
+                        return packer.pack(selection, "partial")
                     hits = lexical_hits(
                         reader,
                         query,

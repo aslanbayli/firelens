@@ -44,7 +44,7 @@ def policy_id(settings: Settings, provider: GraphProvider) -> str:
         provider.name,
         getattr(provider, "grammars", ()),
         repr(settings.limits),
-        "source-policy-10",
+        "source-policy-11",
     ]
     return hashlib.sha256(json.dumps(policy).encode()).hexdigest()
 

@@ -16,7 +16,7 @@ from dataclasses import astuple, dataclass
 from pathlib import Path
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
-from app.indexing.blocks import lexical_blocks, terms
+from app.indexing.blocks import lexical_blocks, name_parts, terms
 from app.indexing.graph_provider import Declaration, Direction, GraphBatch, Relationship
 from app.indexing.graphify_cache import MAX_CACHE, MAX_ENTRY
 from app.indexing.languages import language_for
@@ -47,6 +47,10 @@ CREATE INDEX by_name ON symbols(name);
 CREATE INDEX by_qualified_name ON symbols(qualified_name);
 CREATE INDEX by_location ON symbols(path, start, end);
 CREATE INDEX by_kind ON symbols(kind, path);
+CREATE TABLE symbol_terms (
+    term TEXT NOT NULL, symbol_id TEXT NOT NULL REFERENCES symbols(id),
+    PRIMARY KEY(term, symbol_id)
+) WITHOUT ROWID;
 CREATE TABLE edges (
     source TEXT NOT NULL REFERENCES symbols(id), target TEXT NOT NULL REFERENCES symbols(id),
     kind TEXT NOT NULL, line INTEGER, confidence TEXT NOT NULL,
@@ -164,8 +168,10 @@ class IndexReader:
                 "SELECT name FROM sqlite_schema WHERE type='table'"
             )
         }
-        if not REQUIRED_TABLES <= tables or (
-            self.metadata["fts5"] and "blocks" not in tables
+        if (
+            not REQUIRED_TABLES <= tables
+            or (self.metadata["fts5"] and "blocks" not in tables)
+            or (self.metadata.get("symbol_terms") and "symbol_terms" not in tables)
         ):
             raise ValueError("Incomplete FireLens index. Rebuild with firelens index.")
         if self.metadata["fts5"] and not self._can_read_fts():
@@ -239,6 +245,8 @@ class IndexReader:
             "edges": "SELECT * FROM edges ORDER BY 1,2,3,4,5,6,7,8",
             "unresolved": "SELECT * FROM unresolved ORDER BY 1,2,3,4,5",
         }
+        if self.metadata.get("symbol_terms"):
+            queries["symbol_terms"] = "SELECT * FROM symbol_terms ORDER BY 1,2"
         if self.metadata["fts5"]:
             queries["blocks"] = "SELECT * FROM blocks ORDER BY path,start,end"
         result = {}
@@ -380,6 +388,42 @@ class IndexReader:
         )
         return [_node(row) for row in rows]
 
+    def matching_names(
+        self, concepts: list[tuple[str, ...]], path: str | None, limit: int
+    ) -> list[Declaration]:
+        """Lookup by name parts without reading every declaration or its source."""
+        if len(concepts) < 2 or not self.metadata.get("symbol_terms"):
+            return []
+        variants = [(i, word) for i, forms in enumerate(concepts) for word in forms]
+        values = ",".join("(?,?)" for _ in variants)
+        scope, args = _scope(path, "s.path")
+        rows = self._db.execute(
+            f"""WITH words(id,term) AS (VALUES {values})
+                SELECT s.* FROM words w
+                JOIN symbol_terms t ON t.term=w.term
+                JOIN symbols s ON s.id=t.symbol_id
+                WHERE 1=1 {scope}
+                GROUP BY s.id HAVING count(DISTINCT w.id)>=2 AND count(DISTINCT t.term)>=2
+                ORDER BY count(DISTINCT w.id) DESC,s.is_test,length(s.name),s.path,s.start,s.id
+                LIMIT ?""",
+            [*(value for pair in variants for value in pair), *args, limit],
+        )
+        return [_node(row) for row in rows]
+
+    def matching_blocks(
+        self, words: tuple[str, ...], path: str | None, limit: int
+    ) -> Iterator[tuple[str, int, int, str]]:
+        if not self.metadata["fts5"] or not words:
+            return
+        scope, args = _scope(path)
+        match = " OR ".join('"' + word.replace('"', '""') + '"' for word in words)
+        for row in self._db.execute(
+            f"""SELECT path,start,end,content FROM blocks WHERE blocks MATCH ? {scope}
+                ORDER BY bm25(blocks,0,0,0,1,1),path,start LIMIT ?""",
+            [match, *args, limit],
+        ):
+            yield tuple(row)
+
     def text(self, query: str, path: str | None, limit: int) -> list[TextHit]:
         scope, args = _scope(path)
         results = []
@@ -391,20 +435,12 @@ class IndexReader:
             )
             results.extend(TextHit(p, 1, end, 1) for p, end in rows)
         words = terms(query)
-        if not self.metadata["fts5"] or not words or len(results) >= limit:
-            return results
-        match = " OR ".join(f'"{term}"' for term in words)
-        rows = self._db.execute(
-            f"""SELECT path,start,end,content FROM blocks WHERE blocks MATCH ? {scope}
-                ORDER BY bm25(blocks,0,0,0,3,1),path,start LIMIT ?""",
-            [match, *args, limit - len(results)],
-        )
-        for row in rows:
-            body = row["content"].casefold().split("\n")
+        for name, start, end, content in self.matching_blocks(
+            words, path, limit - len(results)
+        ):
+            body = content.casefold().split("\n")
             best = max(range(len(body)), key=lambda i: sum(w in body[i] for w in words))
-            results.append(
-                TextHit(row["path"], row["start"], row["end"], row["start"] + best)
-            )
+            results.append(TextHit(name, start, end, start + best))
         return results
 
     def neighbors(
@@ -568,6 +604,7 @@ class SQLiteIndexStore:
                     if (
                         reader.metadata["root"] == str(root)
                         and reader.metadata["fts5"]
+                        and reader.metadata.get("symbol_terms")
                         and reader.metadata["policy"] == policy
                     ):
                         previous = reader.manifest()
@@ -579,7 +616,7 @@ class SQLiteIndexStore:
                 previous = {}
         if fts:
             db.executescript(
-                "DELETE FROM edges; DELETE FROM unresolved; DELETE FROM symbols;"
+                "DELETE FROM edges; DELETE FROM unresolved; DELETE FROM symbol_terms; DELETE FROM symbols;"
                 "DELETE FROM file_issues; DELETE FROM fragments; DELETE FROM metadata;"
             )
         else:
@@ -629,6 +666,15 @@ class SQLiteIndexStore:
             map(astuple, batch.nodes),
         )
         db.executemany(
+            "INSERT INTO symbol_terms VALUES(?,?)",
+            (
+                (term, node.id)
+                for node in batch.nodes
+                if node.kind != "file"
+                for term in name_parts(node.name)
+            ),
+        )
+        db.executemany(
             "INSERT INTO edges VALUES(?,?,?,?,?,?,?,?)", map(astuple, batch.edges)
         )
         db.executemany(
@@ -650,6 +696,7 @@ class SQLiteIndexStore:
             "issue_count": len(batch.file_issues),
             "files": len(snapshot.sources),
             "symbols": sum(n.kind != "file" for n in batch.nodes),
+            "symbol_terms": True,
             "nodes": len(batch.nodes),
             "edges": len(batch.edges),
             "unresolved": len(batch.unresolved),
