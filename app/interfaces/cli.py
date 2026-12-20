@@ -33,8 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     client.add_argument(
         "--mode",
-        choices=("mcp", "skill"),
-        help="Defaults to the CLI skill for Pi and stdio MCP elsewhere",
+        choices=("mcp", "skill", "guidance"),
+        help="Default to the Pi skill or stdio MCP. Optional guidance adds project instructions for Claude Code or Codex.",
     )
     client.add_argument(
         "--executable", help="Absolute firelens-mcp path, if installed separately"
