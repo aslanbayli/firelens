@@ -23,6 +23,7 @@ from app.indexing.languages import language_for
 from app.indexing.snapshot import Snapshot
 from app.indexing.version import INDEX_FORMAT_VERSION as FORMAT
 from app.storage.locking import exclusive_database_lock, shared_database_lock
+from app.storage.paths import default_database_path as default_database_path
 
 SCHEMA = """
 CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -100,22 +101,6 @@ REQUIRED_TABLES = {
 
 def _fragment_checksum(path: str, digest: str, data: bytes) -> bytes:
     return hashlib.sha256(path.encode() + b"\0" + digest.encode() + data).digest()
-
-
-def default_database_path(
-    repository_root: str | Path, data_directory: str | Path | None = None
-) -> Path:
-    root = Path(repository_root).expanduser().resolve()
-    readable = (
-        re.sub(r"[^A-Za-z0-9_.-]+", "-", root.name).strip("-")[:64] or "repository"
-    )
-    key = hashlib.sha256(str(root).encode()).hexdigest()[:12]
-    return (
-        Path(data_directory or "data/indexes")
-        / f"v{FORMAT}"
-        / f"{readable}-{key}"
-        / "firelens.db"
-    )
 
 
 def _scope(path: str | None, column: str = "path") -> tuple[str, list[str]]:
