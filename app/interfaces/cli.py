@@ -1,26 +1,25 @@
 """FireLens command line. Machine output goes to stdout, progress to stderr."""
 
 import argparse
-import json
-import sqlite3
 import sys
 from collections.abc import Sequence
-from typing import get_args
+from typing import TYPE_CHECKING, get_args
 
-from app.core.config import Settings
-from app.core.context import ContextRequest, Detail, Expansion, Group, Task
-from app.core.models import MIGRATION, RETIRED_MODES, RETRIEVAL_MODE_OPTIONS
-from app.core.runtime import FireLensRuntime, build_runtime
-from app.indexing.indexer import IndexingProgress
-from app.interfaces.client_config import CLIENTS
-from app.storage.receipts import ReceiptStore
+if TYPE_CHECKING:
+    from app.core.runtime import FireLensRuntime
+    from app.indexing.indexer import IndexingProgress
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from app.core.context import Detail, Expansion, Group, Task
+    from app.core.models import RETRIEVAL_MODE_OPTIONS
+    from app.interfaces.harnesses import CLIENTS
+
     parser = argparse.ArgumentParser(
         prog="firelens", description="Index and inspect local code."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("route", help="Recommend a first lookup from JSON on stdin")
     client = commands.add_parser(
         "client", help="Preview or apply a single project integration"
     )
@@ -33,8 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     client.add_argument(
         "--mode",
-        choices=("mcp", "skill", "guidance"),
-        help="Default to the Pi skill or stdio MCP. Optional guidance adds project instructions for Claude Code or Codex.",
+        choices=("mcp", "skill", "guidance", "auto"),
+        help="Default to the Pi skill or stdio MCP. Auto adds project routing or a static rule.",
     )
     client.add_argument(
         "--executable", help="Absolute firelens-mcp path, if installed separately"
@@ -142,6 +141,22 @@ def build_parser() -> argparse.ArgumentParser:
 def run(
     arguments: Sequence[str] | None = None, runtime: FireLensRuntime | None = None
 ) -> int:
+    # A prompt hook runs on every turn. Leave indexing and SQLite unloaded.
+    arguments = sys.argv[1:] if arguments is None else arguments
+    if arguments and arguments[0] == "route":
+        from app.interfaces.routing import run as run_router
+
+        return run_router(arguments[1:])
+
+    import json
+    import sqlite3
+
+    from app.core.config import Settings
+    from app.core.context import ContextRequest
+    from app.core.models import MIGRATION, RETIRED_MODES
+    from app.core.runtime import build_runtime
+    from app.storage.receipts import ReceiptStore
+
     args = build_parser().parse_args(arguments)
     try:
         if args.command == "client":
@@ -158,7 +173,7 @@ def run(
                 executable=args.executable,
             )
             print(change.preview(), flush=True)
-            if change.before != change.after:
+            if change.changed:
                 if args.apply:
                     change.apply()
                     print("Applied the project change.")
