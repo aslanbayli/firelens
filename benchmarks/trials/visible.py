@@ -72,6 +72,9 @@ def measure(client, events, unique, targets):
     """Count a line once per result. A match cannot establish comprehension."""
     seen = Counter()
     by_source = {"native": set(), "firelens": set()}
+    reread = set()
+    native_with_overlap = 0
+    native_without_new_lines = 0
     first = via = None
     eligible = targets & unique
     for seconds, source, text in payloads(client, events):
@@ -82,6 +85,11 @@ def measure(client, events, unique, targets):
                 matches.add(line)
             elif (trimmed := PREFIX.sub("", line, count=1).strip()) in unique:
                 matches.add(trimmed)
+        if source == "native" and (overlap := matches & by_source["firelens"]):
+            reread.update(overlap)
+            native_with_overlap += 1
+            if matches == overlap:
+                native_without_new_lines += 1
         seen.update(matches)
         by_source[source].update(matches)
         if first is None and matches & eligible:
@@ -90,6 +98,9 @@ def measure(client, events, unique, targets):
         "visible_lines": len(seen),
         "repeated_lines": sum(n > 1 for n in seen.values()),
         "shared_lines": len(by_source["native"] & by_source["firelens"]),
+        "reread_lines": len(reread),
+        "native_with_overlap": native_with_overlap,
+        "native_only_previous_mcp_lines": native_without_new_lines,
         "eligible_markers": len(eligible),
         "visible_markers": len(eligible.intersection(seen)),
         "first_marker_seconds": first,

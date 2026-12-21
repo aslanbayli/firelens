@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from benchmarks.trials import visible
 from benchmarks.trials.live import (
@@ -48,6 +49,9 @@ class LiveTrialTests(unittest.TestCase):
             "visible_lines",
             "repeated_lines",
             "shared_lines",
+            "reread_lines",
+            "native_with_overlap",
+            "native_only_previous_mcp_lines",
             "eligible_markers",
             "visible_markers",
             "first_marker_seconds",
@@ -73,6 +77,37 @@ class LiveTrialTests(unittest.TestCase):
         self.assertEqual(result["first_marker_seconds"], 2)
         self.assertEqual(result["first_marker_source"], "native")
         self.assertEqual(result["shared_lines"], 1)
+        self.assertEqual(result["reread_lines"], 0)
+
+    @patch.object(Path, "exists", return_value=False)
+    @patch.object(Path, "is_symlink", return_value=False)
+    def test_auto_trials_leave_question_unchanged_and_run_the_handler(self, *_):
+        args = [Path("/source"), Path("/index")]
+        plan = schedule([{"id": "probe"}], 1, 123, first=True, auto=True)
+        self.assertCountEqual([r["arm"] for r in plan], ["native", "auto", "first"])
+        for client in ("claude", "codex"):
+            native = command(client, "model", "native", "question", *args)
+            auto = command(
+                client, "model", "auto", "question", *args, Path("/out/hook")
+            )
+            self.assertEqual(native[-1], auto[-1])
+            self.assertNotIn("firelens_context", auto[-1])
+            self.assertIn("route --client " + client, " ".join(auto))
+            self.assertIn("UserPromptSubmit", " ".join(auto))
+            self.assertNotIn("UserPromptSubmit", " ".join(native))
+
+    @patch.object(Path, "exists", return_value=True)
+    def test_auto_trials_refuse_other_codex_hooks(self, _):
+        with self.assertRaisesRegex(ValueError, "without other Codex hooks"):
+            command(
+                "codex",
+                "model",
+                "auto",
+                "question",
+                Path("/source"),
+                Path("/index"),
+                Path("/out/hook"),
+            )
 
     def test_guidance_applies_only_to_the_isolated_mcp_copy(self):
         with tempfile.TemporaryDirectory() as tmp:

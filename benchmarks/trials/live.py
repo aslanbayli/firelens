@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import random
+import shlex
 import shutil
 import signal
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 from app.core.config import Settings
 from app.core.runtime import build_runtime
 from app.indexing.snapshot import Limits, scan
+from app.interfaces.client_config import command_hook
 from app.interfaces.client_setup import plan as client_plan
 from benchmarks.fixtures.reference import write_reference
 from benchmarks.trials import visible
@@ -54,9 +56,10 @@ def cases(path):
     return tasks
 
 
-def schedule(tasks, repeats, seed, first, guidance=False):
+def schedule(tasks, repeats, seed, first, guidance=False, auto=False):
     rng = random.Random(seed)
-    arms = ["native", "guided" if guidance else "optional"]
+    comparison = "guided" if guidance else "optional"
+    arms = ["native", "auto" if auto else comparison]
     if first:
         arms.append("first")
     plan = []
@@ -105,7 +108,34 @@ def prepare_source(source, path, folder, guidance=None):
     return root, cache, info
 
 
-def command(client, model, arm, question, root, cache):
+def hook_options(client, root, cache, marker):
+    """Instrument only the output of the same handler used by project installs."""
+    cli = Path(sys.executable).with_name("firelens")
+    events = command_hook(client, str(cli))
+    handler = events["UserPromptSubmit"][0]["hooks"][0]
+    handler["command"] = (
+        f"FIRELENS_DATA_DIR={shlex.quote(str(cache))} {handler['command']}"
+        f" | /usr/bin/tee {shlex.quote(str(marker))}"
+    )
+    if client == "claude":
+        return ["--settings", json.dumps({"hooks": events})]
+    # Noninteractive Codex skips unapproved hooks. This flag is restricted to
+    # this generated project with user config ignored and no other hook sources.
+    home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    external = [home / "hooks.json", Path("/etc/codex")]
+    external.extend(p / ".codex" for p in [root, *root.parents])
+    if any(p.exists() or p.is_symlink() for p in external):
+        raise ValueError("Use a clean automation environment without other Codex hooks")
+    return [
+        "--dangerously-bypass-hook-trust",
+        "-c",
+        'hooks.UserPromptSubmit=[{hooks=[{type="command",command='
+        + json.dumps(handler["command"])
+        + ",timeout=2}]}]",
+    ]
+
+
+def command(client, model, arm, question, root, cache, marker=None):
     prompt = f"{question}\n\n{RULES}"
     if arm == "first":
         prompt += "\n" + FIRST
@@ -122,6 +152,11 @@ def command(client, model, arm, question, root, cache):
     servers = {}
     if arm != "native":
         servers["firelens"] = {"command": sys.executable, "args": args}
+    hook = []
+    if arm == "auto":
+        if marker is None:
+            raise ValueError("Auto trials require a hook observation path")
+        hook = hook_options(client, root, cache, marker)
     if client == "claude":
         tools = "Read,Grep,Glob,ToolSearch"
         return [
@@ -145,6 +180,7 @@ def command(client, model, arm, question, root, cache):
             "medium",
             "--model",
             model,
+            *hook,
             "--",
             prompt,
         ]
@@ -174,7 +210,7 @@ def command(client, model, arm, question, root, cache):
                 "mcp_servers.firelens.required=true",
             ]
         )
-    return [*cmd, prompt]
+    return [*cmd, *hook, prompt]
 
 
 def usage(client, event):
@@ -365,11 +401,25 @@ async def run(opts, tasks, plan):
                     root = root.parent / task["source"]
                     digest = info["native_digest"]
                 prefix = output / f"trial-{i:03}"
+                marker = prefix.with_suffix(".hook")
                 cmd = command(
-                    client, opts.model, row["arm"], task["question"], root, cache
+                    client,
+                    opts.model,
+                    row["arm"],
+                    task["question"],
+                    root,
+                    cache,
+                    marker,
                 )
                 events, status, elapsed = await attempt(cmd, root, prefix, opts.timeout)
                 metrics, answer = summarize(client, events)
+                if row["arm"] == "auto":
+                    metrics["hook"] = "missing"
+                    if marker.exists() and marker.stat().st_size:
+                        hint = json.loads(marker.read_text())
+                        metrics["hook"] = (
+                            "hint" if hint.get("hookSpecificOutput") else "silent"
+                        )
                 evidence = visible.measure(
                     client, events, unique[task["source"]], markers[row["id"]]
                 )
@@ -419,9 +469,14 @@ def main():
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--seed", type=int, default=7897)
     parser.add_argument("--timeout", type=int, default=180)
+    parser.add_argument(
+        "--first", action="store_true", help="Add a separate FireLens-first diagnostic"
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--first", action="store_true", help="Add a separate FireLens-first diagnostic"
+        "--auto",
+        action="store_true",
+        help="Compare native with MCP and the actual prompt hook in a clean automation environment",
     )
     mode.add_argument(
         "--guidance",
@@ -435,7 +490,9 @@ def main():
     if not 1 <= opts.repeats <= 100 or opts.timeout <= 0:
         parser.error("Use 1–100 repeats and a positive timeout")
     tasks = cases(opts.tasks)
-    plan = schedule(tasks, opts.repeats, opts.seed, opts.first, opts.guidance)
+    plan = schedule(
+        tasks, opts.repeats, opts.seed, opts.first, opts.guidance, opts.auto
+    )
     if not opts.run:
         print(json.dumps(plan, indent=2))
         return
