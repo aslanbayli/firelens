@@ -351,7 +351,13 @@ class Packer:
         entries = selection.entries[start:]
         if not entries:
             return ContextResult("stale", notes=["Restart the request without cursor."])
-        result = ContextResult(status, receipt=receipt, truncated=selection.capped)
+        # Reserve the longer status before packing. A full budget must never
+        # prevent us from disclosing an omitted group or shortened source.
+        result = ContextResult(
+            "partial" if status == "ok" else status,
+            receipt=receipt,
+            truncated=selection.capped,
+        )
         accepted = []
 
         def reserve(entry):
@@ -436,6 +442,12 @@ class Packer:
                     )
                     if piece.numbers:
                         item["lines"] = list(piece.numbers)
+                    if whole_lines and entry.node.kind != "block":
+                        item["source_complete"] = (
+                            piece.first == entry.node.start
+                            and piece.last == entry.node.end
+                            and len(piece.line_numbers) == piece.last - piece.first + 1
+                        )
                 if level == wanted:
                     item.pop("reduced", None)
                 result.items[index] = item
@@ -446,14 +458,12 @@ class Packer:
                 result.items[index] = original
                 if self.request.ref and level == "implementation" and len(entries) == 1:
                     return self.page_source(entry, 0, receipt)
-        if status == "ok" and (
+        if status == "ok" and not (
             result.truncated
             or result.cursor
             or any(i.get("reduced") for i in result.items)
         ):
-            result.status = "partial"
-            if not self.fits(result):
-                result.status = "ok"
+            result.status = "ok"
         return result
 
     def page_source(
@@ -469,6 +479,7 @@ class Packer:
         first = source.first + text.count("\n", 0, offset)
         item = self.minimal(entry)
         item["detail"] = "excerpt"
+        item["source_complete"] = False
         result = ContextResult("partial", [item], receipt=receipt)
 
         def through(end: int):

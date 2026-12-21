@@ -79,6 +79,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_implicit_identifiers_do_not_expand_to_loose_or_fuzzy_matches(self):
         for query in ("theLabel", "trace_label"):
+            self.assertEqual(self.ask(query=query).status, "ok")
             result = self.ask(query=query, include=["references"])
             self.assertEqual(result.status, "partial")
             self.assertEqual([x["group"] for x in result.items], ["literal"])
@@ -119,10 +120,11 @@ class DiscoveryTests(unittest.TestCase):
                 result = self.ask(
                     query=query, task="understand", detail="implementation"
                 )
-                self.assertEqual(result.status, "partial")
+                self.assertEqual(result.status, "ok")
                 primary = result.items[0]
                 self.assertTrue(primary["name"].endswith(".payout_round_amount"))
                 self.assertEqual(primary["confidence"], "name match")
+                self.assertTrue(primary["source_complete"])
                 self.assertIn("return units * step", primary["source"])
                 caller = next(
                     item for item in result.items if item["group"] == "caller"
@@ -131,6 +133,7 @@ class DiscoveryTests(unittest.TestCase):
                 self.assertEqual(caller["via"][-1], primary["name"])
                 test = next(item for item in result.items if item["group"] == "test")
                 self.assertEqual(test["confidence"], "inferred")
+                self.assertFalse(test["source_complete"])
                 self.assertEqual(test["via"][-2:], caller["via"])
                 self.assertNotIn("Migration proposal", result.render())
 

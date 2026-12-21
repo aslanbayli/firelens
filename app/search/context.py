@@ -41,7 +41,12 @@ def literal_result(reader, packer, text, path, cancel, *, implicit=False):
             selection.notes.append(f"{name}: {issue}")
     count = f"First {MAX_LITERAL_LINES}" if selection.capped else str(len(hits))
     selection.notes.append(f"{count} matching lines in indexed scope. Text only.")
-    return packer.pack(selection, "partial" if implicit or selection.capped else "ok")
+    # A complete list of textual occurrences can still lack a requested graph.
+    request = packer.request
+    missing = request.include or (
+        implicit and (request.symbol or request.task != "locate")
+    )
+    return packer.pack(selection, "partial" if missing else "ok")
 
 
 class ContextService:
@@ -244,11 +249,14 @@ class ContextService:
                             return ContextResult(
                                 "no_match", notes=["No matching indexed evidence."]
                             )
-                        if issue := reader.file_issue(selection.entries[0].node.path):
-                            selection.notes.append(
-                                f"{selection.entries[0].node.path}: {issue}"
-                            )
-                        return packer.pack(selection, "partial")
+                        first = selection.entries[0]
+                        issue = reader.file_issue(first.node.path)
+                        if issue:
+                            selection.notes.insert(0, f"{first.node.path}: {issue}")
+                        missing = request.include and first.role == "match"
+                        return packer.pack(
+                            selection, "partial" if issue or missing else "ok"
+                        )
                     hits = lexical_hits(
                         reader,
                         query,
@@ -289,7 +297,8 @@ class ContextService:
                 )
             if issue := reader.file_issue(nodes[0].path):
                 selection.notes.append(f"{nodes[0].path}: {issue}")
-            return packer.pack(selection, "partial")
+            missing = request.symbol or request.include
+            return packer.pack(selection, "partial" if issue or missing else "ok")
         if len(nodes) > 1:
             selection = Selection(
                 [Evidence(n, "alternative") for n in nodes[:100]],

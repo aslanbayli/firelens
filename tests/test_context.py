@@ -359,7 +359,7 @@ class ContextTests(unittest.TestCase):
         )
         (self.root / "other.py").write_text("cache = promo_lookup(5)\n")
         result = self.ask(query="promo_lookup", budget=700)
-        self.assertEqual(result.status, "partial")
+        self.assertEqual(result.status, "ok")
         self.assertEqual(len(result.items), 2)
         self.assertEqual(
             {r["location"].split(":")[0] for r in result.items},

@@ -23,6 +23,14 @@ Group = Literal[
 Detail = Literal[
     "auto", "location", "signature", "outline", "excerpt", "implementation"
 ]
+Expansion = Literal[
+    "enclosing_condition",
+    "call_arguments",
+    "return_value",
+    "error_handling",
+    "test_assertions",
+    "implementation",
+]
 Status = Literal[
     "ok",
     "no_match",
@@ -55,6 +63,7 @@ class ContextRequest(BaseModel):
     ) = None
     diff: Literal["staged", "worktree"] | None = None
     ref: str | None = Field(default=None, min_length=1, max_length=256)
+    expand: Expansion | None = None
     path: str | None = Field(default=None, min_length=1, max_length=4096)
     task: Task = "locate"
     include: list[Group] | None = Field(default=None, min_length=1, max_length=8)
@@ -84,6 +93,8 @@ class ContextRequest(BaseModel):
             raise ValueError(
                 "Provide exactly one of symbol, at, query, queries, literal, diff or ref"
             )
+        if self.expand and (not self.ref or self.include or self.detail != "auto"):
+            raise ValueError("Use expand with a ref and omit include and detail")
         if self.queries:
             if self.cursor or self.delta_from:
                 raise ValueError("Continue a single query with its cursor or receipt")
@@ -208,6 +219,8 @@ class ContextResult:
             if item.get("confidence"):
                 line += f" {item['confidence']}"
             detail = item["detail"]
+            if item.get("source_complete"):
+                detail += ", complete"
             if item.get("reduced"):
                 detail += ", reduced"
             if item.get("unchanged"):
