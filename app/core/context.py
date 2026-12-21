@@ -212,6 +212,8 @@ class ContextResult:
                 detail += ", reduced"
             if item.get("unchanged"):
                 detail += ", unchanged"
+            if item.get("shared"):
+                detail += ", see above"
             line += f" [{detail} {item['ref']}]"
             lines.append(line)
             if item.get("via"):

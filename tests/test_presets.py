@@ -5,6 +5,7 @@ from pathlib import Path
 from app.core.config import Settings
 from app.core.context import ContextRequest
 from app.core.runtime import build_runtime
+from app.search.packing import Source
 
 
 class PresetTests(unittest.TestCase):
@@ -34,6 +35,13 @@ class PresetTests(unittest.TestCase):
                 "it.skip('manual', () => { apply(1) })\n"
             ),
             "helpers.py": "def early(): return 1\ndef near(): return 2\n",
+            "invoice.py": (
+                "def invoice(total):\n"
+                "    def fee_amount(rate):\n"
+                "        return total * rate\n"
+                "    amount = fee_amount(0.5)\n"
+                "    return total + amount\n"
+            ),
             "start.py": "from helpers import near\n\nprint(near())\n",
             "gates.py": (
                 "def admit(rows, limit):\n"
@@ -129,6 +137,29 @@ class PresetTests(unittest.TestCase):
         self.assertIn("request.max_rows,\n    )", caller["source"])
         self.assertNotIn("if len(rows)", self.ask(**args, detail="excerpt").render())
         self.assertNotIn("source", self.ask(**args, detail="location").items[1])
+
+    def test_nested_declaration_does_not_hide_adjacent_call_site(self):
+        for as_json in (False, True):
+            result = self.runtime.context(
+                ContextRequest(symbol="fee_amount", task="understand"),
+                as_json=as_json,
+            )
+            definition, caller = result.items
+            self.assertEqual(definition["location"], "invoice.py:2-3")
+            self.assertEqual(caller["site"], "invoice.py:4")
+            self.assertIn("amount = fee_amount(0.5)", caller["source"])
+            self.assertEqual(result.render().count("return total * rate"), 1)
+            self.assertIn("5     return total + amount", result.render())
+            self.assertTrue(caller["shared"])
+            self.assertEqual(result.status, "ok")
+
+    def test_sparse_excerpts_leave_internal_gaps_available(self):
+        source = Source(b"one\ntwo\nthree\nfour\nfive\n")
+        shown = set(source.selected([2, 4]).line_numbers)
+        missing = source.unseen(source.section(1, 5), shown)
+        self.assertEqual(missing.numbers, (1, 3, 5))
+        self.assertEqual(missing.text, "one\nthree\nfive")
+        self.assertIsNone(source.unseen(source.selected([2, 4]), shown))
 
     def test_explicit_caller_and_test_trace_shows_linked_lines(self):
         result = self.ask(

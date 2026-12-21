@@ -28,6 +28,10 @@ class Slice:
     text: str
     numbers: tuple[int, ...] = ()
 
+    @property
+    def line_numbers(self):
+        return self.numbers or range(self.first, self.last + 1)
+
     def location(self, path):
         return f"{path}:{self.first}" + (
             f"-{self.last}" if self.last > self.first else ""
@@ -50,6 +54,17 @@ class Source:
         ordered = tuple(sorted(set(numbers)))
         text = "\n".join(self.lines[n - 1].removesuffix("\r") for n in ordered)
         return Slice(ordered[0], ordered[-1], safe_text(text), ordered)
+
+    def unseen(self, piece: Slice, covered: set[int]) -> Slice | None:
+        """Subtract only whole lines already visible in this file and view."""
+        if not covered or covered.isdisjoint(piece.line_numbers):
+            return piece
+        remaining = [n for n in piece.line_numbers if n not in covered]
+        if not remaining:
+            return None
+        if len(remaining) == remaining[-1] - remaining[0] + 1:
+            return self.section(remaining[0], remaining[-1])
+        return self.selected(remaining)
 
     def test_excerpt(self, node, focus) -> Slice:
         if node.end - node.start < 10:
@@ -396,35 +411,37 @@ class Packer:
             wanted = self.desired(entry)
             original = result.items[index]
             path = entry.node.path
-            key = self.navigation(entry).view, path
             if original.get("unchanged"):
-                if wanted != "location" and (piece := self.material(entry, wanted)):
-                    covered.setdefault(key, []).append((piece.first, piece.last))
                 continue
+            seen = covered.setdefault((self.navigation(entry).view, path), set())
             for level in LEVELS[wanted]:
                 if level == "location":
                     break
                 piece = self.material(entry, level)
                 if not piece or not piece.text:
                     continue
-                if any(
-                    piece.first <= last and first <= piece.last
-                    for first, last in covered.get(key, [])
-                ):
-                    continue
-                item = dict(
-                    original,
-                    source=piece.text,
-                    detail=level,
-                    range=piece.location(path),
-                )
-                if piece.numbers:
-                    item["lines"] = list(piece.numbers)
+                # Outlines, signatures and patch text may cover only fragments.
+                whole_lines = level in {"implementation", "excerpt"} and not entry.change
+                item = original.copy()
+                if whole_lines:
+                    remaining = self.source(entry).unseen(piece, seen)
+                    if remaining is not piece:
+                        item["shared"] = True
+                        piece = remaining
+                if piece:
+                    item.update(
+                        source=piece.text,
+                        detail="excerpt" if item.get("shared") else level,
+                        range=piece.location(path),
+                    )
+                    if piece.numbers:
+                        item["lines"] = list(piece.numbers)
                 if level == wanted:
                     item.pop("reduced", None)
                 result.items[index] = item
                 if self.fits(result):
-                    covered.setdefault(key, []).append((piece.first, piece.last))
+                    if piece and whole_lines:
+                        seen.update(piece.line_numbers)
                     break
                 result.items[index] = original
                 if self.request.ref and level == "implementation" and len(entries) == 1:
