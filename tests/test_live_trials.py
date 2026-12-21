@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from benchmarks.trials import visible
+from benchmarks.trials import synthetic, visible
 from benchmarks.trials.live import (
     MCP_TOOL,
     cases,
@@ -19,6 +19,41 @@ from benchmarks.trials.live_report import scored, summary
 
 
 class LiveTrialTests(unittest.TestCase):
+    def test_extension_usage_and_failed_calls_stay_separate(self):
+        call = dict(
+            type="tool_execution_end",
+            toolName="mcp__firelens__firelens_context",
+            isError=True,
+        )
+        message = dict(
+            role="assistant",
+            usage={"totalTokens": 25},
+            content=[{"text": "Done"}],
+            stopReason="stop",
+        )
+        events = [(1, call), (2, dict(type="message_end", message=message))]
+        counts, answer = synthetic.summarize("pi", events)
+        self.assertEqual((counts["mcp_calls"], counts["mcp_successes"]), (1, 0))
+        self.assertEqual((counts["total"], answer), (25, "Done"))
+        call = {
+            "type": "tool_use",
+            "part": {
+                "tool": "firelens_firelens_context",
+                "state": {"status": "completed"},
+            },
+        }
+        counts, answer = synthetic.summarize("opencode", [(1, call)])
+        self.assertFalse(answer)
+        self.assertEqual(counts["mcp_successes"], 1)
+        self.assertIsNone(counts["total"])
+        turns = [
+            {"info": {"role": "assistant", "tokens": {"total": value}}}
+            for value in (12, 20)
+        ]
+        self.assertEqual(synthetic.export_total({"messages": turns}), 32)
+        turns[-1]["info"]["tokens"] = {}
+        self.assertIsNone(synthetic.export_total({"messages": turns}))
+
     def test_only_unique_source_lines_repeated_across_results_count(self):
         text = "def read_customer_record():"
         duplicate = "    return duplicate_value"

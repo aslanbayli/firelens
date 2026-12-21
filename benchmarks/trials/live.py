@@ -310,7 +310,7 @@ def summarize(client, events):
     }, answer
 
 
-async def attempt(cmd, root, prefix, timeout):
+async def attempt(cmd, root, prefix, timeout, *, env=None):
     start = time.monotonic()
     events = []
     status = "error"
@@ -321,6 +321,7 @@ async def attempt(cmd, root, prefix, timeout):
         proc = await asyncio.create_subprocess_exec(
             *cmd,
             cwd=root,
+            env=env,
             stdin=subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=stderr,
