@@ -77,8 +77,18 @@ class Source:
                 numbers.update(range(n, min(n + 6, node.end + 1)))
                 break
         else:
-            # Keep the local setup for a call without a parameter table.
-            numbers.add(max(node.start, focus - 1))
+            # A setup call can be followed by the read and assignment that
+            # actually produce the asserted value. Skip short blank gaps.
+            if focus > node.start and self.lines[focus - 2].strip():
+                numbers.add(focus - 1)
+            after = max(numbers) + 1
+            nearby = [
+                n
+                for n in range(after, min(after + 5, node.end + 1))
+                if self.lines[n - 1].strip()
+                and not self.lines[n - 1].lstrip().startswith(("#", "//"))
+            ]
+            numbers.update(nearby[:2])
         checks = focused_lines(self.lines, node, "test_assertions", focus)
         numbers.update(checks)
         if not checks and len(numbers) <= 2:

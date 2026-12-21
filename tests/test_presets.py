@@ -66,10 +66,13 @@ class PresetTests(unittest.TestCase):
                 "from limits import enforce\n"
                 "def test_remaining():\n"
                 "    remaining = enforce(10, 5)\n"
+                "\n"
+                "    record = lookup(remaining)\n"
+                "    status = record.status\n"
                 + "    # Unrelated setup\n"
                 * 12
                 + "    assert (\n"
-                "        remaining == 5\n"
+                "        status == 5\n"
                 "    )\n"
             ),
             "start.py": "from helpers import near\n\nprint(near())\n",
@@ -192,7 +195,9 @@ class PresetTests(unittest.TestCase):
             "limit - size",
             "request.enabled",
             "request.size,",
-            "remaining == 5",
+            "record = lookup(remaining)",
+            "status = record.status",
+            "status == 5",
         ):
             self.assertIn(phrase, result.render())
         self.assertFalse(by_role["definition"]["source_complete"])
@@ -209,7 +214,7 @@ class PresetTests(unittest.TestCase):
                 "raise ValueError(\n            'over budget', size,\n        )",
             ),
             ("definition", "return_value", "return (\n        limit - size\n    )"),
-            ("test", "test_assertions", "assert (\n        remaining == 5\n    )"),
+            ("test", "test_assertions", "assert (\n        status == 5\n    )"),
         ]
         for role, mode, expected in examples:
             with self.subTest(mode=mode):
