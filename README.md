@@ -1,14 +1,43 @@
-# FireLens
+<p align="center">
+  <img src="assets/firelens.svg" width="320" alt="FireLens">
+</p>
 
-Local code search for coding agents. Trace callers, find related tests, and inspect Git changes within a context budget. [Graphify](https://github.com/Graphify-Labs/graphify) extracts the code graph. FireLens selects evidence for the task, cites the original source, and lets you reopen it.
+<p align="center">
+  <strong>Local code search for coding agents.</strong><br>
+  Trace callers, find related tests, and review Git changes within a token budget.
+</p>
+
+<p align="center">
+  <a href="https://github.com/aslanbayli/firelens/tags"><img src="https://img.shields.io/github/v/tag/aslanbayli/firelens?label=version&amp;color=d95b1c" alt="Latest version"></a>
+  <a href="https://github.com/aslanbayli/firelens/actions/workflows/tests.yml"><img src="https://github.com/aslanbayli/firelens/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests on main"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.14-3776ab?logo=python&amp;logoColor=white" alt="Python 3.14"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-Apache_2.0-59636e" alt="Apache 2.0"></a>
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> &nbsp;·&nbsp;
+  <a href="#choose-an-anchor">Usage</a> &nbsp;·&nbsp;
+  <a href="#project-client-setup">Integrations</a> &nbsp;·&nbsp;
+  <a href="#local-operation">How it works</a> &nbsp;·&nbsp;
+  <a href="#evidence-and-limits">Benchmarks</a>
+</p>
 
 [![A SQLite change, its caller, and a test that never names the changed method](benchmarks/media/migration.gif)](benchmarks/media/migration.cast)
 
-[Replay this example](benchmarks/demo.py) on [FireLens 1.0.0](https://github.com/aslanbayli/firelens/tree/7a8b1dbceffb334048be85f92c2359bd67693079). The recording shows selected CLI output. A change to `_ensure_column` leads through `initialize` to a migration test. The final request opens the test body. No model was used.
+A change to `_ensure_column` leads through `initialize` to a migration test that never names the changed method. [Replay the demo](benchmarks/demo.py) against the [FireLens 1.0.0 source tree](https://github.com/aslanbayli/firelens/tree/7a8b1dbceffb334048be85f92c2359bd67693079).
 
-## Try it from this checkout
+<p align="center">
+  <a href="#project-client-setup"><img src="assets/clients/codex-color.svg" width="18" align="absmiddle" alt=""> Codex</a> &nbsp;
+  <a href="#project-client-setup"><img src="assets/clients/claude-color.svg" width="18" align="absmiddle" alt=""> Claude Code</a> &nbsp;
+  <a href="#project-client-setup"><img src="assets/clients/gemini-color.svg" width="18" align="absmiddle" alt=""> Gemini CLI</a> &nbsp;
+  <a href="#project-client-setup"><img src="assets/clients/cursor.svg" width="18" align="absmiddle" alt=""> Cursor</a> &nbsp;
+  <a href="#project-client-setup"><img src="assets/clients/opencode.svg" width="18" align="absmiddle" alt=""> OpenCode</a> &nbsp;
+  <a href="#project-client-setup"><img src="assets/clients/pi.svg" width="18" align="absmiddle" alt=""> Pi</a>
+</p>
 
-This is the unreleased 2.0 branch. From its root, use [uv](https://docs.astral.sh/uv/) and Python 3.14 on macOS or Linux.
+## Installation
+
+FireLens 2.0 requires Python 3.14 on macOS or Linux. From the repository root, install with [uv](https://docs.astral.sh/uv/) and try a lookup on FireLens itself.
 
 ```sh
 uv tool install --python 3.14 .
@@ -182,6 +211,8 @@ Ordinary requests are stateless. Enable receipts for a CLI request with `--reuse
 An unchanged item can shrink to its current location and reference. Overlapping windows return only missing whole lines when the receipt, content and relationship still match. Look for `new lines` (`delta: true`). Sparse excerpts never cover unseen gaps, and partial lines are ineligible. Receipts store fingerprints and offsets without prompts or source text. Changed source and new relationships are checked separately. Drop the parent after compaction, rewind, a branch switch or delegation. A missing or incompatible receipt falls back to fresh results. Set `FIRELENS_RECIPIENT` separately for independent recipients sharing one account. Receipts expire after 30 minutes of inactivity and have a 256-entry limit with at most eight ancestors. `firelens clear-receipts` removes all receipts in this data directory.
 
 ## Local operation
+
+![Graphify extracts symbols and relationships from eligible files. FireLens indexes them in SQLite and returns cited source through the CLI or MCP.](assets/retrieval.svg)
 
 After installation the retrieval path needs no model, key, GPU, service or network access. A private worker runs [Graphify 0.9.130](https://pypi.org/project/graphifyy/0.9.130/) on a temporary copy of eligible source bytes. FireLens preserves directed relationships and ranges in SQLite, indexes documentation with FTS5, ranks citations, and packs the response. It never needs to run the indexed project's code.
 
