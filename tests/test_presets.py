@@ -5,6 +5,7 @@ from pathlib import Path
 from app.core.config import Settings
 from app.core.context import ContextRequest
 from app.core.runtime import build_runtime
+from app.indexing.graph_provider import Declaration
 from app.search.packing import Source
 
 
@@ -233,6 +234,37 @@ class PresetTests(unittest.TestCase):
         self.assertEqual(missing.numbers, (1, 3, 5))
         self.assertEqual(missing.text, "one\nthree\nfive")
         self.assertIsNone(source.unseen(source.selected([2, 4]), shown))
+
+    def test_setup_and_guards_do_not_displace_final_outcomes(self):
+        node = Declaration(
+            "job", "job", "jobs.py", "python", "function", "job", "job", 1, 13
+        )
+        trace = Source(
+            b"def job(ticket):\n"
+            b"    if ticket.ready:\n"
+            b"        prepare()\n"
+            b"        work = start(ticket)\n"
+            b"        check(work)\n"
+            b"        log()\n"
+            b"        if active:\n"
+            b"            pending.append(work)\n"
+            b"        while pending:\n"
+            b"            work = pending.pop()\n"
+            b"            run(work)\n"
+            b"            log()\n"
+            b"            pending.append(work)"
+        ).caller_excerpt(node, 4)
+        self.assertIn(2, trace.line_numbers)
+        self.assertIn(13, trace.line_numbers)
+        check = Source(
+            b"def test_job():\n"
+            b"    assert ready()\n"
+            b"    result = job(ticket)\n"
+            b"    assert result\n"
+            b"    assert result.ok\n"
+            b"    # wait\n" + b"    tick()\n" * 6 + b"    assert result.total == 42"
+        ).test_excerpt(node, 3)
+        self.assertIn("assert result.total == 42", check.text)
 
     def test_explicit_caller_and_test_trace_shows_linked_lines(self):
         result = self.ask(

@@ -108,13 +108,19 @@ class Source:
         if not assignment or last == node.end:
             return self.selected(numbers)
         name = re.compile(rf"\b{re.escape(assignment[1])}\b")
-        for n in range(last + 1, min(node.end + 1, focus + 81)):
-            if name.search(self.lines[n - 1]):
-                numbers.add(n)
-                if re.match(r"\s*(?:while|for|if)\b", self.lines[n - 2]):
-                    numbers.add(n - 1)
-                if len(numbers) >= 10:
-                    break
+        uses = [
+            n
+            for n in range(last + 1, min(node.end + 1, focus + 81))
+            if name.search(self.lines[n - 1])
+        ]
+        # Bound uses independently of the call's length and its guards.
+        # Keep the final use even when there are many intermediate checks.
+        if len(uses) > 4:
+            uses = [*uses[:3], uses[-1]]
+        for n in uses:
+            numbers.add(n)
+            if re.match(r"\s*(?:while|for|if)\b", self.lines[n - 2]):
+                numbers.add(n - 1)
         return self.selected(numbers)
 
     def signature(self, node: Declaration) -> Slice | None:

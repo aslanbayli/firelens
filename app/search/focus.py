@@ -56,7 +56,9 @@ def focused_lines(
 
     matches = []
     window = list(range(first, last + 1))
-    if not focus and kind in {"return_value", "error_handling", "test_assertions"}:
+    if kind == "test_assertions" or (
+        not focus and kind in {"return_value", "error_handling"}
+    ):
         # The final outcome often follows a long run of setup or validation.
         window.extend(range(max(last + 1, node.end - 20), node.end + 1))
     for n in window:
@@ -71,7 +73,13 @@ def focused_lines(
                 return tuple(call)
             continue
         matches.append(n)
-    if focus:
+    if focus and kind == "test_assertions":
+        # Prefer the first check on the result and the final expectation.
+        # A preceding assertion may only be setup. Keep it as a fallback
+        # for patterns like "with pytest.raises(...)" around the call.
+        checks = [n for n in matches if n >= focus]
+        matches = [checks[0], checks[-1]] if checks else matches[-1:]
+    elif focus:
         matches.sort(key=lambda n: (abs(n - focus), n < focus))
     elif len(matches) > 2:
         matches = [matches[0], matches[-1]]
