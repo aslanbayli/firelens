@@ -265,16 +265,18 @@ class Packer:
 
     def material(self, entry: Evidence, level: str) -> Slice | None:
         node = entry.node
+        if entry.lines:
+            # A focused expression or literal cannot be replaced by an
+            # unrelated outline of nested declarations when space runs out.
+            return (
+                self.source(entry).selected(entry.lines) if level == "excerpt" else None
+            )
         if level == "outline":
             return self.outline(entry)
         if level == "excerpt" and entry.change and entry.change.text:
             edit = entry.change
             return Slice(edit.first, edit.last, safe_text(edit.text))
         source = self.source(entry)
-        if entry.lines:
-            if level != "excerpt":
-                return None
-            return source.selected(entry.lines)
         if level == "signature":
             return source.signature(node)
         if level == "implementation" and node.end is not None:

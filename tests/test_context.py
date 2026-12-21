@@ -211,6 +211,22 @@ class ContextTests(unittest.TestCase):
         )
         self.assertEqual(self.ask(**request).status, "stale")
 
+    def test_tight_focus_never_substitutes_an_unrelated_outline(self):
+        (self.root / "payments.py").write_text(
+            "def price():\n    def helper():\n        pass\n    return '"
+            + "x" * 2000
+            + "'\n"
+        )
+        ref = self.ask(symbol="price").items[0]["ref"]
+        tight = self.ask(ref=ref, expand="return_value", budget=128)
+        self.assertEqual(tight.status, "partial")
+        self.assertEqual(tight.items[0]["detail"], "location")
+        self.assertNotIn("helper", tight.render())
+        self.assertIn("return 'xxx", self.ask(ref=ref, expand="return_value").render())
+        page = self.ask(ref=ref, expand="implementation", budget=128)
+        self.assertTrue(page.cursor)
+        self.assertFalse(page.items[0]["source_complete"])
+
     def test_opaque_handles_are_bound_to_the_worktree_and_current_symbol(self):
         handle = self.ask(symbol="pricing.discount").items[0]["ref"]
         other = create(self.base / "other", "python")
