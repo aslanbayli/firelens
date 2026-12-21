@@ -30,6 +30,8 @@ class Coverage:
     first: int
     last: int
     content: str
+    # Relative offsets for a sparse excerpt. Older, contiguous receipts omit it.
+    lines: list[int] | None = None
 
 
 class ReceiptStore:

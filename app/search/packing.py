@@ -466,6 +466,13 @@ class Packer:
                 )
                 item = original.copy()
                 if whole_lines:
+                    if self.reuse and (prior := self.reuse.covered.get(item["ref"])):
+                        remaining = self.source(entry).unseen(piece, prior)
+                        if remaining is None:
+                            continue
+                        if remaining is not piece:
+                            item["delta"] = True
+                            piece = remaining
                     remaining = self.source(entry).unseen(piece, seen)
                     if remaining is not piece:
                         item["shared"] = True
@@ -473,7 +480,9 @@ class Packer:
                 if piece:
                     item.update(
                         source=piece.text,
-                        detail="excerpt" if item.get("shared") else level,
+                        detail="excerpt"
+                        if item.get("shared") or item.get("delta")
+                        else level,
                         range=piece.location(path),
                     )
                     if piece.numbers:
