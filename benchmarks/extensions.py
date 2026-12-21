@@ -163,11 +163,6 @@ def verify(client, bin_dir):
         temp = Path(tmp).resolve()
         root = create(temp / "project", "python")
         env = isolated_env(temp, bin_dir)
-        env.update(
-            npm_config_offline="true",
-            NPM_CONFIG_REGISTRY="http://127.0.0.1:1/",
-            BUN_CONFIG_REGISTRY="http://127.0.0.1:1/",
-        )
 
         def run(*args, stdin=""):
             return command(args, root, env, stdin)
