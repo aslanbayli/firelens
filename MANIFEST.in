@@ -1,6 +1,7 @@
 include CHANGELOG.md THIRD_PARTY.md SECURITY.md CONTRIBUTING.md CODE_OF_CONDUCT.md uv.lock
 include .github/ISSUE_TEMPLATE/retrieval.yml .github/ISSUE_TEMPLATE/language_fixture.yml
 recursive-include notices *
+recursive-include assets *.svg LICENSE
 recursive-include tests *.py
 recursive-include benchmarks *.py *.json *.jsonl *.md *.txt *.cjs *.cast *.gif
 prune benchmarks/tokenizer/node_modules

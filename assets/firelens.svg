@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 382 106" width="382" height="106">
+  <title>FireLens</title>
+  <style>
+    svg { color: #202630 }
+    @media (prefers-color-scheme: dark) { svg { color: #f0f6fc } }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-width="9">
+    <circle cx="46" cy="46" r="37"/>
+    <path d="M73 73l20 20" stroke-width="13" stroke-linecap="round"/>
+  </g>
+  <path fill="#f46623" d="M43 17C48 36 24 37 25 54a21 21 0 0 0 42-2c0-6-3-12-7-16 0 6-3 9-6 10 4-11-1-22-11-29Z"/>
+  <path fill="#ffbe48" d="M46 46c0 9-10 10-10 18a10 10 0 0 0 20-1c0-7-5-13-10-17Z"/>
+  <text x="111" y="73" fill="currentColor" font-family="Helvetica Neue, Arial, sans-serif" font-weight="bold" font-size="70" letter-spacing="-3" textLength="264" lengthAdjust="spacingAndGlyphs">FireLens</text>
+</svg>

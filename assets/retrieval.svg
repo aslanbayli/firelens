@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="164" viewBox="0 0 816 164">
+  <title>From repository files to cited source</title>
+  <style>
+    svg { color: #24292f }
+    text { font: 15px Arial, sans-serif; fill: currentColor; text-anchor: middle }
+    .label { font-size: 18px; font-weight: bold }
+    .accent { stroke: #ed7028 }
+    @media (prefers-color-scheme: dark) { svg { color: #e6edf3 } }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <g opacity=".45" stroke-width="1.5">
+      <path id="arrow" d="M136 51h122l-6-6m6 6-6 6"/>
+      <use href="#arrow" x="210"/>
+      <use href="#arrow" x="420"/>
+    </g>
+    <path d="M68 70V26h29l12 12v32H68Zm29-44v13h12"/>
+    <path class="accent" d="m83 46-6 6 6 6m10-12 6 6-6 6"/>
+    <path d="m294 35-13 23m18-23 15 23m-27 5h22"/>
+    <g class="accent">
+      <circle cx="297" cy="29" r="6"/>
+      <circle cx="280" cy="64" r="6"/>
+      <circle cx="315" cy="64" r="6"/>
+    </g>
+    <ellipse cx="509" cy="33" rx="22" ry="8"/>
+    <path d="M487 33v30a22 8 0 0 0 44 0V33"/>
+    <path class="accent" d="M487 48a22 8 0 0 0 44 0"/>
+    <rect x="695" y="27" width="48" height="44" rx="5"/>
+    <path d="M705 38h23m-23 22h14"/>
+    <path class="accent" d="M705 49h29" stroke-width="4"/>
+  </g>
+  <text class="label" x="88" y="106">Repository</text>
+  <text x="88" y="131">Eligible files</text>
+  <text class="label" x="298" y="106">Graphify</text>
+  <text x="298" y="131">Symbols and links</text>
+  <text class="label" x="509" y="106">SQLite</text>
+  <text x="509" y="131">Graph and text index</text>
+  <text class="label" x="719" y="106">CLI / MCP</text>
+  <text x="719" y="131">Cited source lines</text>
+</svg>
