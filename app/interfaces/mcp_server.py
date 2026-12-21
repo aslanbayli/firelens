@@ -14,7 +14,7 @@ from pydantic import Field
 
 from app import __version__
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
-from app.core.context import ContextRequest, Detail, Group, Task
+from app.core.context import ContextRequest, Detail, Expansion, Group, Task
 from app.core.models import (
     IndexRepositoryResponse,
     IndexStatusResponse,
@@ -32,8 +32,8 @@ PROGRESS_WAIT_INTERVAL_SECONDS = 0.1
 WorkerResult = TypeVar("WorkerResult")
 
 SERVER_INSTRUCTIONS = (
-    "Use firelens_context to locate implementations, follow relationships, or find exact occurrences. "
-    "Cite numbered source directly. Use native reads for missing context."
+    "Use firelens_context for implementations and relationships. Cite numbered source "
+    "directly. Check inferred links as needed. Read missing ranges or expand a ref."
 )
 
 
@@ -256,6 +256,7 @@ def create_mcp_server(
         literal: str | None = None,
         diff: Literal["worktree", "staged"] | None = None,
         ref: str | None = None,
+        expand: Expansion | None = None,
         path: str | None = None,
         task: Task = "locate",
         include: list[Group] | None = None,
@@ -265,7 +266,7 @@ def create_mcp_server(
         delta_from: str | None = None,
         untracked: bool = False,
     ) -> str:
-        """Find code with line citations. Supply one anchor. For how something works, use a short query with task=understand for the implementation, a caller and a suggested test. Batch 2–5 related queries to share one snapshot and budget. Use symbol or at (path:line) with include for specific relationships. Use literal for exact occurrences in indexed files, including repeated sites. Reopen a ref with detail=implementation or inspect a local diff. Use native tools for simple reads."""
+        """Cited code, callers, tests and changes. Choose one anchor. For behavior use a short query with task=understand. For links use symbol or at (path:line) with include. Batch 2–5 queries to share a snapshot. Use literal for exact indexed occurrences or diff for changes. To fill a gap use ref with expand, omitting detail and include. Use native tools for simple reads."""
         if repository is not None and not Path(repository).is_absolute():
             raise ValueError("MCP requires an absolute repository path")
         request = ContextRequest(
@@ -277,6 +278,7 @@ def create_mcp_server(
             literal=literal,
             diff=diff,
             ref=ref,
+            expand=expand,
             path=path,
             task=task,
             include=include,

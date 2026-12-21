@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from typing import get_args
 
 from app.core.config import Settings
-from app.core.context import ContextRequest, Detail, Group, Task
+from app.core.context import ContextRequest, Detail, Expansion, Group, Task
 from app.core.models import MIGRATION, RETIRED_MODES, RETRIEVAL_MODE_OPTIONS
 from app.core.runtime import FireLensRuntime, build_runtime
 from app.indexing.indexer import IndexingProgress
@@ -63,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--literal", help="Case-sensitive identifier or single-line text occurrences"
     )
     anchor.add_argument("--ref", help="Reopen an evidence reference")
+    context.add_argument(
+        "--expand", choices=get_args(Expansion), help="Focus a --ref on missing evidence"
+    )
     anchor.add_argument("--diff", choices=("worktree", "staged"))
     context.add_argument(
         "--untracked", action="store_true", help="Include untracked worktree changes"
