@@ -194,6 +194,20 @@ class Packer:
         if entry.lines:
             return "location" if self.request.detail == "location" else "excerpt"
         if self.request.detail == "auto":
+            if self.request.task == "debug" and entry.focus:
+                if entry.role == "caller":
+                    return "excerpt"
+                node = entry.node
+                # A compact failing body can include setup far above the
+                # trace. Reserve roughly two thirds of the budget for links.
+                if (
+                    entry.role == "definition"
+                    and node.kind in ("function", "method")
+                    and node.start_byte is not None
+                    and node.end_byte is not None
+                    and node.end_byte - node.start_byte <= self.request.budget
+                ):
+                    return "implementation"
             groups = self.request.include or ()
             trace = self.request.task == "locate" and (
                 "callers" in groups or "tests" in groups

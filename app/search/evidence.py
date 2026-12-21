@@ -1,6 +1,6 @@
 """Bounded, directed evidence paths. A static test path is always a suggestion."""
 
-from collections import deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
@@ -135,9 +135,18 @@ class Traversal:
                     )
                 elif len(chain) < 2:
                     queue.append((other, via))
-        return sorted(
-            results, key=lambda e: (len(e.via), e.node.path, e.node.start, e.node.id)
-        )
+        # Preserve shortest paths first. At equal depth, show an example
+        # from each file before another large suite can fill the budget.
+        rounds = defaultdict(list)
+        counts = Counter()
+        for entry in sorted(
+            results, key=lambda e: (e.node.path, e.node.start, e.node.id)
+        ):
+            depth = len(entry.via)
+            key = depth, entry.node.path
+            rounds[depth, counts[key]].append(entry)
+            counts[key] += 1
+        return [entry for key in sorted(rounds) for entry in rounds[key]]
 
     def direct(self, anchor: Declaration, group: str) -> list[Evidence]:
         direction, kinds, role = DIRECT[group]

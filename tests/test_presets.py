@@ -36,6 +36,21 @@ class PresetTests(unittest.TestCase):
                 "it.skip('manual', () => { apply(1) })\n"
             ),
             "helpers.py": "def early(): return 1\ndef near(): return 2\n",
+            "queueing.py": (
+                "def flush(): return True\ndef process(): return flush()\n"
+            ),
+            "tests/test_queue.py": (
+                "from queueing import process\n"
+                "def test_one(): assert process()\n"
+                "def test_two(): assert process()\n"
+                "def test_three(): assert process()\n"
+            ),
+            "tests/test_worker.py": (
+                "from queueing import process, flush\n"
+                "def test_four(): assert process()\n"
+                "def test_five(): assert process()\n"
+                "def test_direct(): assert flush()\n"
+            ),
             "invoice.py": (
                 "def invoice(total):\n"
                 "    def fee_amount(rate):\n"
@@ -171,6 +186,33 @@ class PresetTests(unittest.TestCase):
         self.assertIn("request.max_rows,\n    )", caller["source"])
         self.assertNotIn("if len(rows)", self.ask(**args, detail="excerpt").render())
         self.assertNotIn("source", self.ask(**args, detail="location").items[1])
+
+    def test_debug_shows_initial_state_and_arguments_from_the_caller(self):
+        result = self.ask(at="gates.py:31", task="debug")
+        definition, caller = result.items
+        self.assertIn("def admit(rows, limit)", definition["source"])
+        self.assertTrue(definition["source_complete"])
+        self.assertIn("request.max_rows,", caller["source"])
+        self.assertIn("31         return False", result.render())
+
+    def test_equally_distant_tests_take_turns_by_file(self):
+        result = self.ask(symbol="queueing.flush", include=["tests"], detail="location")
+        tests = [
+            item["name"].rsplit(".", 1)[-1]
+            for item in result.items
+            if item["group"] == "test"
+        ]
+        self.assertEqual(
+            tests,
+            [
+                "test_direct",
+                "test_one",
+                "test_four",
+                "test_two",
+                "test_five",
+                "test_three",
+            ],
+        )
 
     def test_nested_declaration_does_not_hide_adjacent_call_site(self):
         for as_json in (False, True):
