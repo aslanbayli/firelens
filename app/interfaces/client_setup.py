@@ -191,20 +191,20 @@ def plan(root: Path, client: str, action: str, *, mode=None, executable=None):
     auto = mode == "auto"
     install = action == "install"
     spec = HARNESSES[client]
-    registration = config_path(root, client, mode)
     # Install routing last. Reverse the exact sequence on removal.
-    steps = [False, True] if auto else [False]
+    steps = [("registration", config_path(root, client, mode))]
+    if auto:
+        steps.append(("routing", Path(spec.routing_file)))
     if not install:
         steps.reverse()
     changes = []
-    for routing in steps:
-        relative = Path(spec.routing_file) if routing else registration
+    for step, relative in steps:
         if changes and changes[0].relative == relative:
             old, permissions = changes[0].after, changes[0].after_mode
         else:
             with directory(root, relative) as fd:
                 old, permissions = read_config(fd, relative.name)
-        if routing:
+        if step == "routing":
             cli = str(Path(command).with_name("firelens"))
             new = edit_routing(old, client, cli, install)
         else:

@@ -139,6 +139,22 @@ class ClientSetupTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertEqual(self.path("pi").read_text(), SKILL)
 
+    def test_auto_mode_previews_both_parts_then_applies_each_once(self):
+        args = ("--mode", "auto")
+        for client in CLIENTS:
+            with self.subTest(client=client):
+                preview = self.call(client, "install", *args)
+                self.assertIn("Preview only", preview)
+                self.assertGreaterEqual(preview.count("@@"), 4)
+                self.assertIn("Applied", self.call(client, "install", *args, "--apply"))
+                self.assertIn(
+                    "unchanged", self.call(client, "install", *args, "--apply")
+                )
+                self.assertIn(
+                    "Applied", self.call(client, "uninstall", *args, "--apply")
+                )
+                self.assertFalse(any(p.is_file() for p in self.root.rglob("*")))
+
     def test_project_guidance_is_explicit_and_reversible(self):
         for client, file in (("codex", "AGENTS.md"), ("claude", "CLAUDE.md")):
             with self.subTest(client=client):
