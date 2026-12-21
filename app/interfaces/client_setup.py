@@ -1,15 +1,17 @@
-"""Preview and apply one project-local FireLens registration at a time."""
+"""Preview and apply a project-local registration, optionally with routing."""
 
 import os
 import secrets
 import stat
 import sys
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from app.indexing.file_io import read_regular_file
 from app.interfaces.client_config import config_path, edit
+from app.interfaces.client_hooks import edit_routing
+from app.interfaces.harnesses import HARNESSES
 
 MAX_CONFIG_BYTES = 2 * 1024 * 1024
 
@@ -102,14 +104,26 @@ class Change:
         header = f"@@ {operation} {self.relative} at byte {len(short[:pos].encode())}, {sign}{len(fragment.encode())} bytes @@"
         return header + "\n" + "\n".join(sign + line for line in fragment.splitlines())
 
-    def apply(self):
-        if not self.changed:
-            return
+    @property
+    def after_mode(self):
+        if self.after is None:
+            return None
+        return 0o600 if self.mode is None else self.mode & 0o777
+
+    def apply(self, *, rollback=False):
+        expected = self.before, self.mode
+        updated = self.after, self.after_mode
+        if rollback:
+            expected, updated = updated, expected
+        content, permissions = updated
         name = self.relative.name
-        with directory(self.root, self.relative, create=self.before is None) as fd:
-            if fd is None or read_config(fd, name) != (self.before, self.mode):
+        create = expected[0] is None and content is not None
+        with directory(self.root, self.relative, create=create) as fd:
+            if read_config(fd, name) != expected:
                 raise ValueError("Configuration changed since preview. Retry.")
-            if self.after is None:
+            if not self.changed:
+                return
+            if content is None:
                 os.unlink(name, dir_fd=fd)
                 return
             temp = f".firelens-{secrets.token_hex(12)}.tmp"
@@ -118,15 +132,14 @@ class Change:
             )
             try:
                 with os.fdopen(target, "wb") as stream:
-                    stream.write(self.after.encode())
+                    stream.write(content.encode())
                     stream.flush()
-                    if self.mode is not None:
-                        os.fchmod(stream.fileno(), self.mode & 0o777)
+                    os.fchmod(stream.fileno(), permissions & 0o777)
                     os.fsync(stream.fileno())
-                if self.before is None:
+                if create:
                     os.link(temp, name, src_dir_fd=fd, dst_dir_fd=fd)
                 else:
-                    if read_config(fd, name) != (self.before, self.mode):
+                    if read_config(fd, name) != expected:
                         raise ValueError("Configuration changed since preview. Retry.")
                     os.replace(temp, name, src_dir_fd=fd, dst_dir_fd=fd)
             finally:
@@ -136,17 +149,69 @@ class Change:
                     pass
 
 
+@dataclass(frozen=True)
+class AutoPlan:
+    first: Change
+    second: Change
+    routing: str
+
+    @property
+    def changed(self):
+        return self.first.changed or self.second.changed
+
+    def preview(self):
+        note = {
+            "hook": "Prompt routing requires the client to trust the project hook.",
+            "extension": "Prompt routing requires a trusted project extension.",
+            "rule": "Static project rule fallback. No per-prompt routing.",
+        }[self.routing]
+        return "\n".join([note, self.first.preview(), self.second.preview()])
+
+    def apply(self):
+        if self.first.relative == self.second.relative:
+            # Gemini stores the server and the hook in one settings file.
+            replace(self.first, after=self.second.after).apply()
+            return
+        self.first.apply()
+        try:
+            self.second.apply()
+        except (Exception, KeyboardInterrupt):
+            if self.first.changed:
+                self.first.apply(rollback=True)
+            raise
+
+
 def plan(root: Path, client: str, action: str, *, mode=None, executable=None):
-    relative = config_path(root, client, mode)
     sibling = Path(sys.executable).with_name("firelens-mcp")
     command = executable or (str(sibling) if sibling.is_file() else "firelens-mcp")
     if executable and not Path(executable).is_absolute():
         raise ValueError("Use an absolute path to the FireLens MCP executable")
     if action not in {"install", "uninstall"}:
         raise ValueError("Expected install or uninstall")
-    with directory(root, relative) as fd:
-        old, permissions = read_config(fd, relative.name)
-    new = edit(old, root, relative, client, command, action == "install")
-    if new is not None and len(new.encode()) > MAX_CONFIG_BYTES:
-        raise ValueError("Edited configuration exceeds the 2 MiB limit")
-    return Change(root, relative, old, new, permissions)
+    auto = mode == "auto"
+    install = action == "install"
+    spec = HARNESSES[client]
+    registration = config_path(root, client, mode)
+    # Install routing last. Reverse the exact sequence on removal.
+    steps = [False, True] if auto else [False]
+    if not install:
+        steps.reverse()
+    changes = []
+    for routing in steps:
+        relative = Path(spec.routing_file) if routing else registration
+        if changes and changes[0].relative == relative:
+            old, permissions = changes[0].after, changes[0].after_mode
+        else:
+            with directory(root, relative) as fd:
+                old, permissions = read_config(fd, relative.name)
+        if routing:
+            cli = str(Path(command).with_name("firelens"))
+            new = edit_routing(old, client, cli, install)
+        else:
+            new = edit(old, root, relative, client, command, install, auto=auto)
+        if new is not None and len(new.encode()) > MAX_CONFIG_BYTES:
+            raise ValueError("Edited configuration exceeds the 2 MiB limit")
+        changes.append(Change(root, relative, old, new, permissions))
+    if auto:
+        return AutoPlan(changes[0], changes[1], spec.routing)
+    return changes[0]
