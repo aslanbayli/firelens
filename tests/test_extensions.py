@@ -64,6 +64,7 @@ class ExtensionTests(unittest.TestCase):
                 'import assert from "node:assert/strict";\n' + script,
                 text=True,
                 capture_output=True,
+                check=False,
                 timeout=6,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
