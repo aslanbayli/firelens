@@ -15,7 +15,7 @@ uv tool install --python 3.14 .
 firelens context --symbol SQLiteIndexStore.promote --task refactor --budget 800
 ```
 
-The first request creates a local index. Look for the call from `index_to_sqlite` and the test path through `GenerationTests.build`. Follow a printed reference with `firelens context --ref HANDLE --detail implementation`. A static test path suggests what to check. Run the tests to verify behavior.
+The first context request creates a local index. Look for the call from `index_to_sqlite` and the test path through `GenerationTests.build`. Follow a printed reference with `firelens context --ref HANDLE --detail implementation`. For a narrower follow-up, use `firelens context --ref HANDLE --expand test_assertions` on a test result. A static test path suggests what to check. Run the tests to verify behavior.
 
 If your shell cannot find the command, the executables are in `uv tool dir --bin`. Prefer a project environment with the checked-in dependency lock? Run `uv sync --frozen`, then use `uv run --frozen --offline firelens` in place of `firelens`.
 
@@ -66,14 +66,37 @@ Use `--queries` for two to five independent `query` values. They share a single 
 
 - `explicit` marks a directly extracted relationship. `inferred` marks a resolved link or a static test suggestion. A caller's displayed line is its call site. JSON also gives the enclosing declaration range.
 - `ambiguous` returns alternatives without exploring a guessed definition. Choose a path, location or reference. Text and typo matches are candidates. A test filename hint is labeled separately.
-- `partial` can mean reduced detail, a parser warning, a weak match or more results. Check the annotations. Traversal stops after two test hops, 20 distinct neighbors per node across requested directions and 100 expanded nodes. A missing edge says little about dynamic dispatch.
+- `partial` can mean reduced detail, a parser warning, missing requested relationships or more results. Match confidence is independent. An `ok` response can contain inferred links or candidates. Traversal stops after two test hops, 20 distinct neighbors per node across requested directions and 100 expanded nodes. A missing edge says little about dynamic dispatch.
 - `no_match`, `unsupported` or `unavailable` are cues to try a narrower identifier, native search or a direct read. For a trace beyond the indexed source, try `--query` with distinctive identifiers. If a handle is `stale`, repeat the original lookup.
 
-Choose `--detail location`, `signature`, `outline`, `excerpt` or `implementation`. With `understand`, `auto` prefers complete declarations of up to 32 lines. Supporting excerpts can include uses of a call result, a possible field assignment, test inputs and assertions. These lines may be nonconsecutive. Follow the printed numbers or the JSON `lines` array. A test path is a static suggestion. A candidate field assignment is a text match. On a line lookup, automatic detail includes the surrounding condition when space permits. Asking for callers or tests in `locate` also shows the relevant source lines. Use explicit `include` groups for more neighbors, or reopen a single `ref` with `detail=implementation` for its full source. A large exact hit retains its location and reference. If the path itself exceeds the budget, `overflow` returns the handle so you can increase the budget.
+Choose `--detail location`, `signature`, `outline`, `excerpt` or `implementation`. With `understand`, `auto` prefers complete declarations of up to 32 lines. Supporting excerpts can include uses of a call result, a possible field assignment, test inputs and assertions. These lines may be nonconsecutive. Follow the printed numbers or the JSON `lines` array. A test path is a static suggestion. A candidate field assignment is a text match.
+
+On a line lookup, automatic detail includes the surrounding condition when space permits. The `debug` preset can show the whole enclosing function and the arguments passed by its caller. Asking for callers or tests in `locate` also shows the relevant source lines. Equally distant tests are drawn from different files in turn. Use explicit `include` groups for more neighbors, or reopen a single `ref` with `detail=implementation` for its full source. A large exact hit retains its location and reference. If the path itself exceeds the budget, `overflow` returns the handle so you can increase the budget.
 
 The default budget is 1,600 estimated tokens. Valid budgets range from 128 to 8,192. FireLens measures the entire rendered text or CLI JSON, including the final newline, using UTF-8 bytes divided by three and rounded up. It enforces an independent 64 KiB ceiling. Actual tokenizer counts can differ. Client wrappers, model input and tool schemas are outside this budget.
 
 Use `--json` for scripting. Each item includes `group`, `detail` and `ref`. JSON preserves fully qualified names when the text view shortens repeated directory prefixes. Batches return `results` and `budget_each`. Copy a returned `cursor` into the **same** request to continue. A reference starts a new request. For a long implementation, repeat the reference request with its cursor to page through the body. After a snapshot change, restart pagination.
+
+### Fill a gap without rereading the file
+
+Cite the numbered lines directly when they establish the answer. A `complete` label (`source_complete: true` in JSON) means the item includes every source line in the declaration. It says nothing about runtime behavior or the certainty of a link. Within a response, `see above` (`shared`) means an earlier item supplied some or all of those lines. Gaps in a numbered excerpt remain gaps. Check uncertain links against the relevant source.
+
+Use the **reference on the item you want to inspect**. A caller reference remembers the call site. A line-specific reference expires if that file changes. Supply `ref` and `expand` in MCP or use the CLI. Omit `detail` and `include`.
+
+```sh
+firelens context --ref HANDLE --expand call_arguments
+```
+
+| Expansion | Evidence requested |
+| --- | --- |
+| `enclosing_condition` | A nearby guard or loop |
+| `call_arguments` | The call, including a short multiline argument list |
+| `return_value` | A return or yield expression |
+| `error_handling` | A nearby error or exception handler |
+| `test_assertions` | Checks on the result and a final expectation |
+| `implementation` | The declaration body, paged if necessary |
+
+The first five use bounded text patterns within the authorized declaration. They return candidates. A `no_match` here only means no recognizable expression was found in that window. Use the full implementation or a native read for the remaining uncertainty.
 
 ### Inspect Git changes
 
@@ -83,37 +106,50 @@ Deleted declarations and their callers carry a `HEAD` label. Expanding a review 
 
 ## Project client setup
 
-Installation leaves client settings alone. From a project root, preview **one** integration. Append `--apply` only after inspecting the proposed change. The helper prints the inserted or removed fragment and its byte offset so unrelated configuration stays private.
+From the project root, preview the integration you want. Add `--apply` to write it. Plain installation registers MCP, except on Pi where it installs a CLI skill. **Automatic routing is opt-in**. Use `--mode auto` for the normal registration plus a local hook, extension or rule.
 
-| Client | Preview | Destination and verified behavior |
+```sh
+firelens client install codex --mode auto
+firelens client install codex --mode auto --apply
+firelens client uninstall codex --mode auto
+firelens client uninstall codex --mode auto --apply
+```
+
+Replace `codex` with the desired client. The preview shows only the inserted or removed fragments. Repeating a matching install leaves files unchanged. Auto removal retains a matching registration installed separately. Edited, unsafe or conflicting entries can prevent a change. Resolve the conflict and preview again. Review any machine-specific absolute paths before sharing project files.
+
+| Client name | Default destination | What auto adds |
 | --- | --- | --- |
-| Codex | `firelens client install codex` | `.codex/config.toml`. Codex discovered the enabled stdio server in a trusted project. |
-| Claude Code | `firelens client install claude` | `.mcp.json`. Claude detected the project server and requested its normal approval. |
-| Cursor | `firelens client install cursor` | `.cursor/mcp.json`. The generated stdio command was tested with an MCP client. Cursor discovery is unverified. |
-| Pi | `firelens client install pi` | `.pi/skills/firelens/SKILL.md`. Pi discovered the CLI skill. |
-| OpenCode | `firelens client install opencode` | `opencode.json` or an existing `opencode.jsonc`. OpenCode connected over stdio. |
+| `codex` | `.codex/config.toml` | `UserPromptSubmit` in `.codex/hooks.json` |
+| `claude` | `.mcp.json` | `UserPromptSubmit` in `.claude/settings.json` |
+| `gemini` | `.gemini/settings.json` | `BeforeAgent` in the same file |
+| `pi` | `.pi/skills/firelens/SKILL.md` | `before_agent_start` in `.pi/extensions/firelens.ts` |
+| `opencode` | `opencode.json` or an existing `opencode.jsonc` | v1 and v2 prompt adapters in `.opencode/plugins/firelens.ts` |
+| `cursor` | `.cursor/mcp.json` | A static, always-applied `.cursor/rules/firelens.mdc` rule. The [prompt hook](https://cursor.com/docs/hooks) validates submission and has no field for adding context. |
+
+- **Trust.** Review the command and approve the project, MCP server and hook or extension in the client as needed. Codex can skip unapproved hooks. Claude Code may defer tool discovery. Gemini headless sessions can require an explicit policy allowing `firelens_context`. FireLens leaves these decisions to the client. Restart or reopen the project if necessary.
+- **Pi.** For a release with native MCP support, also run `firelens client install pi --mode mcp --apply` to register a direct tool in `.pi/mcp.json`. Use `--mode mcp` again to remove it. The skill remains usable with earlier versions.
+- **OpenCode.** The installer preserves v1's `mcp.firelens` layout or detects an existing v2 `mcp.servers` map. For a new v2 project, start with `{"mcp":{"servers":{}}}` in `opencode.json` before installation. New v2 entries disable Code Mode for direct tool visibility. The installer never launches a project binary to infer a version.
+- **Other modes.** `--mode skill` adds a CLI skill. Keep `firelens` on PATH. `--mode guidance` adds static instructions to `CLAUDE.md` or `AGENTS.md` for Claude Code or Codex. To use a separate MCP installation, pass `--executable /absolute/path/to/firelens-mcp`. Auto hooks use its sibling `firelens`. Use the same mode and executable for removal.
+
+### How automatic routing works
+
+The local router reads a prompt and recommends a first lookup. It stays silent for simple file reads, exact occurrences, explicit native-tool preferences and unclear tasks. Callers, tests and implementation questions can prompt a FireLens lookup. A trace or impact question can use both MCP and native evidence. The agent keeps control of its tools. A recommendation can be ignored. See the [measured adoption and read overlap](benchmarks/results/HARNESS-ROUTING.md).
+
+For another harness, start with the portable stdin interface.
 
 ```sh
-firelens client install codex
-firelens client install codex --apply
-firelens client uninstall codex
-firelens client uninstall codex --apply
+printf '%s\n' '{"prompt":"Who calls send_email()?","capabilities":{"mcp":true}}' | firelens route --json
 ```
 
-Substitute the client you chose in both commands. Add `--mode skill` for an optional CLI skill on Codex, Claude Code, Cursor or OpenCode. Keep `firelens` on the client's PATH for skills. For a separate MCP installation, provide `--executable /absolute/path/to/firelens-mcp`. Repeat the same mode and executable when removing it.
-
-For Claude Code and Codex, optional project instructions suggest FireLens for cross-file behavior and native tools for exact searches and simple reads. This is separate from server registration. It cannot guarantee that a client will select MCP. Preview the block in `CLAUDE.md` or `AGENTS.md` with one of these commands.
-
-```sh
-firelens client install claude --mode guidance
-firelens client install codex --mode guidance
+```json
+{"route":"firelens","intent":"callers","confidence":"high","strategy":{"task":"locate","budget":1600,"include":["definition","callers"]}}
 ```
 
-Add `--apply` to install it. Use `uninstall` with the same client and mode to preview removal. An edited or duplicated block will be left in place. The [client trials](benchmarks/results/AGENT-RETRIEVAL.md) distinguish available tools from actual use. For a specific question, you can explicitly request “Start with FireLens MCP to find the implementation and its test. Read any missing lines directly.”
+`route` can be `native`, `firelens`, `hybrid` or `defer`. When a strategy is present, supply one anchor from the request. An adapter can pass booleans for `capabilities.mcp`, `capabilities.cli`, `capabilities.context_injection` and the top-level `index_available`. With an absolute `cwd`, the router can check for the cache file. This only estimates startup cost. It defers weaker requests on a known cold index. Retrieval always verifies current source.
 
-For Cursor, run `firelens client install cursor --apply` in the project you open in the editor. Check that `firelens` is enabled in Cursor's MCP settings and that `firelens_context` is available. The optional skill goes in `.cursor/skills/firelens/SKILL.md`.
+Use `--client NAME` for a client-specific response. Hooks receive a fixed hint or an empty object. Extensions receive plain text or empty output. The router accepts at most 256 KiB of JSON and 16,384 prompt characters. Invalid hook input produces no guidance. Invalid portable input returns exit code 2. Routing never stores the prompt, echoes it into privileged context, builds an index or calls a provider. A harness still applies its usual data-handling rules.
 
-The helper writes project files only. Review machine-specific absolute paths before sharing those files. Reinstalling an identical entry is a no-op. A conflicting or unsafe configuration is left untouched. Client trust and approval remain under your control. [Checked client versions](benchmarks/results/clients.json) describe registration checks in disposable projects. The separate live benchmark uses fresh read-only conversations.
+To add a client, map its project files and capabilities in the [registry](app/interfaces/harnesses.py). Reuse the [policy](app/core/routing.py). A client that accepts the existing event format can share a command hook. For another protocol, translate its prompt and response at the adapter boundary. Keep both a structural question and a silent local read in the [client checks](benchmarks/README.md#read-only-client-trials).
 
 ### Manual MCP configuration
 
@@ -143,7 +179,7 @@ A result contains one visible text rendition. Native search, edits, LSP, shell, 
 
 Ordinary requests are stateless. Enable receipts for a CLI request with `--reuse` or for a process with `FIRELENS_REUSE=true`. To request a delta, also supply `--delta-from RECEIPT` or `delta_from` in MCP. Omitting the parent always requests full evidence. Explicit reference expansion always reopens source.
 
-An unchanged item can shrink to its current location and reference. Changed source and new relationships are checked separately. Drop the parent after compaction, rewind, a branch switch or delegation. A missing or incompatible receipt falls back to fresh results. Set `FIRELENS_RECIPIENT` separately for independent recipients sharing one account. Receipts expire after 30 minutes of inactivity and have a 256-entry limit with at most eight ancestors. `firelens clear-receipts` removes all receipts in this data directory.
+An unchanged item can shrink to its current location and reference. Overlapping windows return only missing whole lines when the receipt, content and relationship still match. Look for `new lines` (`delta: true`). Sparse excerpts never cover unseen gaps, and partial lines are ineligible. Receipts store fingerprints and offsets without prompts or source text. Changed source and new relationships are checked separately. Drop the parent after compaction, rewind, a branch switch or delegation. A missing or incompatible receipt falls back to fresh results. Set `FIRELENS_RECIPIENT` separately for independent recipients sharing one account. Receipts expire after 30 minutes of inactivity and have a 256-entry limit with at most eight ancestors. `firelens clear-receipts` removes all receipts in this data directory.
 
 ## Local operation
 
@@ -237,6 +273,6 @@ In the [original development sample](benchmarks/results/ARB.md), text-first cont
 
 [Source and task manifests](benchmarks/fixtures/) · [Runner](benchmarks/arb/) · [Per-question records](benchmarks/results/arb.jsonl) · [Scripted reuse comparison](benchmarks/results/replay-release.json) · [Paired pilot and offline HTML report](benchmarks/README.md#paired-agent-trials)
 
-In [read-only client trials](benchmarks/results/AGENT-RETRIEVAL.md), both Claude Code and Codex used fewer tokens when starting with FireLens on a question about a sampling algorithm, its caller and a test. Across five questions this saved tokens in Claude Code and increased usage in Codex. Neither client chose the server with optional access alone. Use native tools for a known line or a simple text search. Reuse remains off by default.
+In [earlier trials](benchmarks/results/AGENT-RETRIEVAL.md), neither Claude Code nor Codex chose FireLens with optional access alone. With [automatic routing](benchmarks/results/HARNESS-ROUTING.md), both used MCP first for all 12 implementation, caller and test questions and stayed native on all eight controls. On the sampling question, Claude Code used 47.5% fewer total tokens and Codex used 32.1% fewer. Across all five questions Claude Code used 20.3% fewer and Codex used 4.0% more. Two repeats per question are too few to predict a general saving. Routing and cross-request reuse remain opt-in.
 
 [Contributing](CONTRIBUTING.md) · [Apache License 2.0](LICENSE.md) · [Graphify attribution and dependency notices](THIRD_PARTY.md)

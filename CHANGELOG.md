@@ -7,6 +7,14 @@ All notable changes to FireLens are documented here. The project follows
 
 ### Changed
 
+- Context separates missing evidence from match confidence. Numbered items
+  report source completeness and lines shared with earlier items. Clients
+  should check inference and candidate labels even when the status is `ok`.
+- Call and test excerpts preserve multiline arguments, later uses, setup and
+  final assertions. Debug lookups can include a complete enclosing function
+  and caller inputs. Equally distant tests rotate across files.
+- Explicit receipt deltas can reuse overlapping whole lines from earlier
+  windows. Gaps, partial lines and changed content remain eligible for display.
 - Multiword queries rank declaration names and matching source lines before
   applying file diversity. Clear name matches can now surface callers and tests.
   Existing format 5 indexes refresh once to add the declaration-name index.
@@ -39,6 +47,17 @@ All notable changes to FireLens are documented here. The project follows
 
 ### Added
 
+- `firelens route --json` recommends a lookup from a prompt on stdin.
+  `firelens client install NAME --mode auto` previews project routing via
+  Claude Code, Codex and Gemini CLI hooks, Pi and OpenCode extensions, or
+  a static Cursor rule. Only `--apply` changes project files.
+- Gemini CLI and Pi can register MCP directly. Pi keeps its default CLI skill.
+  OpenCode setup also recognizes the nested v2 server map.
+- `ref` plus `expand` requests a condition, arguments, return, error handler,
+  assertion or implementation in the CLI and MCP. Line-specific references
+  retain their call site and expire when the source file changes.
+- [Harness checks and paired runs](benchmarks/results/HARNESS-ROUTING.md)
+  measure automatic selection, repeated source lines and native reads after MCP.
 - `firelens client install codex --mode guidance` and the equivalent `claude`
   command preview project instructions for choosing between native tools and
   MCP. Installing or removing the block requires `--apply`.
@@ -61,8 +80,6 @@ All notable changes to FireLens are documented here. The project follows
 - Review tracked worktree or staged changes against local HEAD. Deleted
   declarations and their callers retain the source view they came from.
 - Optional, expiring receipts support explicit deltas. Reuse defaults to off.
-- `firelens client` previews reversible project configuration for Codex,
-  Claude Code, Cursor, Pi and OpenCode. Only `--apply` writes a change.
 - [Offline checks and paired evaluation tools](benchmarks/README.md)
   cover installation, public source subsets and provider usage accounting.
 

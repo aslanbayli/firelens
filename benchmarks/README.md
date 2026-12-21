@@ -216,23 +216,23 @@ With the public sample cache from the language matrix and the original Git revis
 
 This checks 15 fixed requests across 12 temporary worktrees, including second reads in new processes. It checks citations, a genuine negative, staged isolation, the output ceiling and byte-for-byte CLI and MCP text parity. The output contains only task identifiers and payload measurements. It does not grade an agent's ability to choose a request, make an edit or solve the tasks.
 
-For [the client discovery check](clients.py), have the selected executables already on PATH and deny network access externally. The script starts each local client with a disposable home, credential-free environment and synthetic project. It verifies preview, installation, repeat installation, discovery and removal. It never submits a prompt. Codex uses trust only for the temporary fixture. Claude Code retains its normal approval gate. To test a subset, append e.g. `--clients codex pi`.
+For [client discovery](clients.py), have the selected executables already on PATH and deny outbound network access externally. The script starts each local client with a disposable home, credential-free environment and synthetic project. It verifies preview, installation, repeat installation, discovery and removal. It never submits a prompt. Codex uses trust only for the temporary fixture. Claude Code retains its normal approval gate. Cursor's CLI approves the fixture server and lists its tools. The default set is Codex, Claude Code, Cursor (`cursor-agent`), Pi, OpenCode and Gemini CLI. Append `--clients codex pi` to limit the check to those two.
 
 ```sh
 "$py" -m benchmarks.clients --bin-dir "$run/installed/bin" --output "$run/clients.json"
+"$py" -m benchmarks.clients --bin-dir "$run/installed/bin" --auto --output "$run/clients-auto.json"
+"$py" -m benchmarks.extensions --bin-dir "$run/installed/bin"
+"$py" -m benchmarks.gemini --bin-dir "$run/installed/bin"
 "$py" -m benchmarks.demo --firelens "$run/installed/bin/firelens" --output "$run/media"
 ```
 
-The default discovery check covers Codex, Claude Code, Pi and OpenCode. To check
-Cursor separately, add `--clients cursor` to the first command with `cursor-agent`
-installed on PATH. This checks the project server listing in the agent CLI
-without launching the editor.
+The [extension](extensions.py) and [Gemini CLI](gemini.py) checks use actual clients and a scripted model on loopback. They check delivery of the hint, a real MCP call with a definition and caller, and a silent control with a native read. They need local sockets and no provider credentials. Run `benchmarks.extensions --clients opencode` with each desired OpenCode release first on PATH, keeping the same `--bin-dir`. These checks measure integration. An actual model can choose different tools.
 
 The recording needs the historical Git commit locally. It shows a real SQLite helper change, a path to an indirect test and a source expansion. The default output is [an asciicast](media/migration.cast). To also regenerate [the GIF](media/migration.gif), install Pillow 12.3.0 in a separate benchmark environment and append `--font /absolute/path/to/a/monospace-font`. The recorded run used Menlo on macOS.
 
 ## Read-only client trials
 
-[Results and caveats](results/AGENT-RETRIEVAL.md) · [Discovery regression](fixtures/discovery.py) · [Live runner](trials/live.py) · [Scoring](trials/live_report.py)
+[Automatic routing results](results/HARNESS-ROUTING.md) · [Earlier retrieval trials](results/AGENT-RETRIEVAL.md) · [Discovery regression](fixtures/discovery.py) · [Live runner](trials/live.py) · [Scoring](trials/live_report.py)
 
 Run the offline checks first. Use the tokenizer setup in [Payload diagnostics](#payload-diagnostics). The discovery fixture exercises a real compact MCP server and scores source text visible on the first response, including a distant test assertion, a field default and absent identifiers. It exits with a failure if any required evidence disappears or excluded distractors return. Reference strings depend on the temporary root, so token counts can vary slightly.
 
@@ -245,18 +245,20 @@ For live trials, run from the FireLens checkout with Claude Code or Codex alread
 
 ```sh
 "$py" -m benchmarks.trials.live --client codex --model "$codex_model" \
-  --first --repeats 2 --seed 7897 --output "$run/codex" --run
+  --auto --repeats 2 --seed 8131 --output "$run/codex" --run
 "$py" -m benchmarks.trials.live --client claude --model "$claude_model" \
-  --first --repeats 2 --seed 2718 --output "$run/claude" --run
+  --auto --repeats 2 --seed 8647 --output "$run/claude" --run
 ```
 
 Use `--tasks /path/to/cases.json --snapshot /path/to/authorized/project` for a custom source. The JSON file is an array. A reference entry can use `{"id":"sqlite-column","source":"reference"}`. A custom entry needs a distinct `id`, `source` set to `snapshot`, one `question` and a private `oracle` with pass criteria. Only the question and common run instructions enter the prompt. The runner copies eligible source bytes into temporary trees, excluding common agent instructions and configuration. It verifies their source digests between attempts. Review inputs for sensitive material and use a trusted project. This copy step is not a secrets scanner or an operating system sandbox.
 
-Each attempt starts a new read-only client process. The native and optional arms receive the same prompt, with the production compact MCP server available only in the latter. `--first` adds a diagnostic with an explicit instruction to use FireLens first. Native tools remain available. Claude Code has Grep, Glob, Read and ToolSearch. Codex runs with its read-only sandbox, user configuration disabled and subagents disabled. Both use medium effort. The process launch and MCP startup count toward elapsed time. Each source index is built once before timing and its build time is reported separately. Provider caching is uncontrolled.
+Each attempt starts a new read-only client process. The native and comparison arms receive the same prompt. Only the comparison arm has the compact MCP server. With `--auto` the client runs the generated prompt hook, with its output copied to a private file to distinguish a hint from a silent or missing hook. Omit `--auto` to test optional MCP alone. Add `--first` for a third arm explicitly requesting FireLens first. Native tools remain available. Claude Code has Grep, Glob, Read and ToolSearch. Codex runs with its read-only sandbox, user configuration disabled and subagents disabled. Both use medium effort. Process launch and MCP startup count toward elapsed time. Each source index is built once before timing and its build time is reported separately. Provider caching is uncontrolled.
 
-To compare native with MCP plus project instructions, replace `--first` with `--guidance` and choose a fresh output directory. This creates two isolated copies. Only the MCP copy receives the guidance block produced by the project setup command. Its digest differs by one Markdown file. The task prompts remain identical. Check actual tool calls before attributing any changes to FireLens.
+**Use a clean, trusted automation environment for `--auto`.** Claude Code gets a process-local hook via `--settings`. The unattended Codex benchmark uses `--dangerously-bypass-hook-trust` only for its generated project. It ignores user config and refuses runs with a user hooks file, system configuration directory or project/ancestor `.codex` directory. The normal installer never changes trust settings. Inspect [the hook setup](trials/live.py) before running it.
 
-Optionally supply `"markers":{"src/store.py":[21,34]}` in a task record to identify relevant one-based source lines. The [line audit](trials/visible.py) matches complete, stripped source lines of at least 16 characters that occur exactly once in the source tree. It removes common line-number prefixes, counts each line at most once per tool result, and records the time of the first visible marker. `repeated_lines` counts lines in multiple results. `shared_lines` counts lines visible through both MCP and native tools. These are proxies. Unrecognized formatting and truncated output can hide a line. The counts cannot establish which lines the model used. No result text enters these counters.
+To compare native with MCP plus project instructions, replace `--auto` with `--guidance` and choose a fresh output directory. This creates two isolated copies. Only the MCP copy receives the guidance block produced by the project setup command. Its digest differs by one Markdown file. The task prompts remain identical. Check actual tool calls before attributing any changes to FireLens.
+
+Optionally supply `"markers":{"src/store.py":[21,34]}` in a task record to identify relevant one-based source lines. The [line audit](trials/visible.py) matches complete, stripped source lines of at least 16 characters that occur exactly once in the source tree. It removes common line-number prefixes, counts each line at most once per tool result, and records the time of the first visible marker. `repeated_lines` counts lines in multiple results. `shared_lines` counts lines visible through both MCP and native tools. `reread_lines` requires MCP to have shown the line before a native result. `native_with_overlap` counts such native results. `native_only_previous_mcp_lines` counts the subset with no other recognized lines. Unrecognized formatting and truncated output can hide a line. The counts cannot establish which lines the model used. No result text enters these counters.
 
 Check every `trial-NNN.txt` against the corresponding question and oracle in `plan.json`. Record one line per planned attempt in `grades.txt` in zero-based trial order. Use `pass` for a correct answer that meets the fixture criteria, `alternative` for a verified correct answer to the question that differs from those criteria, or `fail` for any incorrect, abandoned or missing answer. Record the reason for each exception alongside the report.
 
@@ -268,6 +270,17 @@ Check every `trial-NNN.txt` against the corresponding question and oracle in `pl
 The scorer checks trial order, preserves failed attempts and reports both grading rules. It resamples whole tasks with repeats grouped together. Codex totals add input and output from `turn.completed`, including their cached and reasoning subsets once. Claude totals sum every entry in `modelUsage`, including cache creation, reads, uncached input, output and auxiliary models. The main response counters are kept separately. Tool counts distinguish Codex wrapper calls from the native commands and MCP calls they contain. The first successful lookup excludes Claude tool discovery. Check the transcript to assess relevance.
 
 This is a small read-only comparison of CLI-reported totals. It cannot reconcile individual provider calls or measure editing, compaction, delegation, or billing. For those questions use the broader protocol below.
+
+### Pi and OpenCode live trials
+
+The [synthetic runner](trials/synthetic.py) uses generated source, a structural question and a one-file control. These commands preview two repeats in both conditions. Append `--run` to send the questions and selected fixture source to OpenRouter using `openai/gpt-4.1-mini`. This consumes account usage. Provide `OPENROUTER_API_KEY` through the launching environment and run the clients sequentially to limit concurrent reservations. Use an installed FireLens CLI next to the Python interpreter, ripgrep and either Pi with MCP support or OpenCode v1 on PATH.
+
+```sh
+"$py" -m benchmarks.trials.synthetic --client pi --seed 7573 --output "$run/pi"
+"$py" -m benchmarks.trials.synthetic --client opencode --seed 7573 --output "$run/opencode"
+```
+
+Each attempt gets a disposable home and fixture. Only the auto arm installs the extension and MCP server. Pi also gets the CLI skill. Check each saved answer against its oracle and inspect actual tool successes. Pi sums assistant usage. OpenCode uses the session export because the stream can omit the final step. Missing totals stay null. Retain failed attempts separately if retrying.
 
 ## Paired agent trials
 
