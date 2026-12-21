@@ -80,10 +80,13 @@ class ClientSetupTests(unittest.TestCase):
                         server = tomllib.loads(file.read_text())["mcp_servers"][
                             "firelens"
                         ]
-                    elif client in {"claude", "cursor"}:
+                    elif client in {"claude", "cursor", "gemini"}:
                         server = json.loads(file.read_text())["mcpServers"]["firelens"]
                         self.assertEqual(server["args"], [])
-                        if client == "cursor":
+                        if client == "gemini":
+                            self.assertEqual(file, self.root / ".gemini/settings.json")
+                            self.assertEqual(set(server), {"command", "args", "env"})
+                        elif client == "cursor":
                             self.assertEqual(file, self.root / ".cursor/mcp.json")
                             self.assertEqual(set(server), {"command", "args", "env"})
                         else:
@@ -122,7 +125,19 @@ class ClientSetupTests(unittest.TestCase):
                 for action in ("install", "uninstall"):
                     self.call(client, action, "--mode", "skill", "--apply", code=2)
                 self.assertEqual(path.read_text(), "custom")
-        self.assertIn("CLI skill", self.call("pi", "install", "--mode", "mcp", code=2))
+
+    def test_pi_mcp_is_explicit_and_separate_from_the_legacy_skill(self):
+        self.call("pi", "install", "--apply")
+        path = self.root / ".pi/mcp.json"
+        self.assertFalse(path.exists())
+        self.call("pi", "install", "--mode", "mcp", "--apply")
+        server = json.loads(path.read_text())["mcpServers"]["firelens"]
+        self.assertEqual(server["command"], self.command)
+        self.assertEqual(server["type"], "stdio")
+        self.assertEqual(server["exposure"], "direct")
+        self.call("pi", "uninstall", "--mode", "mcp", "--apply")
+        self.assertFalse(path.exists())
+        self.assertEqual(self.path("pi").read_text(), SKILL)
 
     def test_project_guidance_is_explicit_and_reversible(self):
         for client, file in (("codex", "AGENTS.md"), ("claude", "CLAUDE.md")):

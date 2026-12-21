@@ -69,8 +69,12 @@ class Change:
     after: str | None
     mode: int | None
 
+    @property
+    def changed(self):
+        return self.before != self.after
+
     def preview(self):
-        if self.before == self.after:
+        if not self.changed:
             return f"{self.relative} is unchanged."
         # Exact insertion or removal. A normal line diff could print unrelated
         # credentials from a single-line JSON file.
@@ -99,7 +103,7 @@ class Change:
         return header + "\n" + "\n".join(sign + line for line in fragment.splitlines())
 
     def apply(self):
-        if self.before == self.after:
+        if not self.changed:
             return
         name = self.relative.name
         with directory(self.root, self.relative, create=self.before is None) as fd:
