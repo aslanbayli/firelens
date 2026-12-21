@@ -7,14 +7,14 @@ import sys
 from pathlib import Path
 
 from app.core.routing import Decision, decide
-from app.interfaces.harnesses import HARNESSES
+from app.interfaces.harnesses import HARNESSES, Harness
 from app.storage.paths import default_data_directory, default_database_path
 
 MAX_INPUT = 256 * 1024
 MAX_PROMPT = 16_384
 
 
-def hint(choice: Decision, *, mcp: bool, cli: bool) -> str:
+def hint(choice: Decision, spec: Harness, *, mcp: bool, cli: bool) -> str:
     """Never copy user text or repository content into a privileged instruction."""
     if not choice.task:
         return ""
@@ -26,17 +26,23 @@ def hint(choice: Decision, *, mcp: bool, cli: bool) -> str:
         anchor = "at=path:line"
     else:
         anchor = "a short query or exact symbol"
-    options = f"task={choice.task}"
-    if choice.include:
-        options += " include=" + ",".join(choice.include)
-    tools = []
     if mcp:
-        tools.append("firelens_context")
-    if cli:
-        tools.append("the firelens context CLI")
+        options = json.dumps(choice.data()["strategy"], separators=(",", ":"))
+    else:
+        options = f"--task {choice.task}"
+        if choice.include:
+            options += " --include " + ",".join(choice.include)
+    tool = (
+        f"the FireLens MCP tool {spec.tool_name}" if mcp else "the firelens context CLI"
+    )
+    if mcp and cli:
+        tool += " or the firelens context CLI"
+    discover = (
+        "If deferred, load it with ToolSearch. " if mcp and spec.deferred_tools else ""
+    )
     return (
-        f"Start this lookup with {' or '.join(tools)} if available ({anchor}, {options}). "
-        "Cite numbered source directly. Check uncertain links and read only missing ranges."
+        f"Use {tool} for the first lookup. {discover}Supply {anchor} with {options}. "
+        "Cite numbered lines directly. Use native tools for gaps, uncertain links or fallback."
     )
 
 
@@ -72,7 +78,7 @@ def route(payload: dict, client: str | None, as_json: bool):
         return choice.data()
     if spec.routing == "rule" or not caps.get("context_injection", True):
         return None
-    text = hint(choice, mcp=mcp, cli=cli)
+    text = hint(choice, spec, mcp=mcp, cli=cli)
     if spec.event:
         if not text:
             return {}

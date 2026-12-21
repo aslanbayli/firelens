@@ -96,6 +96,11 @@ class RoutingTests(unittest.TestCase):
                 else:
                     self.assertIsNone(response)
         self.assertIn("firelens context CLI", route(payload, "pi", False))
+        for client, spec in HARNESSES.items():
+            if spec.routing != "rule":
+                response = str(route(payload, client, False))
+                self.assertIn(spec.tool_name, response)
+                self.assertEqual("ToolSearch" in response, client == "claude")
 
     def test_portable_decision_and_capabilities(self):
         payload = {"prompt": "Who calls parse_audit()?", "capabilities": {"mcp": False}}
@@ -103,7 +108,14 @@ class RoutingTests(unittest.TestCase):
         payload["capabilities"]["cli"] = True
         response = route(payload, None, True)
         self.assertEqual(response["strategy"]["include"], ["definition", "callers"])
-        self.assertNotIn("firelens_context", route(payload, "pi", False))
+        cli = route(payload, "pi", False)
+        self.assertNotIn("firelens_context", cli)
+        self.assertIn("--task locate --include definition,callers", cli)
+        payload["capabilities"]["mcp"] = True
+        self.assertIn(
+            json.dumps(response["strategy"], separators=(",", ":")),
+            route(payload, "pi", False),
+        )
         payload["capabilities"]["context_injection"] = False
         self.assertFalse(route(payload, "claude", False))
 

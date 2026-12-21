@@ -13,6 +13,8 @@ class Harness:
     event: str | None = None
     guidance_file: str | None = None
     default_mode: Literal["mcp", "skill"] = "mcp"
+    tool_name: str = "firelens_context"
+    deferred_tools: bool = False
 
 
 HARNESSES = {
@@ -31,6 +33,8 @@ HARNESSES = {
         ".claude/settings.json",
         event="UserPromptSubmit",
         guidance_file="CLAUDE.md",
+        tool_name="mcp__firelens__firelens_context",
+        deferred_tools=True,
     ),
     "cursor": Harness(
         ".cursor/mcp.json", ".cursor", "rule", ".cursor/rules/firelens.mdc"
@@ -42,9 +46,14 @@ HARNESSES = {
         "extension",
         ".pi/extensions/firelens.ts",
         default_mode="skill",
+        tool_name="mcp__firelens__firelens_context",
     ),
     "opencode": Harness(
-        "opencode.json", ".opencode", "extension", ".opencode/plugins/firelens.ts"
+        "opencode.json",
+        ".opencode",
+        "extension",
+        ".opencode/plugins/firelens.ts",
+        tool_name="firelens_firelens_context",
     ),
     "gemini": Harness(
         ".gemini/settings.json",
@@ -52,6 +61,7 @@ HARNESSES = {
         "hook",
         ".gemini/settings.json",
         event="BeforeAgent",
+        tool_name="mcp_firelens_firelens_context",
     ),
 }
 CLIENTS = tuple(HARNESSES)
