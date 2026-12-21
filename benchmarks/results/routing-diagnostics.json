@@ -1,0 +1,338 @@
+{
+  "c02a8aa": {
+    "discovery": [
+      {
+        "case": "discovery",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 395
+      },
+      {
+        "case": "question",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 341
+      },
+      {
+        "case": "exact",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 337
+      },
+      {
+        "case": "camel",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 62
+      },
+      {
+        "case": "docs",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 171
+      },
+      {
+        "case": "occurrences",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 47
+      },
+      {
+        "case": "absent",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 11
+      },
+      {
+        "case": "ambiguity",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 100
+      }
+    ],
+    "structural": {
+      "A": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 10,
+        "missing": {
+          "deleted": 1,
+          "frame": 1,
+          "indirect-test": 1,
+          "long-session": 1,
+          "typescript-reexport": 1
+        },
+        "payload_tokens": 2127
+      },
+      "B": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 12,
+        "missing": {
+          "deleted": 1,
+          "frame": 1,
+          "indirect-test": 1
+        },
+        "payload_tokens": 4423
+      },
+      "C": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 15,
+        "missing": {},
+        "payload_tokens": 5455
+      },
+      "D": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 15,
+        "missing": {},
+        "payload_tokens": 5026
+      }
+    },
+    "tool_schema_tokens": 605,
+    "replayed_payload_tokens": [
+      771,
+      935,
+      1568,
+      103,
+      551,
+      384,
+      2543,
+      1688,
+      766,
+      499,
+      172,
+      234,
+      432,
+      71,
+      124,
+      122,
+      53,
+      438,
+      373
+    ]
+  },
+  "21036c6": {
+    "discovery": [
+      {
+        "case": "discovery",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 410
+      },
+      {
+        "case": "question",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 355
+      },
+      {
+        "case": "exact",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 353
+      },
+      {
+        "case": "camel",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 61
+      },
+      {
+        "case": "docs",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 179
+      },
+      {
+        "case": "occurrences",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 46
+      },
+      {
+        "case": "absent",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 11
+      },
+      {
+        "case": "ambiguity",
+        "success": true,
+        "missing": [],
+        "unexpected": [],
+        "tokens": 101
+      }
+    ],
+    "structural": {
+      "A": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 10,
+        "missing": {
+          "deleted": 1,
+          "frame": 1,
+          "indirect-test": 1,
+          "long-session": 1,
+          "typescript-reexport": 1
+        },
+        "payload_tokens": 2127
+      },
+      "B": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 12,
+        "missing": {
+          "deleted": 1,
+          "frame": 1,
+          "indirect-test": 1
+        },
+        "payload_tokens": 4573
+      },
+      "C": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 15,
+        "missing": {},
+        "payload_tokens": 5634
+      },
+      "D": {
+        "scenarios": 15,
+        "with_all_expected_evidence": 15,
+        "missing": {},
+        "payload_tokens": 5221
+      }
+    },
+    "tool_schema_tokens": 638,
+    "replayed_payload_tokens": [
+      839,
+      1003,
+      1617,
+      105,
+      551,
+      391,
+      2557,
+      1664,
+      784,
+      533,
+      172,
+      236,
+      441,
+      73,
+      126,
+      120,
+      51,
+      444,
+      375
+    ],
+    "latency_ms": {
+      "hint": [
+        31.172,
+        28.431,
+        28.223,
+        29.388,
+        29.117,
+        28.085,
+        30.906,
+        30.065,
+        29.429,
+        28.35,
+        28.494,
+        29.412,
+        28.61,
+        28.535,
+        28.432,
+        27.848,
+        28.462,
+        27.938,
+        29.17,
+        27.753,
+        28.864,
+        28.212,
+        28.084,
+        28.427,
+        28.929
+      ],
+      "silent": [
+        29.013,
+        28.498,
+        29.229,
+        28.171,
+        28.453,
+        28.261,
+        30.471,
+        30.249,
+        28.987,
+        28.167,
+        28.342,
+        28.162,
+        28.593,
+        28.331,
+        28.662,
+        28.314,
+        28.653,
+        28.547,
+        28.297,
+        28.735,
+        27.962,
+        28.815,
+        28.061,
+        28.402,
+        28.235
+      ],
+      "rg": [
+        11.761,
+        11.501,
+        12.112,
+        9.976,
+        10.507,
+        11.262,
+        11.604,
+        10.829,
+        12.137,
+        11.295,
+        12.437,
+        11.295,
+        11.86,
+        10.054,
+        11.201,
+        10.07,
+        11.562,
+        10.281,
+        13.41,
+        11.045
+      ],
+      "mcp": [
+        90.127,
+        92.516,
+        90.161,
+        100.431,
+        91.214,
+        98.849,
+        97.95,
+        100.811,
+        89.514,
+        100.35,
+        104.388,
+        91.454,
+        98.319,
+        92.239,
+        90.378,
+        91.29,
+        90.912,
+        92.158,
+        98.7,
+        106.441
+      ]
+    }
+  }
+}
