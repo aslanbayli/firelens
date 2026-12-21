@@ -7,6 +7,29 @@ All notable changes to FireLens are documented here. The project follows
 
 ### Changed
 
+- Context separates missing evidence from match confidence. Numbered items
+  report source completeness and lines shared with earlier items. Clients
+  should check inference and candidate labels even when the status is `ok`.
+- Call and test excerpts preserve multiline arguments, later uses, setup and
+  final assertions. Debug lookups can include a complete enclosing function
+  and caller inputs. Equally distant tests rotate across files.
+- Explicit receipt deltas can reuse overlapping whole lines from earlier
+  windows. Gaps, partial lines and changed content remain eligible for display.
+- Multiword queries rank declaration names and matching source lines before
+  applying file diversity. Clear name matches can now surface callers and tests.
+  Existing format 5 indexes refresh once to add the declaration-name index.
+  A missing declaration table or capability marker also triggers a rebuild.
+- Keyword lists preserve compound names and spread matches across files.
+  Competing identifiers stay separate. A filename-only result is labeled
+  `path match` and does not imply a relationship.
+- `understand` favors short implementations and numbered evidence from a
+  caller and test. Ask for `imports` explicitly on a function. File outlines
+  retain their import context. Automatic trace lookups include the cited line.
+- The text view shortens redundant name prefixes and numbers implementation
+  and excerpt lines. JSON clients should use `lines` for nonconsecutive excerpts.
+  A page ending immediately after a newline cites only the lines it contains.
+- Freshness scans group like ignore patterns while retaining full content
+  checks, nested rule order and symlink protections.
 - FireLens is now distributed under the [Apache License 2.0](LICENSE.md).
 
 ### Breaking changes for 2.0
@@ -24,6 +47,27 @@ All notable changes to FireLens are documented here. The project follows
 
 ### Added
 
+- `firelens route --json` recommends a lookup from a prompt on stdin.
+  `firelens client install NAME --mode auto` previews project routing via
+  Claude Code, Codex and Gemini CLI hooks, Pi and OpenCode extensions, or
+  a static Cursor rule. Only `--apply` changes project files.
+- Gemini CLI and Pi can register MCP directly. Pi keeps its default CLI skill.
+  OpenCode setup also recognizes the nested v2 server map.
+- `ref` plus `expand` requests a condition, arguments, return, error handler,
+  assertion or implementation in the CLI and MCP. Line-specific references
+  retain their call site and expire when the source file changes.
+- [Harness checks and paired runs](benchmarks/results/HARNESS-ROUTING.md)
+  measure automatic selection, repeated source lines and native reads after MCP.
+- `firelens client install codex --mode guidance` and the equivalent `claude`
+  command preview project instructions for choosing between native tools and
+  MCP. Installing or removing the block requires `--apply`.
+- `--literal` and MCP `literal` return exact matching lines, including multiple
+  sites in a declaration. Unresolved code-shaped identifiers use the same
+  fallback. Graph references and text occurrences remain distinct.
+- `--queries` and MCP `queries` resolve two to five questions with one verified
+  snapshot and a shared budget. Each result can be continued separately.
+- [Regression cases and opt-in client trials](benchmarks/README.md#read-only-client-trials)
+  check visible evidence, response size and agent usage in Claude Code and Codex.
 - Graphify 0.9.130 supplies local structural extraction. Indexing requires
   no model downloads, API key or network service. See the feature grids for
   the [default install](benchmarks/results/LANGUAGES-DEFAULT.md) and
@@ -36,8 +80,6 @@ All notable changes to FireLens are documented here. The project follows
 - Review tracked worktree or staged changes against local HEAD. Deleted
   declarations and their callers retain the source view they came from.
 - Optional, expiring receipts support explicit deltas. Reuse defaults to off.
-- `firelens client` previews reversible project configuration for Codex,
-  Claude Code, Cursor, Pi and OpenCode. Only `--apply` writes a change.
 - [Offline checks and paired evaluation tools](benchmarks/README.md)
   cover installation, public source subsets and provider usage accounting.
 

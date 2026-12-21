@@ -1,0 +1,161 @@
+{
+  "default": {
+    "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+    "scope": "Temporary project registration and removal. No model requests or personal settings.",
+    "results": [
+      {
+        "client": "codex",
+        "version": "codex-cli 0.179.0",
+        "discovery": "enabled project stdio registration",
+        "routing": null,
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "claude",
+        "version": "2.1.353 (Claude Code)",
+        "discovery": "project stdio registration pending normal client approval",
+        "routing": null,
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "cursor",
+        "version": "2026.12.15-99da7c2",
+        "discovery": "tool listed after approval inside fixture",
+        "routing": null,
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "pi",
+        "version": "1.10.0",
+        "discovery": "project CLI skill discovered via RPC",
+        "routing": null,
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "opencode",
+        "version": "1.15.11",
+        "discovery": "project stdio server connected",
+        "routing": null,
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "gemini",
+        "version": "0.74.1",
+        "discovery": "project stdio server connected",
+        "routing": null,
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      }
+    ]
+  },
+  "auto": {
+    "platform": "macOS-15.7.9-arm64-arm-64bit-Mach-O",
+    "scope": "Temporary project registration and removal. No model requests or personal settings.",
+    "results": [
+      {
+        "client": "codex",
+        "version": "codex-cli 0.179.0",
+        "discovery": "enabled project stdio registration",
+        "routing": "UserPromptSubmit",
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "claude",
+        "version": "2.1.353 (Claude Code)",
+        "discovery": "project stdio registration pending normal client approval",
+        "routing": "UserPromptSubmit",
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "cursor",
+        "version": "2026.12.15-99da7c2",
+        "discovery": "tool listed after approval inside fixture",
+        "routing": "rule",
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "pi",
+        "version": "1.10.0",
+        "discovery": "project CLI skill discovered via RPC",
+        "routing": "extension",
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "opencode",
+        "version": "1.15.11",
+        "discovery": "project stdio server connected",
+        "routing": "extension",
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      },
+      {
+        "client": "gemini",
+        "version": "0.74.1",
+        "discovery": "project stdio server connected",
+        "routing": "BeforeAgent",
+        "cli_trial": true,
+        "preview": true,
+        "idempotent": true,
+        "removed": true
+      }
+    ]
+  },
+  "loopback": [
+    {
+      "client": "pi",
+      "version": "1.10.0",
+      "structural": "mcp__firelens__firelens_context",
+      "local": "read"
+    },
+    {
+      "client": "opencode",
+      "version": "1.15.11",
+      "structural": "firelens_firelens_context",
+      "local": "read"
+    },
+    {
+      "client": "opencode",
+      "version": "2.6.6",
+      "structural": "firelens_firelens_context",
+      "local": "read"
+    },
+    {
+      "client": "gemini",
+      "version": "0.74.1",
+      "structural": "mcp_firelens_firelens_context",
+      "local": "read_file"
+    }
+  ],
+  "wheel_revision": "21036c6b465ab9703183d1789b5e69cb377f9955"
+}

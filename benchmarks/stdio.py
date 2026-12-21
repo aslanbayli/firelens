@@ -16,7 +16,9 @@ def context_flags(request):
         if value is None or value is False:
             continue
         flags.append("--" + name.replace("_", "-"))
-        if value is not True:
+        if name == "queries":
+            flags.extend(value)
+        elif value is not True:
             flags.append(",".join(value) if isinstance(value, list) else str(value))
     return flags
 

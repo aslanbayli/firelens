@@ -44,7 +44,7 @@ def policy_id(settings: Settings, provider: GraphProvider) -> str:
         provider.name,
         getattr(provider, "grammars", ()),
         repr(settings.limits),
-        "source-policy-10",
+        "source-policy-11",
     ]
     return hashlib.sha256(json.dumps(policy).encode()).hexdigest()
 
@@ -56,6 +56,7 @@ def is_current(
     return (
         meta["root"] == str(root)
         and meta["policy"] == policy
+        and meta.get("symbol_terms") is True
         and meta["digest"] == snapshot.digest
     )
 

@@ -1,24 +1,52 @@
 """Resolve a validated anchor, select evidence, and render one authorized snapshot."""
 
 import sqlite3
+from itertools import batched, groupby
+from operator import itemgetter
 
 from app.core.cancellation import (
     CancellationCallback,
     OperationCancelledError,
     raise_if_cancelled,
 )
-from app.core.context import ContextRequest, ContextResult
+from app.core.context import BATCH_OVERHEAD, ContextRequest, ContextResult
 from app.indexing.git import GitUnavailable
 from app.indexing.git_snapshot import capture
 from app.indexing.graph_provider import test_path
 from app.indexing.indexer import ProgressCallback
 from app.indexing.service import IndexService, warnings_for
 from app.search.candidates import block, fuzzy, lexical_hits
+from app.search.discovery import call_setting, code_identifier, discover
 from app.search.evidence import Evidence, Selection, Traversal
 from app.search.handles import Navigation
 from app.search.packing import Packer
 from app.search.reuse import Reuse
 from app.search.review import ReviewSelection
+
+MAX_LITERAL_LINES = 200
+
+
+def literal_result(reader, packer, text, path, cancel, *, implicit=False):
+    hits = reader.occurrences(text, path, MAX_LITERAL_LINES + 1, cancel)
+    if not hits:
+        return ContextResult(
+            "no_match", notes=["No exact occurrence in the indexed scope."]
+        )
+    selection = Selection([], capped=len(hits) > MAX_LITERAL_LINES)
+    for name, rows in groupby(hits[:MAX_LITERAL_LINES], key=itemgetter(0)):
+        for lines in batched((line for _, line in rows), 8):
+            node = block(reader, name, lines[0], lines[-1])
+            selection.entries.append(Evidence(node, "literal", lines=lines))
+        if issue := reader.file_issue(name):
+            selection.notes.append(f"{name}: {issue}")
+    count = f"First {MAX_LITERAL_LINES}" if selection.capped else str(len(hits))
+    selection.notes.append(f"{count} matching lines in indexed scope. Text only.")
+    # A complete list of textual occurrences can still lack a requested graph.
+    request = packer.request
+    missing = request.include or (
+        implicit and (request.symbol or request.task != "locate")
+    )
+    return packer.pack(selection, "partial" if missing else "ok")
 
 
 class ContextService:
@@ -59,6 +87,10 @@ class ContextService:
                     request, repo, path, as_json, progress, cancel, recipient
                 )
             with self.indexes.current(repo, cancel, progress) as reader:
+                if request.queries:
+                    return self._batch(
+                        request, reader, path, as_json, cancel, recipient
+                    )
                 nav = Navigation(reader, request)
                 return self._resolve(
                     request, nav, path, location, line, as_json, cancel, recipient
@@ -77,6 +109,34 @@ class ContextService:
                 "unavailable",
                 notes=["Index unavailable. Retry or use native file tools."],
             )
+
+    def _batch(self, request, reader, path, as_json, cancel, recipient):
+        """Resolve each query independently against the same verified generation."""
+        budget = (request.budget - BATCH_OVERHEAD) // len(request.queries)
+        batch = ContextResult(budget_each=budget)
+        for query in request.queries:
+            raise_if_cancelled(cancel)
+            child = request.model_copy(
+                update={"queries": None, "query": query, "budget": budget}
+            )
+            result = self._resolve(
+                child,
+                Navigation(reader, child),
+                path,
+                None,
+                None,
+                as_json,
+                cancel,
+                recipient,
+            )
+            if not result.fits(budget, as_json):
+                result = ContextResult(
+                    "overflow", notes=["Repeat individually with a larger budget."]
+                )
+            if result.status != "ok":
+                batch.status = "partial"
+            batch.results.append(result)
+        return batch
 
     def _review(self, request, repo, path, as_json, progress, cancel, recipient):
         if request.diff:
@@ -140,10 +200,12 @@ class ContextService:
             return ContextResult(
                 "stale", notes=["Cursor expired. Repeat without cursor."]
             )
+        if request.literal:
+            return literal_result(reader, packer, request.literal, path, cancel)
         weak = False
         focus = {}
         if request.ref:
-            node = nav.resolve(request.ref)
+            node, line = nav.resolve(request.ref) or (None, None)
             if not node or (
                 path and node.path != path and not node.path.startswith(path + "/")
             ):
@@ -176,7 +238,25 @@ class ContextService:
                 nodes = [reader.module(query) or block(reader, query, 1, info[1])]
             if not nodes:
                 weak = True
+                if code_identifier(query):
+                    return literal_result(
+                        reader, packer, query, path, cancel, implicit=True
+                    )
                 if request.query:
+                    selection = discover(reader, request, path, cancel)
+                    if selection is not None:
+                        if not selection.entries:
+                            return ContextResult(
+                                "no_match", notes=["No matching indexed evidence."]
+                            )
+                        first = selection.entries[0]
+                        issue = reader.file_issue(first.node.path)
+                        if issue:
+                            selection.notes.insert(0, f"{first.node.path}: {issue}")
+                        missing = request.include and first.role == "match"
+                        return packer.pack(
+                            selection, "partial" if issue or missing else "ok"
+                        )
                     hits = lexical_hits(
                         reader,
                         query,
@@ -217,14 +297,27 @@ class ContextService:
                 )
             if issue := reader.file_issue(nodes[0].path):
                 selection.notes.append(f"{nodes[0].path}: {issue}")
-            return packer.pack(selection, "partial")
+            missing = request.symbol or request.include
+            return packer.pack(selection, "partial" if issue or missing else "ok")
         if len(nodes) > 1:
             selection = Selection(
                 [Evidence(n, "alternative") for n in nodes[:100]],
                 capped=len(nodes) > 100,
             )
             return packer.pack(selection, "ambiguous")
-        selection = Traversal(reader, cancel).select(nodes[0], request, line)
+        if request.expand:
+            selection = packer.expansion(nodes[0], line)
+            if not selection.entries:
+                return ContextResult(
+                    "no_match",
+                    notes=["No matching lines recognized. Try expand=implementation."],
+                )
+        else:
+            selection = Traversal(reader, cancel).select(nodes[0], request, line)
+        if request.task == "understand" and not request.include and not request.expand:
+            setting = call_setting(reader, selection, cancel)
+            if setting and all(e.node.id != setting.node.id for e in selection.entries):
+                selection.entries.append(setting)
         if issue := reader.file_issue(nodes[0].path):
             selection.notes.append(f"{nodes[0].path}: {issue}")
         for warning in warnings_for(reader.metadata):

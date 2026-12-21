@@ -7,9 +7,27 @@ IDENTIFIER = re.compile(r"[^\W_]+")
 CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 
+def components(text: str) -> Iterator[str]:
+    """Preserve order and repetitions when checking neighboring words."""
+    for word in IDENTIFIER.finditer(text):
+        for part in CAMEL_BOUNDARY.split(word[0][:128]):
+            yield part.casefold()
+
+
+def name_parts(text: str, limit: int = 32) -> tuple[str, ...]:
+    """Return each distinct component once for indexing and coverage."""
+    parts = {}
+    for part in components(text):
+        parts[part] = None
+        if len(parts) == limit:
+            break
+    return tuple(parts)
+
+
 def terms(text: str, limit: int = 32) -> tuple[str, ...]:
     parts = {}
-    for word in IDENTIFIER.findall(text):
+    for match in IDENTIFIER.finditer(text):
+        word = match[0]
         for part in [word, *CAMEL_BOUNDARY.split(word[:128])]:
             parts[part[:128].casefold()] = None
             if len(parts) >= limit:

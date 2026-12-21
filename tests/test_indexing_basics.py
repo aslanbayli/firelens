@@ -5,10 +5,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from app.core.cancellation import OperationCancelledError
 from app.indexing.file_io import read_beneath, read_regular_file, source_directory
 from app.indexing.parser import parse_symbols
 from app.indexing.snapshot import Limits, scan
-from app.indexing.walker import walk
+from app.indexing.walker import is_gitignored, parse_gitignore, walk
 
 
 class ParserTests(unittest.TestCase):
@@ -222,6 +223,33 @@ class WalkerTests(unittest.TestCase):
             [path.as_posix() for path in paths],
             ["included.py", "keep.generated.py"],
         )
+
+    def test_ignore_groups_keep_order_and_nested_path_boundaries(self):
+        rules = parse_gitignore(
+            b"*.py\n!/keep.py\n!other.py\n/other.py\ncache/\n", Path("src")
+        )
+        for name, directory, ignored in (
+            ("src/keep.py", False, False),
+            ("src/nested/keep.py", False, True),
+            ("src/other.py", False, True),
+            ("src/nested/other.py", False, False),
+            ("src2/other.py", False, False),
+            ("src/cache", False, False),
+            ("src/cache", True, True),
+        ):
+            with self.subTest(name=name, directory=directory):
+                self.assertEqual(is_gitignored(Path(name), directory, rules), ignored)
+        with self.assertRaises(OperationCancelledError):
+            is_gitignored(Path("src/keep.py"), False, rules, lambda: True)
+
+    def test_nested_rule_limit_counts_patterns_before_grouping(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".gitignore").write_text("*.tmp\n" * 500)
+            (root / "sub").mkdir()
+            (root / "sub/.gitignore").write_text("*.bin\n" * 13)
+            with self.assertRaisesRegex(ValueError, "512 rule limit"):
+                walk(root)
 
     def test_walk_rejects_file_symlinks_that_escape_the_repository(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

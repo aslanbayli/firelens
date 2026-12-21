@@ -5,6 +5,8 @@ import math
 from collections import Counter
 from statistics import median
 
+from app.interfaces.harnesses import CLIENTS as CLIENTS
+
 INPUT = "input_total_including_cache"
 READ = "cached_read_subset"
 WRITE = "cache_write_subset"
@@ -13,7 +15,6 @@ REASONING = "reasoning_subset"
 TOTAL = "total_including_subagents_once"
 ESTIMATE = "estimated_firelens_payload_only"
 TOKEN_FIELDS = (INPUT, READ, WRITE, OUTPUT, REASONING, TOTAL)
-CLIENTS = ("codex", "claude", "pi", "opencode")
 ARMS = "ABCDG"
 COMMON = (
     "harness",

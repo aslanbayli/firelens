@@ -115,6 +115,39 @@ class ContextProtocolTests(unittest.TestCase):
                 if name == "indirect-test":
                     self.assertEqual(text.count("def discount("), 1)
 
+    def test_exact_occurrences_across_transports(self):
+        root = create(self.base / "literal", "python")
+        text = self.same_answer(root, {"literal": "discount", "path": "pricing.py"})
+        self.assertIn("literal pricing.py:1", text)
+        self.assertIn("1 def discount(total):", text)
+        self.assertNotIn("checkout.py", text)
+
+    def test_focused_expansion_across_transports(self):
+        root = create(self.base / "focused", "python")
+        cli = self.tools.cli(root, {"symbol": "pricing.discount"}, as_json=True)
+        ref = json.loads(cli.stdout)["items"][0]["ref"]
+        text = self.same_answer(
+            root, {"ref": ref, "expand": "return_value", "budget": 300}
+        )
+        self.assertIn("2     return total - 5", text)
+        self.assertNotIn("def discount", text)
+
+    def test_queries_share_one_budget_across_transports(self):
+        root = create(self.base / "batch", "python")
+        request = {
+            "queries": ["pricing.discount", "checkout.checkout", "missing_name"],
+            "task": "understand",
+            "budget": 1200,
+        }
+        text = self.same_answer(root, request)
+        self.assertIn("Query 1\ndefinition pricing.py", text)
+        self.assertIn("Query 2\ndefinition checkout.py", text)
+        self.assertIn("Query 3\nno_match", text)
+        data = json.loads(self.tools.cli(root, request, as_json=True).stdout)
+        self.assertEqual(data["budget_each"], 384)
+        self.assertEqual(len(data["results"]), 3)
+        self.assertLessEqual(data["estimated_tokens"], request["budget"])
+
     def test_no_access_oracle_for_traversal(self):
         root = create(self.base / "scope", "python")
         request = SCENARIOS["scope"]["steps"][0]["request"]

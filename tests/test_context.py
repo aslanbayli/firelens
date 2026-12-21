@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from app.core.config import Settings
 from app.core.context import ContextRequest, estimate
 from app.core.runtime import build_runtime
 from app.indexing.graph_provider import ProviderError
+from app.indexing.snapshot import scan
 from benchmarks.fixtures.repository import create
 
 
@@ -46,10 +48,80 @@ class ContextTests(unittest.TestCase):
             {"symbol": "x", "include": ["everything"]},
             {"symbol": "x", "include": []},
             {"symbol": "x", "untracked": True},
+            {"symbol": "x", "expand": "return_value"},
+            {"ref": "x", "expand": "unsupported"},
+            {"ref": "x", "expand": "call_arguments", "include": ["tests"]},
+            {"ref": "x", "expand": "call_arguments", "detail": "excerpt"},
+            {"queries": ["one"]},
+            {"queries": ["one", "   "]},
+            {"queries": ["one", "two"], "query": "three"},
+            {"queries": ["one", "two"], "cursor": "old"},
+            {"queries": ["one", "two"], "delta_from": "old"},
+            {"queries": ["one", "two"], "budget": 303},
+            {"queries": ["one"] * 6},
         ]
         for item in invalid:
             with self.subTest(item=item), self.assertRaises(ValueError):
                 ContextRequest(**item)
+
+    def test_batch_uses_one_reader_and_rechecks_content_on_next_request(self):
+        self.runtime.index_repository(self.root)
+        options = dict(
+            queries=["pricing.discount", "unknown_name"], detail="implementation"
+        )
+        with patch("app.indexing.service.scan", wraps=scan) as verify:
+            result = self.ask(**options)
+            self.assertEqual(verify.call_count, 1)
+        self.assertEqual(result.status, "partial")
+        self.assertEqual([r.status for r in result.results], ["ok", "no_match"])
+        self.assertIn("return total - 5", result.render())
+        path = self.root / "pricing.py"
+        old = path.stat()
+        path.write_text(path.read_text().replace("total - 5", "total - 7"))
+        os.utime(path, ns=(old.st_atime_ns, old.st_mtime_ns))
+        refreshed = self.ask(**options)
+        self.assertIn("return total - 7", refreshed.render())
+        self.assertNotIn("total - 5", refreshed.render())
+
+    def test_batch_partitioning_limits_and_individual_cursors(self):
+        (self.root / "repeated.py").write_text("value = repeat_me\n" * 75)
+        for as_json in (True, False):
+            result = self.ask(
+                as_json,
+                queries=[
+                    "repeat_me",
+                    "pricing.discount",
+                    "checkout.checkout",
+                    "discount",
+                    "missing_id",
+                ],
+                budget=688,
+            )
+            self.assertEqual(result.budget_each, 128)
+            self.assertEqual(len(result.results), 5)
+            self.assertTrue(result.results[0].cursor)
+            for r in result.results:
+                self.assertTrue(r.fits(128, as_json))
+            next_page = self.ask(
+                as_json,
+                query="repeat_me",
+                cursor=result.results[0].cursor,
+                budget=result.budget_each,
+            )
+            self.assertNotEqual(next_page.status, "stale")
+            self.assertEqual(
+                next_page.items[0]["lines"][0],
+                result.results[0].items[-1]["lines"][-1] + 1,
+            )
+            self.assertEqual(
+                self.ask(
+                    as_json,
+                    query="discount",
+                    cursor=result.results[0].cursor,
+                    budget=128,
+                ).status,
+                "stale",
+            )
 
     def test_reject_escape_before_scanning(self):
         with patch("app.indexing.indexer.scan", side_effect=AssertionError):
@@ -122,6 +194,38 @@ class ContextTests(unittest.TestCase):
             second = self.ask(ref=handle, detail="implementation")
             self.assertIn("return total - 5", second.render())
             self.assertIsNone(second.receipt)
+            self.assertEqual(
+                second.data(), self.ask(ref=handle, expand="implementation").data()
+            )
+
+    def test_focused_references_revalidate_file_and_path(self):
+        handle = self.ask(at="pricing.py:2").items[0]["ref"]
+        request = {"ref": handle, "expand": "return_value"}
+        self.assertIn("return total - 5", self.ask(**request).render())
+        self.assertEqual(self.ask(**request, path="checkout.py").status, "stale")
+        self.assertEqual(
+            self.ask(ref=handle, expand="error_handling").status, "no_match"
+        )
+        (self.root / "pricing.py").write_text(
+            "def discount(total):\n    return total - 7\n"
+        )
+        self.assertEqual(self.ask(**request).status, "stale")
+
+    def test_tight_focus_never_substitutes_an_unrelated_outline(self):
+        (self.root / "payments.py").write_text(
+            "def price():\n    def helper():\n        pass\n    return '"
+            + "x" * 2000
+            + "'\n"
+        )
+        ref = self.ask(symbol="price").items[0]["ref"]
+        tight = self.ask(ref=ref, expand="return_value", budget=128)
+        self.assertEqual(tight.status, "partial")
+        self.assertEqual(tight.items[0]["detail"], "location")
+        self.assertNotIn("helper", tight.render())
+        self.assertIn("return 'xxx", self.ask(ref=ref, expand="return_value").render())
+        page = self.ask(ref=ref, expand="implementation", budget=128)
+        self.assertTrue(page.cursor)
+        self.assertFalse(page.items[0]["source_complete"])
 
     def test_opaque_handles_are_bound_to_the_worktree_and_current_symbol(self):
         handle = self.ask(symbol="pricing.discount").items[0]["ref"]
@@ -192,6 +296,8 @@ class ContextTests(unittest.TestCase):
                     cursor=cursor,
                 )
                 chunks.append(page.items[0]["source"])
+                final_line = page.items[0]["range"].rsplit(":", 1)[1].split("-")[-1]
+                self.assertNotIn(f"\n{int(final_line) + 1} ", page.render())
                 self.assertLess(len(chunks), 10)
                 cursor = page.cursor
                 if not cursor:
@@ -289,7 +395,7 @@ class ContextTests(unittest.TestCase):
         )
         (self.root / "other.py").write_text("cache = promo_lookup(5)\n")
         result = self.ask(query="promo_lookup", budget=700)
-        self.assertEqual(result.status, "partial")
+        self.assertEqual(result.status, "ok")
         self.assertEqual(len(result.items), 2)
         self.assertEqual(
             {r["location"].split(":")[0] for r in result.items},

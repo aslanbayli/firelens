@@ -68,6 +68,8 @@ class PersistenceTests(unittest.TestCase):
         )
         for damage in (
             "DELETE FROM metadata WHERE key='digest'",
+            "DELETE FROM metadata WHERE key='symbol_terms'",
+            "DROP TABLE symbol_terms",
             "DROP TABLE file_issues",
             "DROP TABLE blocks",
         ):

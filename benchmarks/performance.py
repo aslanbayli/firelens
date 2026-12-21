@@ -18,9 +18,15 @@ from pathlib import Path
 from benchmarks.stdio import StdioClient
 
 
-def corpus(root):
+def corpus(root, *, mixed=False):
     digest = hashlib.sha256()
     size = 0
+    if mixed:
+        root.mkdir(exist_ok=True)
+        patterns = "".join(f"**/cache_{i}/*\n*.tmp{i}\n" for i in range(75))
+        (root / ".gitignore").write_text(
+            patterns + "*.generated.ts\n!keep.generated.ts\n"
+        )
     for number in range(50):
         package = f"pkg_{number:03}"
         items = {
@@ -29,6 +35,16 @@ def corpus(root):
             "tests/test_checkout.py": f"from {package}.checkout import checkout\n\n\ndef test_total():\n    assert checkout(20) == 15\n",
         }
         for i in range(17):
+            if mixed and i < 4:
+                items[f"handler_{i}.ts"] = (
+                    f"export function cost{i}(n: number) {{ return n + {i} }}\n"
+                )
+                continue
+            if mixed and i == 4:
+                items["guide.md"] = (
+                    "# Checkout\nDiscounts use the pricing policy.\n" * 150
+                )
+                continue
             items[f"rules_{i:02}.py"] = (
                 f'"""Local calculation {number}, rule {i}. Cost in whole units."""\n\n'
                 f"def rule_{i}(units: int, scale: int = 1) -> int:\n"
@@ -45,6 +61,11 @@ def corpus(root):
             path.write_bytes(body)
             digest.update(path.relative_to(root).as_posix().encode() + b"\0" + body)
             size += len(body)
+        if mixed:
+            folder = root / package
+            (folder / ".gitignore").write_text("*.md\n!guide.md\n/data/\n")
+            (folder / "discard.generated.ts").write_text("ignored\n")
+            (folder / "discard.md").write_text("ignored\n")
     return digest.hexdigest(), size
 
 
@@ -279,13 +300,13 @@ def only_loopback_up(interfaces=Path("/sys/class/net")):
     return found
 
 
-def benchmark(count, deny_network, firelens=None):
+def benchmark(count, deny_network, firelens=None, *, mixed=False):
     linux = sys.platform == "linux"
     loopback_start = linux and only_loopback_up()
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp).resolve()
         root = base / "source"
-        identity, size = corpus(root)
+        identity, size = corpus(root, mixed=mixed)
         cli = None
         if firelens:
             cli = transports(firelens.resolve(), root, base, count, deny_network)
@@ -313,6 +334,7 @@ def benchmark(count, deny_network, firelens=None):
         data.update(
             network_disabled=network_disabled,
             installed_cli=cli,
+            mixed_tree=mixed,
             cpu=cpu,
             corpus_sha256=identity,
             source_bytes=size,
@@ -330,6 +352,11 @@ def main():
         help="Disable networking for the timed process tree on macOS",
     )
     parser.add_argument("--samples", type=int, default=40)
+    parser.add_argument(
+        "--mixed",
+        action="store_true",
+        help="Include TypeScript, documentation, ignored files and nested ignore exceptions",
+    )
     parser.add_argument(
         "--firelens",
         type=Path,
@@ -349,7 +376,9 @@ def main():
             )
         )
         return
-    data = benchmark(options.samples, options.deny_network, options.firelens)
+    data = benchmark(
+        options.samples, options.deny_network, options.firelens, mixed=options.mixed
+    )
     text = json.dumps(data, indent=2)
     if options.output:
         options.output.write_text(text + "\n")

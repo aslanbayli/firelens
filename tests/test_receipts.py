@@ -172,6 +172,72 @@ class ReuseTests(unittest.TestCase):
             "def discount", self.ask(tail.receipt, detail="signature").render()
         )
 
+    def test_overlapping_windows_reuse_only_displayed_lines_across_parents(self):
+        self.file.write_text(
+            "def discount(total):\n"
+            + "".join(f"    total -= {n}\n" for n in range(2, 20))
+            + "    return total\n"
+        )
+        first = self.ask(at="pricing.py:4", detail="excerpt")
+        self.assertEqual(first.items[0]["range"], "pricing.py:2-8")
+        second = self.ask(first.receipt, at="pricing.py:9", detail="excerpt")
+        self.assertEqual(second.items[0]["range"], "pricing.py:9-13")
+        self.assertIn("9     total -= 9", second.render())
+        self.assertNotIn("total -= 8", second.render())
+        self.assertTrue(second.items[0]["delta"])
+        self.assertFalse(second.items[0]["source_complete"])
+        combined = self.ask(second.receipt, at="pricing.py:6", detail="excerpt")
+        self.assertTrue(combined.items[0]["unchanged"])
+        self.assertNotIn("source", combined.items[0])
+        self.assertIn(
+            "total -= 8",
+            self.ask(combined.receipt, ref=second.items[0]["ref"]).render(),
+        )
+        self.assertIn(
+            "total -= 8",
+            self.ask(
+                second.receipt, at="pricing.py:9", detail="excerpt", client="other"
+            ).render(),
+        )
+        automatic = self.ask(second.receipt, task="understand", detail="auto")
+        self.assertEqual(automatic.items[0]["detail"], "excerpt")
+        self.assertNotIn("total -= 8", automatic.items[0]["source"])
+        self.assertIn("total -= 14", automatic.items[0]["source"])
+        self.assertIn(
+            "total -= 8", self.ask(second.receipt, detail="implementation").render()
+        )
+
+    def test_sparse_excerpts_preserve_gaps_and_recheck_body(self):
+        text = (
+            "def discount(total):\n" + "    total -= 1\n" * 6 + "    if total < 0:\n"
+            "        return 0\n" + "    total += 2\n" * 30 + "    return total\n"
+        )
+        self.file.write_text(text)
+        sparse = self.ask(task="understand", detail="auto")
+        self.assertEqual(sparse.items[0]["lines"], [1, 2, 3, 4, 8, 9, 40])
+        nearby = dict(at="pricing.py:8", detail="excerpt", as_json=True)
+        fill = self.ask(sparse.receipt, **nearby)
+        self.assertEqual(fill.items[0]["lines"], [6, 7, 10, 11, 12])
+        self.assertIn("10     total += 2", fill.render())
+        self.assertNotIn("return 0", fill.render())
+        self.assertTrue(self.ask(fill.receipt, **nearby).items[0]["unchanged"])
+        self.file.write_text(text.replace("return 0", "return -1"))
+        changed = self.ask(fill.receipt, **nearby)
+        self.assertIn("return -1", changed.render())
+        self.assertNotIn("delta", changed.items[0])
+
+    def test_partial_line_never_suppresses_an_excerpt_or_signature(self):
+        self.file.write_text(
+            "def discount(total): return total  # " + "x" * 3000 + "\n"
+        )
+        ref = self.ask(detail="location").items[0]["ref"]
+        page = self.ask(ref=ref, budget=128)
+        self.assertTrue(page.cursor)
+        for detail in ("excerpt", "signature"):
+            self.assertIn(
+                "def discount", self.ask(page.receipt, detail=detail).render()
+            )
+
     def test_edit_to_other_source_on_the_same_line_is_visible(self):
         self.file.write_text("def discount(total): return total - 1  # old price\n")
         first = self.ask()

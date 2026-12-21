@@ -1,6 +1,6 @@
 """Bounded, directed evidence paths. A static test path is always a suggestion."""
 
-from collections import deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
@@ -15,7 +15,7 @@ PRESETS = {
     "debug": ("definition", "callees", "tests", "callers"),
     "review": ("changes", "definition", "callers", "tests", "references"),
     "implement": ("definition", "bases", "references", "tests"),
-    "understand": ("definition", "imports", "callees", "bases"),
+    "understand": ("definition", "callers", "callees", "tests", "bases"),
 }
 DIRECT = {
     "callers": ("incoming", ("calls",), "caller"),
@@ -48,6 +48,7 @@ class Evidence:
     anchor_only: bool = False
     historical: bool = False
     change: Change | None = None
+    lines: tuple[int, ...] = ()
 
 
 @dataclass
@@ -134,9 +135,18 @@ class Traversal:
                     )
                 elif len(chain) < 2:
                     queue.append((other, via))
-        return sorted(
-            results, key=lambda e: (len(e.via), e.node.path, e.node.start, e.node.id)
-        )
+        # Preserve shortest paths first. At equal depth, show an example
+        # from each file before another large suite can fill the budget.
+        rounds = defaultdict(list)
+        counts = Counter()
+        for entry in sorted(
+            results, key=lambda e: (e.node.path, e.node.start, e.node.id)
+        ):
+            depth = len(entry.via)
+            key = depth, entry.node.path
+            rounds[depth, counts[key]].append(entry)
+            counts[key] += 1
+        return [entry for key in sorted(rounds) for entry in rounds[key]]
 
     def direct(self, anchor: Declaration, group: str) -> list[Evidence]:
         direction, kinds, role = DIRECT[group]
@@ -229,6 +239,8 @@ class Traversal:
         self, node: Declaration, request: ContextRequest, focus: int | None = None
     ) -> Selection:
         groups = request.include or PRESETS[request.task]
+        if not request.include and request.task == "understand" and node.kind == "file":
+            groups = ("definition", "imports", "callees")
         lookups = []
         for group in groups:
             if group == "imports" and node.kind != "file":
@@ -277,6 +289,10 @@ class Traversal:
                 if group == "callers" and "tests" in groups:
                     batch = [entry for entry in batch if not entry.node.is_test]
                 related.append(batch)
+        if not request.include and request.task == "understand" and node.kind != "file":
+            # A first explanation needs an example of each relationship.
+            # Explicit groups still return the full bounded traversal.
+            related = [batch[:1] for batch in related]
         # Give every requested group one chance before a high-degree group
         # receives its second entry. Never send the same source twice.
         seen = {node.id}
@@ -286,6 +302,14 @@ class Traversal:
                     seen.add(items[rank].node.id)
                     entries.append(items[rank])
         notes = []
+        if request.include:
+            for group in groups:
+                if group in DIRECT:
+                    role = DIRECT[group][2]
+                    if not any(entry.role == role for entry in entries):
+                        notes.append(
+                            f"No resolved {group} shown. Use literal for text occurrences."
+                        )
         if "callees" in groups and (count := self.reader.unresolved_count(node.id)):
             notes.append(f"{count} unresolved call site(s)")
         return Selection(entries, notes, self.capped)

@@ -80,10 +80,13 @@ class ClientSetupTests(unittest.TestCase):
                         server = tomllib.loads(file.read_text())["mcp_servers"][
                             "firelens"
                         ]
-                    elif client in {"claude", "cursor"}:
+                    elif client in {"claude", "cursor", "gemini"}:
                         server = json.loads(file.read_text())["mcpServers"]["firelens"]
                         self.assertEqual(server["args"], [])
-                        if client == "cursor":
+                        if client == "gemini":
+                            self.assertEqual(file, self.root / ".gemini/settings.json")
+                            self.assertEqual(set(server), {"command", "args", "env"})
+                        elif client == "cursor":
                             self.assertEqual(file, self.root / ".cursor/mcp.json")
                             self.assertEqual(set(server), {"command", "args", "env"})
                         else:
@@ -122,7 +125,71 @@ class ClientSetupTests(unittest.TestCase):
                 for action in ("install", "uninstall"):
                     self.call(client, action, "--mode", "skill", "--apply", code=2)
                 self.assertEqual(path.read_text(), "custom")
-        self.assertIn("CLI skill", self.call("pi", "install", "--mode", "mcp", code=2))
+
+    def test_pi_mcp_is_explicit_and_separate_from_the_legacy_skill(self):
+        self.call("pi", "install", "--apply")
+        path = self.root / ".pi/mcp.json"
+        self.assertFalse(path.exists())
+        self.call("pi", "install", "--mode", "mcp", "--apply")
+        server = json.loads(path.read_text())["mcpServers"]["firelens"]
+        self.assertEqual(server["command"], self.command)
+        self.assertEqual(server["type"], "stdio")
+        self.assertEqual(server["exposure"], "direct")
+        self.call("pi", "uninstall", "--mode", "mcp", "--apply")
+        self.assertFalse(path.exists())
+        self.assertEqual(self.path("pi").read_text(), SKILL)
+
+    def test_auto_mode_previews_both_parts_then_applies_each_once(self):
+        args = ("--mode", "auto")
+        for client in CLIENTS:
+            with self.subTest(client=client):
+                preview = self.call(client, "install", *args)
+                self.assertIn("Preview only", preview)
+                self.assertGreaterEqual(preview.count("@@"), 4)
+                self.assertIn("Applied", self.call(client, "install", *args, "--apply"))
+                self.assertIn(
+                    "unchanged", self.call(client, "install", *args, "--apply")
+                )
+                self.assertIn(
+                    "Applied", self.call(client, "uninstall", *args, "--apply")
+                )
+                self.assertFalse(any(p.is_file() for p in self.root.rglob("*")))
+
+    def test_project_guidance_is_explicit_and_reversible(self):
+        for client, file in (("codex", "AGENTS.md"), ("claude", "CLAUDE.md")):
+            with self.subTest(client=client):
+                args = ("--mode", "guidance")
+                path = self.root / file
+                self.assertIn(file, self.call(client, "install", *args))
+                self.assertFalse(path.exists())
+                self.call(client, "install", *args, "--apply")
+                self.assertIn("firelens_context", path.read_text())
+                self.assertIn("native tools", path.read_text())
+                self.assertFalse((self.root / MCP_CONFIGS[client]).exists())
+                self.call(client, "uninstall", *args, "--apply")
+                self.assertFalse(path.exists())
+                for original in (b"", b"private notes", b"private notes\r\n"):
+                    path.write_bytes(original)
+                    self.assertNotIn("private notes", self.call(client, "install", *args, "--apply"))
+                    self.assertIn("unchanged", self.call(client, "install", *args, "--apply"))
+                    self.call(client, "uninstall", *args, "--apply")
+                    self.assertEqual(path.read_bytes(), original)
+        self.assertIn("Claude Code and Codex", self.call("pi", "install", *args, code=2))
+
+    def test_guidance_preserves_later_instructions_and_refuses_conflicts(self):
+        path = self.root / "AGENTS.md"
+        path.write_text("before")
+        args = ("--mode", "guidance", "--apply")
+        self.call("codex", "install", *args)
+        block = path.read_text()
+        path.write_text(block + "after")
+        self.call("codex", "uninstall", *args)
+        self.assertEqual(path.read_text(), "before\n\nafter")
+        for edited in (block + block, block.replace("native tools", "other tools")):
+            path.write_text(edited)
+            for action in ("install", "uninstall"):
+                self.call("codex", action, *args, code=2)
+                self.assertEqual(path.read_text(), edited)
 
     def test_unrelated_bytes_comments_and_secrets_survive_without_diff_disclosure(self):
         for client, original in (

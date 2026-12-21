@@ -1,7 +1,6 @@
 """Process configuration. Repository files never supply settings or credentials."""
 
 import os
-import sys
 import warnings
 from pathlib import Path
 from typing import Literal
@@ -9,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.indexing.snapshot import Limits
+from app.storage.paths import default_data_directory
 
 RETIRED_PREFIXES = (
     "embedding_",
@@ -26,13 +26,6 @@ RETIRED_FIELDS = {
     "max_chunks_per_file",
     "default_max_snippet_chars",
 }
-
-
-def default_data_directory() -> Path:
-    if sys.platform == "darwin":
-        return Path.home() / "Library/Application Support/FireLens/indexes"
-    base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
-    return base / "firelens" / "indexes"
 
 
 class Settings(BaseModel):

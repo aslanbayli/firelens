@@ -53,6 +53,7 @@ class Reuse:
         self.token = "r" + secrets.token_urlsafe(17)
         self.parent, self.prior = store.lookup(scope, parent)
         self.candidates = {}
+        self.covered: dict[str, set[int]] = {}
 
     @classmethod
     def begin(
@@ -76,7 +77,7 @@ class Reuse:
     def _fingerprints(self, packer: "Packer", entry: Evidence):
         node = entry.node
         nav = packer.navigation(entry)
-        if node.end is None or entry.role in {"alternative", "match"}:
+        if node.end is None or entry.role in {"alternative", "match", "literal"}:
             return None
         if (
             node.kind not in {"file", "block"}
@@ -113,32 +114,51 @@ class Reuse:
             return False
         identity, body, relationship = keys
         detail = packer.desired(entry)
+        automatic_body = detail == "implementation" and packer.request.detail == "auto"
+        covered = set()
         for prior in self.prior:
             if prior.identity != identity:
                 continue
             if prior.body != body:
-                return False
+                # Never reach back through an edit, even after a revert.
+                break
             if prior.relationship != relationship:
                 continue
             if detail == "location" or prior.detail == "implementation":
                 return True
-            if prior.detail == "excerpt" and detail == "signature":
-                signature = packer.material(entry, detail)
+            if prior.detail == "excerpt" and not entry.change:
+                if detail not in {"excerpt", "signature"} and not automatic_body:
+                    continue
+                # Only displayed whole lines count. A byte-limited page can
+                # include fragments, and a sparse excerpt can have gaps.
                 first = entry.node.start + prior.first
                 last = entry.node.start + prior.last
-                if signature and first <= signature.first and last >= signature.last:
-                    # A byte-limited page or diff may only show part of a line.
-                    section = packer.source(entry).section(first, last)
-                    if prior.content == fingerprint(section.text):
-                        return True
-            if prior.detail == detail:
+                if not entry.node.start <= first <= last <= entry.node.end:
+                    continue
+                source = packer.source(entry)
+                if prior.lines:
+                    if not all(prior.first <= n <= prior.last for n in prior.lines):
+                        continue
+                    section = source.selected(entry.node.start + n for n in prior.lines)
+                else:
+                    section = source.section(first, last)
+                if prior.content == fingerprint(section.text):
+                    covered.update(section.line_numbers)
+            elif prior.detail == detail:
                 piece = packer.material(entry, detail)
-                if piece:
-                    return (
-                        prior.first == piece.first - entry.node.start
-                        and prior.last == piece.last - entry.node.start
-                        and prior.content == fingerprint(piece.text)
-                    )
+                if (
+                    piece
+                    and prior.first == piece.first - entry.node.start
+                    and prior.last == piece.last - entry.node.start
+                    and prior.content == fingerprint(piece.text)
+                ):
+                    return True
+        if covered:
+            piece = packer.material(entry, detail)
+            if piece and covered.issuperset(piece.line_numbers):
+                return True
+            if detail == "excerpt" or automatic_body:
+                self.covered[ref] = covered
         return False
 
     def save(self, packer: "Packer", result: ContextResult):
@@ -160,6 +180,7 @@ class Reuse:
                     int(first) - start,
                     int(last or first) - start,
                     fingerprint(item["source"]),
+                    [n - start for n in item["lines"]] if item.get("lines") else None,
                 )
             )
         raise_if_cancelled(packer.cancel)

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import platform
+import shlex
 import shutil
 import signal
 import subprocess
@@ -11,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 from app.interfaces.client_config import CLIENTS, config_path
+from app.interfaces.harnesses import HARNESSES
 from benchmarks.fixtures.repository import create
 
 
@@ -21,6 +23,12 @@ def isolated_env(temp, bin_dir):
     path = [str(bin_dir)]
     if node := shutil.which("node"):
         path.append(str(Path(node).parent))
+    # OpenCode otherwise tries to download ripgrep in an empty home.
+    if rg := shutil.which("rg"):
+        tools = temp / "tools"
+        tools.mkdir()
+        (tools / "rg").symlink_to(Path(rg).resolve())
+        path.append(str(tools))
     return {
         "HOME": str(home),
         "PATH": os.pathsep.join([*path, os.defpath]),
@@ -39,6 +47,9 @@ def isolated_env(temp, bin_dir):
         "OPENCODE_DISABLE_AUTOUPDATE": "true",
         "OPENCODE_DISABLE_MODELS_FETCH": "true",
         "OPENCODE_DISABLE_DEFAULT_PLUGINS": "true",
+        "npm_config_offline": "true",
+        "NPM_CONFIG_REGISTRY": "http://127.0.0.1:1/",
+        "BUN_CONFIG_REGISTRY": "http://127.0.0.1:1/",
         "FIRELENS_DATA_DIR": str(temp / "data"),
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_CONFIG_GLOBAL": os.devnull,
@@ -50,14 +61,14 @@ def isolated_env(temp, bin_dir):
     }
 
 
-def command(args, root, env, stdin=""):
+def command(args, root, env, stdin="", *, combine=False):
     with subprocess.Popen(
         args,
         cwd=root,
         env=env,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=subprocess.STDOUT if combine else subprocess.PIPE,
         text=True,
         start_new_session=True,
     ) as child:
@@ -74,7 +85,32 @@ def command(args, root, env, stdin=""):
         return stdout
 
 
-def verify(client, bin_dir):
+def verify_routing(client, root, env, cli):
+    """Exercise exactly the command saved in our fresh project configuration."""
+    spec = HARNESSES[client]
+    contents = (root / spec.routing_file).read_text()
+    if not spec.event:
+        expected = "firelens_context" if spec.routing == "rule" else cli
+        if expected not in contents:
+            raise RuntimeError("Missing project routing instructions")
+        return spec.routing
+    handler = json.loads(contents)["hooks"][spec.event][0]["hooks"][0]
+    args = shlex.split(handler["command"])
+    if args != [cli, "route", "--client", client]:
+        raise RuntimeError("Unexpected hook command")
+    for prompt, want_hint in [
+        ("Who calls discount?", True),
+        ("Read pricing.py", False),
+    ]:
+        data = dict(prompt=prompt, cwd=str(root), hook_event_name=spec.event)
+        output = json.loads(command(args, root, env, json.dumps(data)))
+        response = output.get("hookSpecificOutput", {})
+        if ("firelens_context" in response.get("additionalContext", "")) != want_hint:
+            raise RuntimeError("Wrong prompt routing")
+    return spec.event
+
+
+def verify(client, bin_dir, *, auto=False):
     # The cursor editor launcher can auto-install the agent. Use its CLI directly.
     executable = "cursor-agent" if client == "cursor" else client
     exe = shutil.which(executable)
@@ -90,6 +126,12 @@ def verify(client, bin_dir):
             (Path(env["CODEX_HOME"]) / "config.toml").write_text(
                 f'[projects.{json.dumps(str(root))}]\ntrust_level = "trusted"\n'
             )
+        if client == "gemini":
+            config_dir = Path(env["HOME"]) / ".gemini"
+            config_dir.mkdir()
+            (config_dir / "trustedFolders.json").write_text(
+                json.dumps({str(root): "TRUST_FOLDER"})
+            )
 
         def run(*args, stdin=""):
             return command(args, root, env, stdin)
@@ -104,6 +146,12 @@ def verify(client, bin_dir):
                 return "firelens:" in run(exe, "mcp", "list")
             if client == "cursor":
                 return "firelens" in run(exe, "mcp", "list")
+            if client == "gemini":
+                output = command([exe, "mcp", "list"], root, env, combine=True)
+                return any(
+                    "firelens:" in line and "Connected" in line
+                    for line in output.splitlines()
+                )
             if client == "pi":
                 output = run(
                     exe,
@@ -125,12 +173,26 @@ def verify(client, bin_dir):
                     c["name"] == "skill:firelens" and c["source"] == "skill"
                     for c in response["data"]["commands"]
                 )
-            return "firelens" in json.loads(run(exe, "debug", "config")).get("mcp", {})
+            if client == "opencode":
+                return any(
+                    "firelens" in line
+                    and "connected" in line
+                    and "disconnected" not in line
+                    for line in run(exe, "mcp", "list").splitlines()
+                )
+            raise ValueError(f"No discovery check for {client}")
 
         version = run(exe, "--version").strip().splitlines()[0]
         cli = str(bin_dir / "firelens")
         config = root / config_path(root, client, None)
-        if discover() or config.exists():
+        managed = {config}
+        flags = []
+        if auto:
+            managed.add(root / HARNESSES[client].routing_file)
+            flags = ["--mode", "auto"]
+        # Start with a clean fixture. Some clients install dependencies on the
+        # first discovery, so make that first inspection after registration.
+        if any(p.exists() for p in managed):
             raise RuntimeError("Expected an empty project configuration")
         trial = run(
             cli,
@@ -152,22 +214,29 @@ def verify(client, bin_dir):
             )
         ):
             raise RuntimeError("The installed CLI did not find the expected evidence")
-        register = [cli, "client", "install", client]
-        if "Preview only" not in run(*register) or config.exists():
+        register = [cli, "client", "install", client, *flags]
+        if "Preview only" not in run(*register) or any(p.exists() for p in managed):
             raise RuntimeError("Preview mutated the project")
         run(*register, "--apply")
-        content = config.read_bytes()
-        if (
-            "unchanged" not in run(*register, "--apply")
-            or config.read_bytes() != content
+        content = {p: p.read_bytes() for p in managed}
+        if "unchanged" not in run(*register, "--apply") or any(
+            p.read_bytes() != body for p, body in content.items()
         ):
             raise RuntimeError("Install was not idempotent")
         if not discover():
             raise RuntimeError(f"{client} did not discover the registration")
 
         status = "project CLI skill discovered via RPC"
+        routing = verify_routing(client, root, env, cli) if auto else None
+        if client in {"gemini", "opencode"}:
+            status = "project stdio server connected"
         if client == "cursor":
-            status = "project server listed by cursor-agent"
+            run(exe, "--trust", "mcp", "enable", "firelens")
+            if "firelens_context" not in run(
+                exe, "--trust", "mcp", "list-tools", "firelens"
+            ):
+                raise RuntimeError("Cursor did not discover the tool")
+            status = "tool listed after approval inside fixture"
         if client == "codex":
             detail = json.loads(run(exe, "mcp", "get", "firelens", "--json"))
             transport = detail["transport"]
@@ -186,24 +255,19 @@ def verify(client, bin_dir):
             ):
                 raise RuntimeError("Expected ordinary Claude Code project approval")
             status = "project stdio registration pending normal client approval"
-        if client == "opencode":
-            detail = run(exe, "mcp", "list")
-            if not any(
-                "firelens" in line
-                and "connected" in line
-                and "disconnected" not in line
-                for line in detail.splitlines()
-            ):
-                raise RuntimeError("OpenCode did not connect to the server")
-            status = "project stdio server connected"
-        unregister = [cli, "client", "uninstall", client, "--apply"]
+        unregister = [cli, "client", "uninstall", client, *flags, "--apply"]
         run(*unregister)
-        if "unchanged" not in run(*unregister) or config.exists() or discover():
+        if (
+            "unchanged" not in run(*unregister)
+            or any(p.exists() for p in managed)
+            or discover()
+        ):
             raise RuntimeError("Client still sees an uninstalled integration")
         return dict(
             client=client,
             version=version,
             discovery=status,
+            routing=routing,
             cli_trial=True,
             preview=True,
             idempotent=True,
@@ -220,14 +284,17 @@ def main():
         help="Bin directory of an installed FireLens wheel",
     )
     parser.add_argument(
-        "--clients", nargs="+", choices=CLIENTS,
-        default=["codex", "claude", "pi", "opencode"],
+        "--clients",
+        nargs="+",
+        choices=CLIENTS,
+        default=CLIENTS,
     )
+    parser.add_argument("--auto", action="store_true", help="Check project routing too")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     results = []
     for client in args.clients:
-        result = verify(client, args.bin_dir.resolve())
+        result = verify(client, args.bin_dir.resolve(), auto=args.auto)
         results.append(result)
         print(result, flush=True)
     args.output.write_text(

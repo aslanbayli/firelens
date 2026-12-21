@@ -14,7 +14,7 @@ from pydantic import Field
 
 from app import __version__
 from app.core.cancellation import CancellationCallback, raise_if_cancelled
-from app.core.context import ContextRequest, Detail, Group, Task
+from app.core.context import ContextRequest, Detail, Expansion, Group, Task
 from app.core.models import (
     IndexRepositoryResponse,
     IndexStatusResponse,
@@ -31,7 +31,10 @@ PROGRESS_REPORT_TIMEOUT_SECONDS = 30.0
 PROGRESS_WAIT_INTERVAL_SECONDS = 0.1
 WorkerResult = TypeVar("WorkerResult")
 
-SERVER_INSTRUCTIONS = "Use FireLens for structural context. Use native file and search tools for simple reads."
+SERVER_INSTRUCTIONS = (
+    "Use firelens_context for implementations and relationships. Cite numbered source "
+    "directly. Check inferred links as needed. Read missing ranges or expand a ref."
+)
 
 
 class _ProgressThrottle:
@@ -249,8 +252,11 @@ def create_mcp_server(
         symbol: str | None = None,
         at: str | None = None,
         query: str | None = None,
+        queries: Annotated[list[str], Field(min_length=2, max_length=5)] | None = None,
+        literal: str | None = None,
         diff: Literal["worktree", "staged"] | None = None,
         ref: str | None = None,
+        expand: Expansion | None = None,
         path: str | None = None,
         task: Task = "locate",
         include: list[Group] | None = None,
@@ -260,7 +266,7 @@ def create_mcp_server(
         delta_from: str | None = None,
         untracked: bool = False,
     ) -> str:
-        """Find callers, dependencies and tests, or inspect a local diff. Supply one symbol, at (path:line), query, diff or ref. Use native tools for simple reads. Pass a receipt only for changes."""
+        """Cited code, callers, tests and changes. Choose one anchor. For behavior use a short query with task=understand. For links use symbol or at (path:line) with include. Batch 2–5 queries to share a snapshot. Use literal for exact indexed occurrences or diff for changes. To fill a gap use ref with expand, omitting detail and include. Use native tools for simple reads."""
         if repository is not None and not Path(repository).is_absolute():
             raise ValueError("MCP requires an absolute repository path")
         request = ContextRequest(
@@ -268,8 +274,11 @@ def create_mcp_server(
             symbol=symbol,
             at=at,
             query=query,
+            queries=queries,
+            literal=literal,
             diff=diff,
             ref=ref,
+            expand=expand,
             path=path,
             task=task,
             include=include,
