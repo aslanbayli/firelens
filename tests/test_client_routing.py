@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.interfaces.client_config import command_hook, config_path
+from app.interfaces.client_config import clean_json, command_hook, config_path
 from app.interfaces.client_setup import plan
 from app.interfaces.harnesses import HARNESSES
 
@@ -192,3 +192,49 @@ class AutoInstallTests(unittest.TestCase):
         self.assertEqual(set(json.loads(path.read_text())), {"mcpServers", "hooks"})
         self.change("gemini", "uninstall").apply()
         self.assertEqual(path.read_text(), "{}")
+
+    def test_opencode_v2_detects_nested_map_and_restores_jsonc(self):
+        original = (
+            '// existing server\n{"mcp": {"servers": {'
+            '"other": {"type":"local", "command":["private-command"]},'
+            '},}, "settings": {},}\n'
+        )
+        path = self.root / "opencode.jsonc"
+        path.write_text(original)
+        change = self.change("opencode")
+        self.assertNotIn("private-command", change.preview())
+        change.apply()
+        mcp = json.loads(clean_json(path.read_text(), True))["mcp"]
+        self.assertNotIn("firelens", mcp)
+        self.assertEqual(mcp["servers"]["firelens"]["command"], [self.mcp])
+        self.assertIs(mcp["servers"]["firelens"]["codemode"], False)
+        self.assertFalse(self.change("opencode").changed)
+        self.change("opencode", "uninstall").apply()
+        self.assertEqual(path.read_text(), original)
+
+    def test_opencode_v2_preserves_independent_code_mode_choice(self):
+        path = self.root / "opencode.json"
+        path.write_text('{"mcp":{"servers":{}}}')
+        self.change("opencode", mode="mcp").apply()
+        doc = json.loads(path.read_text())
+        entry = doc["mcp"]["servers"]["firelens"]
+        for preference in (True, False, None):
+            if preference is None:
+                del entry["codemode"]
+            else:
+                entry["codemode"] = preference
+            original = json.dumps(doc)
+            path.write_text(original)
+            self.change("opencode").apply()
+            self.change("opencode", "uninstall").apply()
+            self.assertEqual(path.read_text(), original)
+
+    def test_opencode_v1_server_named_servers_keeps_flat_layout(self):
+        path = self.root / "opencode.json"
+        original = '{"mcp":{"servers":{"type":"local","command":["example"]}}}'
+        path.write_text(original)
+        self.change("opencode").apply()
+        mcp = json.loads(path.read_text())["mcp"]
+        self.assertNotIn("codemode", mcp["firelens"])
+        self.change("opencode", "uninstall").apply()
+        self.assertEqual(path.read_text(), original)

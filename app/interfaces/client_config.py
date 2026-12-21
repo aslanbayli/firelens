@@ -64,7 +64,7 @@ def config_path(root, client, mode):
     if mode == "skill":
         return Path(SKILLS[client]) / "skills/firelens/SKILL.md"
     if mode != "mcp":
-        raise ValueError("Expected mcp, skill or guidance")
+        raise ValueError("Expected auto, mcp, skill or guidance")
     if client == "opencode" and (root / "opencode.jsonc").is_symlink():
         raise ValueError("Refusing a linked OpenCode configuration")
     if client == "opencode" and (root / "opencode.jsonc").exists():
@@ -244,6 +244,31 @@ def json_config(previous, server_key, entry, install, *, comments, auto=False):
     if not isinstance(obj, dict) or not isinstance(obj.get(server_key, {}), dict):
         raise ValueError("Expected a JSON object with a server map")
     servers = obj.get(server_key, {})
+    if server_key == "mcp" and "servers" in servers:
+        # OpenCode v2 nests the map at mcp.servers. A v1 server named
+        # "servers" instead has its own type field. Never run a project binary
+        # to infer the format of an existing file.
+        nested = servers["servers"]
+        if not isinstance(nested, dict):
+            raise ValueError("Expected an OpenCode server map")
+        if not isinstance(nested.get("type"), str):
+            if "firelens" in servers:
+                raise ValueError("Resolve the mixed OpenCode MCP layouts first")
+            current = nested.get("firelens")
+            if auto and current in (entry, {**entry, "codemode": True}):
+                return previous
+            _, _, parent, parent_end = member_span(cleaned, cleaned.index("{"), "mcp")
+            # Reuse the JSON editor at the parent, retaining outer settings,
+            # comments, and the user's choice of Code Mode for existing tools.
+            updated = json_config(
+                old[parent:parent_end],
+                "servers",
+                {**entry, "codemode": False},
+                install,
+                comments=True,
+                auto=auto,
+            )
+            return old[:parent] + updated + old[parent_end:]
     if auto:
         if servers.get("firelens") == entry:
             return previous
