@@ -48,6 +48,10 @@ class ContextTests(unittest.TestCase):
             {"symbol": "x", "include": ["everything"]},
             {"symbol": "x", "include": []},
             {"symbol": "x", "untracked": True},
+            {"symbol": "x", "expand": "return_value"},
+            {"ref": "x", "expand": "unsupported"},
+            {"ref": "x", "expand": "call_arguments", "include": ["tests"]},
+            {"ref": "x", "expand": "call_arguments", "detail": "excerpt"},
             {"queries": ["one"]},
             {"queries": ["one", "   "]},
             {"queries": ["one", "two"], "query": "three"},
@@ -190,6 +194,22 @@ class ContextTests(unittest.TestCase):
             second = self.ask(ref=handle, detail="implementation")
             self.assertIn("return total - 5", second.render())
             self.assertIsNone(second.receipt)
+            self.assertEqual(
+                second.data(), self.ask(ref=handle, expand="implementation").data()
+            )
+
+    def test_focused_references_revalidate_file_and_path(self):
+        handle = self.ask(at="pricing.py:2").items[0]["ref"]
+        request = {"ref": handle, "expand": "return_value"}
+        self.assertIn("return total - 5", self.ask(**request).render())
+        self.assertEqual(self.ask(**request, path="checkout.py").status, "stale")
+        self.assertEqual(
+            self.ask(ref=handle, expand="error_handling").status, "no_match"
+        )
+        (self.root / "pricing.py").write_text(
+            "def discount(total):\n    return total - 7\n"
+        )
+        self.assertEqual(self.ask(**request).status, "stale")
 
     def test_opaque_handles_are_bound_to_the_worktree_and_current_symbol(self):
         handle = self.ask(symbol="pricing.discount").items[0]["ref"]

@@ -42,6 +42,36 @@ class PresetTests(unittest.TestCase):
                 "    amount = fee_amount(0.5)\n"
                 "    return total + amount\n"
             ),
+            "limits.py": (
+                "def enforce(limit, size):\n"
+                "    if size > limit:\n"
+                "        raise ValueError(\n"
+                "            'over budget', size,\n"
+                "        )\n" + "    # Unrelated setup\n" * 30 + "    return (\n"
+                "        limit - size\n"
+                "    )\n"
+                "def send(request):\n"
+                "    request.audit()\n"
+                "    if (\n"
+                "        request.enabled\n"
+                "    ):\n"
+                + "        # Details\n"
+                * 14
+                + "        result = enforce(request.limit,\n"
+                "            request.size,\n"
+                "        )\n"
+                "        return result\n"
+            ),
+            "tests/test_limits.py": (
+                "from limits import enforce\n"
+                "def test_remaining():\n"
+                "    remaining = enforce(10, 5)\n"
+                + "    # Unrelated setup\n"
+                * 12
+                + "    assert (\n"
+                "        remaining == 5\n"
+                "    )\n"
+            ),
             "start.py": "from helpers import near\n\nprint(near())\n",
             "gates.py": (
                 "def admit(rows, limit):\n"
@@ -152,6 +182,44 @@ class PresetTests(unittest.TestCase):
             self.assertIn("5     return total + amount", result.render())
             self.assertTrue(caller["shared"])
             self.assertEqual(result.status, "ok")
+
+    def test_explanation_and_focused_expansions_keep_logical_lines(self):
+        result = self.ask(symbol="limits.enforce", task="understand")
+        by_role = {item["group"]: item for item in result.items}
+        for phrase in (
+            "if size > limit",
+            "'over budget', size,",
+            "limit - size",
+            "request.enabled",
+            "request.size,",
+            "remaining == 5",
+        ):
+            self.assertIn(phrase, result.render())
+        self.assertFalse(by_role["definition"]["source_complete"])
+        examples = [
+            ("caller", "enclosing_condition", "if (\n        request.enabled\n    ):"),
+            (
+                "caller",
+                "call_arguments",
+                "result = enforce(request.limit,\n            request.size,\n        )",
+            ),
+            (
+                "definition",
+                "error_handling",
+                "raise ValueError(\n            'over budget', size,\n        )",
+            ),
+            ("definition", "return_value", "return (\n        limit - size\n    )"),
+            ("test", "test_assertions", "assert (\n        remaining == 5\n    )"),
+        ]
+        for role, mode, expected in examples:
+            with self.subTest(mode=mode):
+                detail = self.ask(ref=by_role[role]["ref"], expand=mode, budget=256)
+                self.assertEqual(detail.status, "ok", detail.render())
+                (item,) = detail.items
+                self.assertEqual(item["source"].strip(), expected)
+                self.assertEqual(item["confidence"], "candidate")
+                self.assertEqual(item["ref"], by_role[role]["ref"])
+                self.assertNotIn("request.audit()", detail.render())
 
     def test_sparse_excerpts_leave_internal_gaps_available(self):
         source = Source(b"one\ntwo\nthree\nfour\nfive\n")

@@ -205,7 +205,7 @@ class ContextService:
         weak = False
         focus = {}
         if request.ref:
-            node = nav.resolve(request.ref)
+            node, line = nav.resolve(request.ref) or (None, None)
             if not node or (
                 path and node.path != path and not node.path.startswith(path + "/")
             ):
@@ -305,8 +305,16 @@ class ContextService:
                 capped=len(nodes) > 100,
             )
             return packer.pack(selection, "ambiguous")
-        selection = Traversal(reader, cancel).select(nodes[0], request, line)
-        if request.task == "understand" and not request.include:
+        if request.expand:
+            selection = packer.expansion(nodes[0], line)
+            if not selection.entries:
+                return ContextResult(
+                    "no_match",
+                    notes=["No matching lines recognized. Try expand=implementation."],
+                )
+        else:
+            selection = Traversal(reader, cancel).select(nodes[0], request, line)
+        if request.task == "understand" and not request.include and not request.expand:
             setting = call_setting(reader, selection, cancel)
             if setting and all(e.node.id != setting.node.id for e in selection.entries):
                 selection.entries.append(setting)

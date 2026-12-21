@@ -8,6 +8,7 @@ from app.core.cancellation import CancellationCallback, raise_if_cancelled
 from app.core.context import ContextRequest, ContextResult, Status, safe_text
 from app.indexing.graph_provider import Declaration
 from app.search.evidence import Evidence, Selection
+from app.search.focus import focused_lines, statement
 from app.search.handles import Navigation
 from app.search.reuse import Reuse
 from app.storage.database import IndexReader
@@ -52,6 +53,8 @@ class Source:
     def selected(self, numbers) -> Slice:
         """Keep the mapping to the original source across gaps in an excerpt."""
         ordered = tuple(sorted(set(numbers)))
+        if len(ordered) == ordered[-1] - ordered[0] + 1:
+            return self.section(ordered[0], ordered[-1])
         text = "\n".join(self.lines[n - 1].removesuffix("\r") for n in ordered)
         return Slice(ordered[0], ordered[-1], safe_text(text), ordered)
 
@@ -62,15 +65,13 @@ class Source:
         remaining = [n for n in piece.line_numbers if n not in covered]
         if not remaining:
             return None
-        if len(remaining) == remaining[-1] - remaining[0] + 1:
-            return self.section(remaining[0], remaining[-1])
         return self.selected(remaining)
 
     def test_excerpt(self, node, focus) -> Slice:
         if node.end - node.start < 10:
             return self.section(node.start, node.end)
         # Parameter tables and the final checks can be far from the call.
-        numbers = {focus}
+        numbers = set(statement(self.lines, focus, node.end))
         for n in range(node.start, min(node.start + 8, node.end + 1)):
             if "parametrize" in self.lines[n - 1] or ".each(" in self.lines[n - 1]:
                 numbers.update(range(n, min(n + 6, node.end + 1)))
@@ -78,33 +79,25 @@ class Source:
         else:
             # Keep the local setup for a call without a parameter table.
             numbers.add(max(node.start, focus - 1))
-        checks = [
-            n
-            for n in range(focus, min(focus + 100, node.end + 1))
-            if re.search(r"\b(?:assert\w*|expect)\b", self.lines[n - 1])
-        ]
-        numbers.update(checks[-2:])
+        checks = focused_lines(self.lines, node, "test_assertions", focus)
+        numbers.update(checks)
         if not checks and len(numbers) <= 2:
             return self.section(max(node.start, focus - 1), min(node.end, focus + 3))
         return self.selected(numbers)
 
     def caller_excerpt(self, node, focus) -> Slice:
         first, last = max(node.start, focus - 1), min(node.end, focus + 2)
-        # Retain arguments and the closing delimiter of a short multiline call.
-        if self.lines[focus - 1].rstrip().endswith("("):
-            for n in range(focus + 1, min(node.end, focus + 7) + 1):
-                if self.lines[n - 1].lstrip().startswith(")"):
-                    last = max(last, n)
-                    break
+        last = max(last, statement(self.lines, focus, node.end)[-1])
+        numbers = set(range(first, last + 1))
+        numbers.update(focused_lines(self.lines, node, "enclosing_condition", focus))
         # Show nearby uses of the returned value. These are textual hints
         # within this declaration, not additional resolved graph edges.
         assignment = re.match(
             r"\s*(?:(?:let|const|var)\s+)?(\w+)\s*:?=(?!=)", self.lines[focus - 1]
         )
         if not assignment or last == node.end:
-            return self.section(first, last)
+            return self.selected(numbers)
         name = re.compile(rf"\b{re.escape(assignment[1])}\b")
-        numbers = set(range(first, last + 1))
         for n in range(last + 1, min(node.end + 1, focus + 81)):
             if name.search(self.lines[n - 1]):
                 numbers.add(n)
@@ -164,7 +157,22 @@ class Packer:
             self.sources[key] = Source(nav.reader.source(entry.node.path))
         return self.sources[key]
 
+    def expansion(self, node: Declaration, focus: int | None) -> Selection:
+        entry = Evidence(node, "definition", focus=focus)
+        if self.request.expand == "implementation":
+            return Selection([entry])
+        numbers = focused_lines(
+            self.source(entry).lines, node, self.request.expand, focus
+        )
+        if not numbers:
+            return Selection()
+        return Selection(
+            [Evidence(node, "definition", "candidate", focus=focus, lines=numbers)]
+        )
+
     def desired(self, entry: Evidence) -> str:
+        if self.request.expand == "implementation":
+            return "implementation"
         if entry.anchor_only:
             return "location"
         if entry.lines:
@@ -281,11 +289,27 @@ class Packer:
             ):
                 # Include the enclosing condition and the code following the
                 # failing line, retaining the smaller window on tight budgets.
-                window = source.section(
-                    max(node.start, focus - 12), min(node.end, focus + 12)
+                numbers = set(
+                    range(max(node.start, focus - 12), min(node.end, focus + 12) + 1)
                 )
+                numbers.update(
+                    focused_lines(source.lines, node, "enclosing_condition", focus)
+                )
+                window = source.selected(numbers)
                 if len(window.text.encode()) <= self.request.budget:
                     return window
+            if (
+                entry.role == "definition"
+                and not entry.focus
+                and node.kind in ("method", "function")
+                and self.request.task == "understand"
+                and self.request.detail == "auto"
+            ):
+                numbers = set(range(node.start, min(node.start + 4, node.end + 1)))
+                for kind in ("enclosing_condition", "error_handling", "return_value"):
+                    numbers.update(focused_lines(source.lines, node, kind, None))
+                if len(numbers) > 4:
+                    return source.selected(numbers)
             first = max(node.start, focus - 2)
             return source.section(first, min(first + 6, node.end))
         return None
@@ -297,7 +321,7 @@ class Packer:
             "location": node.location,
             "name": node.qualified_name,
             "detail": "location",
-            "ref": self.navigation(entry).reference(node),
+            "ref": self.navigation(entry).reference(node, entry.focus),
         }
         if label := self.navigation(entry).label:
             item["snapshot"] = label
@@ -309,7 +333,7 @@ class Packer:
             item["confidence"] = entry.confidence
         if entry.site:
             item["site"] = entry.site
-        if entry.lines:
+        if entry.role == "literal":
             item["lines"] = list(entry.lines)
             item.pop("name")
         if entry.via:
@@ -427,7 +451,9 @@ class Packer:
                 if not piece or not piece.text:
                     continue
                 # Outlines, signatures and patch text may cover only fragments.
-                whole_lines = level in {"implementation", "excerpt"} and not entry.change
+                whole_lines = (
+                    level in {"implementation", "excerpt"} and not entry.change
+                )
                 item = original.copy()
                 if whole_lines:
                     remaining = self.source(entry).unseen(piece, seen)

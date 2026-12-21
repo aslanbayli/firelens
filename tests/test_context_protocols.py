@@ -122,6 +122,16 @@ class ContextProtocolTests(unittest.TestCase):
         self.assertIn("1 def discount(total):", text)
         self.assertNotIn("checkout.py", text)
 
+    def test_focused_expansion_across_transports(self):
+        root = create(self.base / "focused", "python")
+        cli = self.tools.cli(root, {"symbol": "pricing.discount"}, as_json=True)
+        ref = json.loads(cli.stdout)["items"][0]["ref"]
+        text = self.same_answer(
+            root, {"ref": ref, "expand": "return_value", "budget": 300}
+        )
+        self.assertIn("2     return total - 5", text)
+        self.assertNotIn("def discount", text)
+
     def test_queries_share_one_budget_across_transports(self):
         root = create(self.base / "batch", "python")
         request = {

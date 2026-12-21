@@ -38,7 +38,7 @@ class Navigation:
         query = request.model_dump_json(exclude={"repository", "cursor"})
         self.page_scope = self.scope + "\0" + meta["generation"] + "\0" + query
 
-    def reference(self, node: Declaration) -> str:
+    def reference(self, node: Declaration, focus: int | None = None) -> str:
         scope = self.scope
         if node.kind == "block":
             identity = digest(node.path + self.reader.file_digest(node.path))
@@ -47,19 +47,27 @@ class Navigation:
             key = "r" + base64.urlsafe_b64encode(
                 bytes.fromhex(node.id)
             ).decode().rstrip("=")
-            # The ordinal that distinguishes overloads can change when an
-            # earlier declaration is added, reordered or deleted.
-            if self.reader.has_overloads(node):
+            # Both a call-site line and an overload ordinal can be reassigned
+            # after an edit. Bind either to the actual authorized file.
+            if not node.end or not focus or not node.start <= focus <= node.end:
+                focus = None
+            if focus:
+                key += f"-{focus}"
+            if focus or self.reader.has_overloads(node):
                 scope += "\0" + self.reader.file_digest(node.path)
         return self.view + key + "." + digest(scope + key, 7)
 
-    def resolve(self, ref: str) -> Declaration | None:
+    def resolve(self, ref: str) -> tuple[Declaration, int | None] | None:
         if not ref.startswith(self.view):
             return None
         key, _, stamp = ref.removeprefix(self.view).partition(".")
-        if re.fullmatch(r"r[\w-]{22}", key, re.ASCII):
-            node = self.reader.get(base64.urlsafe_b64decode(key[1:] + "==").hex())
-            return node if node and self.reference(node) == ref else None
+        match = re.fullmatch(r"r([\w-]{22})(?:-(\d{1,9}))?", key, re.ASCII)
+        if match:
+            node = self.reader.get(base64.urlsafe_b64decode(match[1] + "==").hex())
+            focus = int(match[2]) if match[2] else None
+            if node and self.reference(node, focus) == ref:
+                return node, focus
+            return None
         if stamp != digest(self.scope + key, 7):
             return None
         match = re.fullmatch(r"b([\w-]{14})-(\d{1,9})-(\d{1,9})", key, re.ASCII)
@@ -68,7 +76,7 @@ class Navigation:
                 if digest(path + checksum) == match[1]:
                     first, last = int(match[2]), int(match[3])
                     if 1 <= first <= last <= self.reader.file_info(path)[1]:
-                        return block(self.reader, path, first, last)
+                        return block(self.reader, path, first, last), None
         return None
 
     def cursor(self, offset: int, mode: str = "p") -> str:
